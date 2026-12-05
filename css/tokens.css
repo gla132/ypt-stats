@@ -1,0 +1,9 @@
+/* 색·크기 기본값 (다크가 기본, 라이트는 theme-light.css) */
+:root {
+  color-scheme: dark;
+  --bg: #0e1420; --card: #172033; --hero: #1e2b47;
+  --ink: #e8edf7; --mute: #93a0b8; --line: #27324a; --grid: #222c42;
+  --blue: #338ced; --good: #53c556; --warn: #f2a600;
+  --track: #121a2b; --ink2: #c9d3e6; --ink3: #a9b8d4; --down: #ff8a8a; --sw: #2a3550; --chipon: #1d2940; --heroline: #2c3c60; --calink: #dfe7f5; --axis: #3a4a6b; --halo: #0b1120; --tipbg: #0b1120;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --sx: #6b7790;
+}

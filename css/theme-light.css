@@ -1,0 +1,15 @@
+/* 밝은 화면 */
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: #f3f5fa; --card: #ffffff; --hero: #e8eefb;
+  --ink: #172033; --mute: #5b6680; --line: #dde3ee; --grid: #e7ebf2;
+  --blue: #1f6fd1; --good: #1e9b3b;
+  --track: #e6ebf3; --ink2: #34405a; --ink3: #4d5974; --down: #d03434; --sw: #c8d0de; --chipon: #dde7f8; --heroline: #cfdbf2; --calink: #172033; --axis: #c3cbd9; --halo: #ffffff; --tipbg: #ffffff;
+  --c0: #e9eef6; --c1: #cfe0f7; --c2: #9cc3f1; --c3: #5c9de8; --c4: #2f7ad8; --c5: #1859aa;
+}
+[data-theme=light] .cal button.l4, [data-theme=light] .cal button.l5 { color: #fff; }
+[data-theme=light] .cal button.l4 .ok, [data-theme=light] .cal button.l5 .ok { color: #c8f5cf; }
+[data-theme=light] .notice { background: #fff4dc; border-color: #f0d08a; color: #6b4a00; }
+[data-theme=light] .sug .why.carry { color: #b4570f; } [data-theme=light] .sug .why.next { color: #23803a; } [data-theme=light] .sug .why.bal { color: #1f5fb8; } [data-theme=light] .sug .why.rep { color: #8a3aa3; }
+[data-theme=light] .pri.p2 { color: #8a5d00; border-color: #e0b75a; }
+[data-theme=light] .tip { box-shadow: 0 4px 14px rgba(20,30,50,.15); }

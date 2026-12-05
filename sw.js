@@ -1,0 +1,51 @@
+// 오프라인용 서비스 워커: 인터넷이 없어도 앱 화면이 열리게 해 줌
+// VERSION 은 tools/build.py 가 파일이 바뀔 때마다 새로 적어 넣음 → 새 버전이 자동으로 깔림
+const VERSION = '88bd7a4422';
+const CORE = `ypt-core-${VERSION}`, FONTS = 'ypt-fonts-v1';
+const FILES = [
+  './', './index.html', './manifest.webmanifest', './icon.svg', './icon.png', './icons/icon-192.png', './icons/icon-512.png',
+  './css/tokens.css', './css/app.css', './css/theme-light.css', './css/premium.css', './fonts/pretendard/pretendard.css',
+  './js/core.js', './js/format.js', './js/render.js', './js/plan.js', './js/timetable.js', './js/insights.js', './js/ypt-api.js', './js/app.js',
+];
+
+self.addEventListener('install', e => {
+  // 새 파일을 캐시를 거치지 않고 받아 저장 (하나가 없어도 나머지는 저장)
+  e.waitUntil(caches.open(CORE).then(c => Promise.all(FILES.map(u =>
+    fetch(u, { cache: 'reload' }).then(r => r.ok && c.put(u, r)).catch(() => {})))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CORE && k !== FONTS).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+const bare = url => { const u = new URL(url); u.search = ''; u.hash = ''; return u.href; };
+
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;   // 열품타 기록 요청(POST)은 건드리지 않음
+
+  // 앱 화면: 인터넷 먼저, 안 되면 저장해 둔 화면
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(CORE).then(x => x.put('./index.html', c)); return r; })
+      .catch(() => caches.match('./index.html', { cacheName: CORE })));
+    return;
+  }
+  // 예시 데이터: 인터넷 먼저
+  if (url.pathname.endsWith('/demo.json')) {
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); if (r.ok) caches.open(CORE).then(x => x.put(bare(req.url), c)); return r; })
+      .catch(() => caches.match(bare(req.url))));
+    return;
+  }
+  // 글꼴: 한 번 받으면 계속 씀
+  if (url.pathname.includes('/fonts/') && url.pathname.endsWith('.woff2')) {
+    e.respondWith(caches.open(FONTS).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
+    return;
+  }
+  // 나머지(CSS·JS·아이콘): 저장본을 바로 쓰고, 뒤에서 새 파일을 받아 다음번을 위해 바꿔 둠
+  e.respondWith(caches.open(CORE).then(c => c.match(bare(req.url)).then(hit => {
+    const net = fetch(req).then(r => { if (r.ok) c.put(bare(req.url), r.clone()); return r; });
+    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    return net;
+  })));
+});
