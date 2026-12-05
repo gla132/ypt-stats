@@ -18,8 +18,25 @@
   --bg: #0e1420; --card: #172033; --hero: #1e2b47;
   --ink: #e8edf7; --mute: #93a0b8; --line: #27324a; --grid: #222c42;
   --blue: #338ced; --good: #53c556; --warn: #f2a600;
+  --track: #121a2b; --ink2: #c9d3e6; --ink3: #a9b8d4; --down: #ff8a8a; --sw: #2a3550; --chipon: #1d2940; --heroline: #2c3c60; --calink: #dfe7f5; --axis: #3a4a6b; --halo: #0b1120; --tipbg: #0b1120;
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --sx: #6b7790;
 }
+/* 밝은 화면 */
+:root[data-theme=light] {
+  color-scheme: light;
+  --bg: #f3f5fa; --card: #ffffff; --hero: #e8eefb;
+  --ink: #172033; --mute: #5b6680; --line: #dde3ee; --grid: #e7ebf2;
+  --blue: #1f6fd1; --good: #1e9b3b;
+  --track: #e6ebf3; --ink2: #34405a; --ink3: #4d5974; --down: #d03434; --sw: #c8d0de; --chipon: #dde7f8; --heroline: #cfdbf2; --calink: #172033; --axis: #c3cbd9; --halo: #ffffff; --tipbg: #ffffff;
+  --c0: #e9eef6; --c1: #cfe0f7; --c2: #9cc3f1; --c3: #5c9de8; --c4: #2f7ad8; --c5: #1859aa;
+}
+[data-theme=light] .cal button.l4, [data-theme=light] .cal button.l5 { color: #fff; }
+[data-theme=light] .cal button.l4 .ok, [data-theme=light] .cal button.l5 .ok { color: #c8f5cf; }
+[data-theme=light] .notice { background: #fff4dc; border-color: #f0d08a; color: #6b4a00; }
+[data-theme=light] .sug .why.carry { color: #b4570f; } [data-theme=light] .sug .why.next { color: #23803a; } [data-theme=light] .sug .why.bal { color: #1f5fb8; } [data-theme=light] .sug .why.rep { color: #8a3aa3; }
+[data-theme=light] .pri.p2 { color: #8a5d00; border-color: #e0b75a; }
+[data-theme=light] .tip { box-shadow: 0 4px 14px rgba(20,30,50,.15); }
+[data-theme=light] .card, [data-theme=light] .gtile { box-shadow: 0 1px 3px rgba(20,30,50,.05); }
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
@@ -38,13 +55,36 @@ main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) 
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .set-row:last-child { border-bottom: 0; }
 .set-row .d { font-size: 11px; color: var(--mute); margin-top: 2px; }
-.set-row select, .set-row input[type=number] { font: inherit; font-size: 14px; color: var(--ink); background: #121a2b; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.set-row select, .set-row input[type=number] { font: inherit; font-size: 14px; color: var(--ink); background: var(--track); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 .set-row input[type=number] { width: 56px; text-align: right; }
-.pills { display: flex; background: #121a2b; border-radius: 9px; padding: 2px; flex-shrink: 0; }
+.pills { display: flex; background: var(--track); border-radius: 9px; padding: 2px; flex-shrink: 0; }
 .pills button { font: inherit; font-size: 13px; border: 0; background: none; color: var(--mute); padding: 5px 10px; border-radius: 7px; cursor: pointer; }
 .pills button.on { background: var(--card); color: var(--ink); font-weight: 700; }
-.sw { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: #2a3550; position: relative; cursor: pointer; flex-shrink: 0; transition: background .15s; }
+.sw { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--sw); position: relative; cursor: pointer; flex-shrink: 0; transition: background .15s; }
 .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+.badge { font-size: 11px; font-weight: 700; background: var(--chipon); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.night { margin-top: 12px; border-color: var(--heroline); }
+.night h3 { margin: 0 0 6px; font-size: 15px; }
+.night p { margin: 4px 0; font-size: 14px; }
+.night .sug { grid-template-columns: auto 1fr; }
+.mt-row { display: grid; grid-template-columns: minmax(0,1.3fr) auto minmax(0,1.3fr) minmax(0,1fr) 24px; gap: 4px; align-items: center; padding: 6px 0 6px 10px; border-left: 4px solid var(--blue); margin: 6px 0; background: var(--track); border-radius: 8px; padding-right: 6px; }
+.mt-row input, .mt-row select { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 5px 4px; min-width: 0; width: 100%; }
+.mt-row .tl { color: var(--mute); }
+.mt-row input::-webkit-calendar-picker-indicator { display: none; }
+.mt-row button { font: inherit; border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 14px; }
+.mt-gap { font-size: 12px; color: var(--mute); padding: 0 0 0 14px; } .mt-gap.warn { color: var(--down); }
+.tt-strip { display: grid; grid-template-columns: 30px 1fr; gap: 6px; align-items: center; margin: 3px 0; font-size: 11px; color: var(--mute); }
+.tt-strip > div { position: relative; height: 16px; background: var(--track); border-radius: 4px; }
+.tt-strip i { position: absolute; top: 0; bottom: 0; border-radius: 3px; border-left: 1px solid var(--card); }
+.tt-strip.ax > div { background: none; height: 14px; } .tt-strip em { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 10px; white-space: nowrap; }
+.tldr { font-size: 14px; font-weight: 600; margin: -4px 0 10px; color: var(--ink); }
+.more { font: inherit; font-size: 13px; width: 100%; background: none; border: 0; color: var(--blue); padding: 8px 0 2px; cursor: pointer; }
+[hidden] { display: none !important; }
+#subjStack { height: 20px; } #subjStack i { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#subjStack i span { font-style: normal; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; text-shadow: 0 0 3px rgba(0,0,0,.35); }
+.seglbl { fill: #fff !important; font-size: 13px !important; font-weight: 700; pointer-events: none; }
+.handle { display: inline-block; padding: 4px 10px 4px 0; color: var(--mute); cursor: grab; touch-action: none; user-select: none; }
+.set-row.dragging { background: var(--chipon); border-radius: 10px; }
 .sw:checked { background: var(--good); } .sw:checked::after { left: 21px; }
 .btn.spin::before { content: "⟳ "; display: inline-block; animation: r 1s linear infinite; }
 @keyframes r { to { transform: rotate(360deg); } }
@@ -56,20 +96,21 @@ main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) 
 .card h2 { font-size: 14px; font-weight: 700; margin: 0 0 10px; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
 .card h2 small { font-weight: 400; color: var(--mute); font-size: 12px; }
 
-.hero { background: var(--hero); border-color: #2c3c60; text-align: center; }
-.hero .label { color: #a9b8d4; font-size: 13px; display: flex; justify-content: center; gap: 8px; align-items: center; }
+.hero { background: var(--hero); border-color: var(--heroline); text-align: center; }
+.hero .label { color: var(--ink3); font-size: 13px; display: flex; justify-content: center; gap: 8px; align-items: center; }
 .live { display: inline-flex; align-items: center; gap: 5px; background: rgba(83,197,86,.15); color: var(--good); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; }
 .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
+.big small { font-size: .38em; font-weight: 700; margin-left: 2px; letter-spacing: 0; }
 .big { font-size: clamp(44px, 13vw, 64px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; line-height: 1.1; margin: 6px 0; }
-.hero .cmp { color: #a9b8d4; font-size: 13px; }
+.hero .cmp { color: var(--ink3); font-size: 13px; }
 .hero .cmp b { font-weight: 700; }
-.up { color: var(--good); } .down { color: #ff8a8a; }
+.up { color: var(--good); } .down { color: var(--down); }
 
-.strip { position: relative; height: 22px; background: #121a2b; border-radius: 6px; margin: 14px 0 4px; overflow: hidden; }
+.strip { position: relative; height: 22px; background: var(--track); border-radius: 6px; margin: 14px 0 4px; overflow: hidden; }
 .strip i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 .strip-axis { display: flex; justify-content: space-between; color: var(--mute); font-size: 10px; font-variant-numeric: tabular-nums; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 10px; font-size: 12px; color: #c9d3e6; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 10px; font-size: 12px; color: var(--ink2); }
 .chips span { display: inline-flex; align-items: center; gap: 5px; }
 .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
 
@@ -92,25 +133,25 @@ svg text { fill: var(--mute); font-size: 19px; font-variant-numeric: tabular-num
 .hit { fill: transparent; cursor: pointer; }
 .gridline { stroke: var(--grid); stroke-width: 1; }
 .tline { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-.tline.s { stroke: #9fb3d6; stroke-dasharray: 7 5; } .tline.e { stroke: #e8edf7; }
-.tline.halo { stroke: #0b1120; stroke-width: 6; opacity: .55; }
+.tline.s { stroke: var(--ink3); stroke-dasharray: 7 5; } .tline.e { stroke: var(--ink); }
+.tline.halo { stroke: var(--halo); stroke-width: 6; opacity: .55; }
 .axis-h { font-weight: 700; }
-.lg-line { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid #e8edf7; vertical-align: middle; }
-.lg-line.s { border-top: 2.5px dashed #9fb3d6; } .axis-t, .axis-h.t { fill: #c9d3e6 !important; }
-.tpt { stroke: var(--card); stroke-width: 3; } .tpt.s { fill: #9fb3d6; } .tpt.e { fill: #e8edf7; }
+.lg-line { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid var(--ink); vertical-align: middle; }
+.lg-line.s { border-top: 2.5px dashed var(--ink3); } .axis-t, .axis-h.t { fill: var(--ink2) !important; }
+.tpt { stroke: var(--card); stroke-width: 3; } .tpt.s { fill: var(--ink3); } .tpt.e { fill: var(--ink); }
 .panel-label { fill: var(--ink) !important; font-weight: 700; }
-.seltag { fill: #0b1120 !important; font-weight: 600; font-size: 14px; }
-.seltagbg { fill: #e8edf7; }
-.daydetail { background: #121a2b; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+.seltag { fill: var(--bg) !important; font-weight: 600; font-size: 14px; }
+.seltagbg { fill: var(--ink); }
+.daydetail { background: var(--track); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
 .daydetail .dd-head { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
-.daydetail .dd-time { color: #c9d3e6; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.daydetail .dd-time { color: var(--ink2); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .daydetail .dd-time span { color: var(--mute); white-space: nowrap; }
 .daydetail .chips { margin-top: 6px; }
 .goalbar { margin-top: 12px; text-align: left; }
-.gb-track { height: 8px; background: #121a2b; border-radius: 4px; overflow: hidden; }
+.gb-track { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
 .gb-track i { display: block; height: 100%; background: var(--blue); border-radius: 4px; }
 .gb-track i.done { background: var(--good); }
-.gb-text { font-size: 12px; color: #a9b8d4; margin-top: 4px; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.gb-text { font-size: 12px; color: var(--ink3); margin-top: 4px; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .goalform { display: grid; gap: 8px; margin-bottom: 12px; font-size: 14px; }
 .goalform input { width: 56px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; text-align: center; margin: 0 4px; }
 .card h2 a, .card h2 small a { color: var(--blue); text-decoration: none; }
@@ -122,21 +163,21 @@ svg text { fill: var(--mute); font-size: 19px; font-variant-numeric: tabular-num
 .cmp-big .now { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .cmp-big .was { color: var(--mute); font-size: 13px; }
 .delta { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.delta.up { color: var(--good); } .delta.down { color: #ff8a8a; } .delta.same { color: var(--mute); }
+.delta.up { color: var(--good); } .delta.down { color: var(--down); } .delta.same { color: var(--mute); }
 .cmp-row { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 8px; align-items: center; font-size: 14px; padding: 3px 0; font-variant-numeric: tabular-nums; }
 .cmp-row .delta { text-align: right; }
 .row { cursor: pointer; }
 .row.open span:first-of-type { font-weight: 700; }
 .subj-chart { grid-column: 1 / -1; margin: 2px 0 6px; }
 .mini-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.mini-tiles > div { background: #121a2b; border-radius: 10px; padding: 9px 11px; }
+.mini-tiles > div { background: var(--track); border-radius: 10px; padding: 9px 11px; }
 .mini-tiles .k { color: var(--mute); font-size: 12px; }
 .mini-tiles .v { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mini-tiles .s { color: var(--mute); font-size: 11px; }
 :root { --c0: #1c2740; --c1: #0f4a96; --c2: #1b64be; --c3: #257de0; --c4: #519ced; --c5: #9dc8f7; }
 .cal-head, .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .cal-head span { text-align: center; color: var(--mute); font-size: 11px; padding-bottom: 2px; }
-.cal button { position: relative; aspect-ratio: 1; border: 0; border-radius: 7px; font: inherit; font-size: 12px; color: #dfe7f5; background: var(--c0); cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; }
+.cal button { position: relative; aspect-ratio: 1; border: 0; border-radius: 7px; font: inherit; font-size: 12px; color: var(--calink); background: var(--c0); cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; }
 .cal button.l5 { color: #0b1120; font-weight: 700; } .cal button.l4 { color: #0b1120; }
 .cal button.future { opacity: .35; cursor: default; }
 .cal button.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -150,10 +191,10 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .grp:first-child { border-top: 0; padding-top: 0; }
 .grp .g-name { font-size: 14px; font-weight: 700; }
 .grp .g-sub { font-size: 12px; color: var(--mute); margin: 2px 0 6px; }
-.grp .g-line { display: flex; justify-content: space-between; font-size: 13px; color: #c9d3e6; font-variant-numeric: tabular-nums; }
-.grp .g-track { position: relative; height: 8px; background: #121a2b; border-radius: 4px; margin: 6px 0; }
+.grp .g-line { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.grp .g-track { position: relative; height: 8px; background: var(--track); border-radius: 4px; margin: 6px 0; }
 .grp .g-track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); border-radius: 4px; }
-.report p { margin: 0 0 8px; font-size: 14px; color: #c9d3e6; line-height: 1.6; }
+.report p { margin: 0 0 8px; font-size: 14px; color: var(--ink2); line-height: 1.6; }
 .report p b { color: var(--ink); }
 .report .btn { margin-top: 4px; }
 .todo-item { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
@@ -172,11 +213,11 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .plan-day .pd-head span { color: var(--mute); font-weight: 400; font-size: 12px; }
 .sug { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .sug:last-child { border-bottom: 0; }
-.sug .why { font-size: 11px; color: var(--mute); background: #121a2b; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.sug .why { font-size: 11px; color: var(--mute); background: var(--track); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
 .sug .why.carry { color: #ffb27a; } .sug .why.next { color: #8fd18f; } .sug .why.bal { color: #9fc3ff; } .sug .why.rep { color: #d6a8f0; }
 .sug button, .mp button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; width: 30px; height: 28px; cursor: pointer; }
 .sug button.added { background: var(--good); border-color: var(--good); color: #0b1120; }
-.alloc { font-size: 12px; color: #c9d3e6; background: #121a2b; border-radius: 8px; padding: 6px 10px; margin: 4px 0 6px; }
+.alloc { font-size: 12px; color: var(--ink2); background: var(--track); border-radius: 8px; padding: 6px 10px; margin: 4px 0 6px; }
 .mp { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid var(--line); }
 .mp.done .tt { text-decoration: line-through; color: var(--mute); }
 .mp input { width: 16px; height: 16px; }
@@ -184,7 +225,7 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .ch { margin-top: 8px; width: 100%; }
 .ch-top { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--mute); margin-bottom: 3px; font-variant-numeric: tabular-nums; }
 .ch-top b { color: var(--ink); font-weight: 600; }
-.ch-track { height: 6px; background: #121a2b; border-radius: 3px; overflow: hidden; }
+.ch-track { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
 .ch-track i { display: block; height: 100%; background: var(--blue); border-radius: 3px; }
 .ch.done .ch-track i { background: var(--good); }
 .ch.done .ch-top span:last-child { color: var(--good); }
@@ -193,7 +234,7 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .page-ch .ch-k { font-size: 12px; color: var(--mute); margin-bottom: 4px; }
 .chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding-bottom: 2px; }
 .chips button { font: inherit; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
-.chips button.on { border-color: var(--ink); background: #1d2940; font-weight: 700; }
+.chips button.on { border-color: var(--ink); background: var(--chipon); font-weight: 700; }
 .pri { font-size: 11px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; font-weight: 700; }
 .pri.p3 { color: #0b1120; background: #ff9b6a; } .pri.p2 { color: #ffd27a; border: 1px solid #ffd27a55; } .pri.p1 { color: var(--mute); border: 1px solid var(--line); }
 .sug { grid-template-columns: auto 1fr auto auto; }
@@ -203,7 +244,7 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .gtile .gi { font-size: 22px; line-height: 1; }
 .gtile .gn { font-size: 15px; font-weight: 700; margin-top: 8px; }
 .gtile .gv { font-size: 12px; color: var(--mute); margin-top: 2px; font-variant-numeric: tabular-nums; }
-.page[hidden], body.in-page .hero, body.in-page .grid { display: none !important; }
+.page[hidden], body.in-page .hero, body.in-page .grid, body.in-page .night { display: none !important; }
 .page-head { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; }
 .page-head button { font: inherit; font-size: 26px; line-height: 1; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 0 8px 4px 0; }
 .page-head h1 { font-size: 20px; margin: 0; }
@@ -211,7 +252,7 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .grid .gtile.wide { grid-column: 1 / -1; min-height: 84px; }
 .tt-row { display: grid; grid-template-columns: 78px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; align-items: start; }
 .tt-row:last-child { border-bottom: 0; }
-.tt-row .tm { color: #c9d3e6; font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; line-height: 1.3; } .tt-row .tm small { color: var(--mute); font-size: 11px; }
+.tt-row .tm { color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; line-height: 1.3; } .tt-row .tm small { color: var(--mute); font-size: 11px; }
 .tt-row.rest { color: var(--mute); font-size: 13px; }
 .tt-row.rest .tm { color: var(--mute); }
 .tt-row .sub { font-weight: 700; display: flex; align-items: center; gap: 6px; }
@@ -220,9 +261,9 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .hb-bar { display: flex; height: 14px; gap: 1px; }
 .hb-bar i { flex: 1; border-radius: 2px; }
 .colhi { fill: rgba(255,255,255,.05); }
-.avgline { stroke: #c9d3e6; stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+.avgline { stroke: var(--ink2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
 .chartwrap { position: relative; }
-.tip { position: absolute; pointer-events: none; background: #0b1120; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 12px; white-space: nowrap; line-height: 1.6; transform: translate(-50%, -110%); opacity: 0; transition: opacity .12s; z-index: 2; }
+.tip { position: absolute; pointer-events: none; background: var(--tipbg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 12px; white-space: nowrap; line-height: 1.6; transform: translate(-50%, -110%); opacity: 0; transition: opacity .12s; z-index: 2; }
 .tip.show { opacity: 1; }
 .tip b { font-variant-numeric: tabular-nums; }
 
@@ -233,7 +274,7 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .row .t { font-variant-numeric: tabular-nums; color: var(--ink); }
 .row .p { font-variant-numeric: tabular-nums; color: var(--mute); width: 40px; text-align: right; font-size: 13px; }
 
-.insight { color: #c9d3e6; font-size: 13px; margin: 10px 0 0; }
+.insight { color: var(--ink2); font-size: 13px; margin: 10px 0 0; }
 .insight b { color: var(--ink); }
 details { margin-top: 10px; font-size: 13px; color: var(--mute); }
 summary { cursor: pointer; }
@@ -253,7 +294,7 @@ td:last-child, th:last-child { text-align: right; }
 .keycard h2 { margin: 0 0 8px; font-size: 18px; }
 .keycard p { color: var(--mute); font-size: 13px; margin: 0 0 12px; }
 .keycard input { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
-.keymsg { color: #ff8a8a; font-size: 13px; min-height: 18px; margin: 6px 0; }
+.keymsg { color: var(--down); font-size: 13px; min-height: 18px; margin: 6px 0; }
 .btn.primary { width: 100%; background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; padding: 10px; font-size: 15px; }
 .empty { color: var(--mute); font-size: 13px; text-align: center; padding: 18px 0; }
 </style>
@@ -280,6 +321,7 @@ td:last-child, th:last-child { text-align: right; }
     <div class="goalbar" id="goalToday" hidden><div class="gb-track"><i id="goalTodayFill"></i></div><div class="gb-text" id="goalTodayText"></div></div>
   </section>
 
+  <section class="card night" id="nightCard" hidden></section>
   <div class="grid" id="grid"></div>
   <div id="pages"></div>
 
@@ -392,23 +434,41 @@ td:last-child, th:last-child { text-align: right; }
     <div id="todoBody"><div class="empty">불러오는 중…</div></div>
   </section>
 
-  <section data-page="timetable" data-ord="1" class="card">
+  <section data-page="stats" data-ord="5" class="card" data-col="habit">
     <h2>내 공부 습관 분석 <small>최근 30일</small></h2>
     <div class="mini-tiles" id="habitTiles"></div>
     <div id="habitBody"></div>
   </section>
 
-  <section data-page="timetable" data-ord="2" class="card">
-    <h2>추천 시간표</h2>
+  <section data-page="timetable" data-ord="1" class="card">
+    <h2>내 시간표 <small id="myTtSub"></small></h2>
+    <div class="seg small" id="myTtSeg"><button data-t="0">오늘</button><button data-t="1">내일</button><button data-t="2">모레</button></div>
+    <div id="myTtStrip"></div>
+    <div id="myTtBody"></div>
+    <div style="display:flex;justify-content:space-between;gap:6px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn" id="myTtAdd">＋ 칸 추가</button>
+      <span style="display:flex;gap:6px"><button class="btn" id="myTtFill">추천 시간표 넣기</button><button class="btn" id="myTtClear">비우기</button></span>
+    </div>
+  </section>
+  <section data-page="timetable" data-ord="2" class="card" data-col="rectt">
+    <h2>추천 시간표 <small>내 습관 분석 기준</small></h2>
     <div class="seg small" id="ttSeg"><button data-t="0">오늘</button><button data-t="1" class="on">내일</button><button data-t="2">모레</button></div>
     <div id="ttBody"></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="ttCopy">시간표 복사</button></div>
+    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn" id="ttSave">내 시간표에 넣기</button><button class="btn" id="ttCopy">시간표 복사</button></div>
+  </section>
+  <section data-page="timetable" data-ord="3" class="card">
+    <h2>시간표 실행률 <small>내 시간표 vs 실제 기록</small></h2>
+    <div id="execBody"></div>
   </section>
 
   <div class="two" data-page="rank" data-ord="2">
     <section class="card rank"><div class="k">오늘 전체 순위</div><div class="v" id="rAll">-</div><div class="k" id="rAllSub"></div></section>
     <section class="card rank"><div class="k" id="rCatK">분야 순위</div><div class="v" id="rCat">-</div><div class="k" id="rCatSub"></div></section>
   </div>
+  <section data-page="goals" data-ord="3.5" class="card">
+    <h2>과목별 연속 공부일 <small>최근 30일</small></h2>
+    <div id="streakBody"></div>
+  </section>
   <section data-page="goals" data-ord="4" class="card" id="ddayCard" hidden style="margin-top:12px">
     <h2>디데이 플래너 <small><a href="#" id="ddEdit">목표 바꾸기</a></small></h2>
     <div class="goalform" id="ddForm" hidden>
@@ -439,10 +499,17 @@ let days = Number(localStorage.getItem('yp-range') || 7);
 let data = null, loading = false, openSubject = null;
 
 // ---- 설정 (기기에 저장)
-const SET_DEFAULT = { font: 'm', clock24: false, refresh: 60, hidden: [], focusGoal: 0, todoRate: 80, rankTop: 30, ttEarliest: 9, ttBreak: 0, ttMeal: true, monthGoal: 0, chOff: [] };
+const SET_DEFAULT = { font: 'm', clock24: false, refresh: 60, hidden: [], focusGoal: 0, todoRate: 80, rankTop: 30, ttEarliest: 9, ttBreak: 0, ttMeal: true, monthGoal: 0, chOff: [], theme: 'auto', order: [] };
 let SET = Object.assign({}, SET_DEFAULT, JSON.parse(localStorage.getItem('yp-settings') || '{}'));
 function saveSet(patch) { Object.assign(SET, patch); localStorage.setItem('yp-settings', JSON.stringify(SET)); applySet(); }
+const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
+darkMQ.addEventListener && darkMQ.addEventListener('change', () => { if (SET.theme === 'auto') { applySet(); if (typeof data !== 'undefined' && data) render(data); } });
 function applySet() {
+  const theme = SET.theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : SET.theme;
+  document.documentElement.dataset.theme = theme;
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = theme === 'light' ? '#f3f5fa' : '#0e1420';
+  const grid = $('grid');
+  if (grid) tileOrder().forEach(id => { const t = grid.querySelector(`[data-go="${id}"]`); if (t) grid.appendChild(t); });
   document.body.style.zoom = { s: 0.9, m: 1, l: 1.12, xl: 1.25 }[SET.font] || 1;
   document.querySelectorAll('#grid .gtile').forEach(t => { t.hidden = SET.hidden.includes(t.dataset.go); t.classList.remove('wide'); });
   const vis = [...document.querySelectorAll('#grid .gtile:not([hidden])')]; if (vis.length % 2) vis[vis.length - 1].classList.add('wide');
@@ -450,9 +517,14 @@ function applySet() {
   const f = document.querySelector('.foot span'); if (f) f.textContent = SET.refresh ? `${SET.refresh / 60}분마다 자동 갱신` : '자동 갱신 끔';
 }
 
+function tileOrder() {
+  const ids = PAGES.filter(p => !p.noTile).map(p => p.id), o = (SET.order || []).filter(i => ids.includes(i));
+  return [...o, ...ids.filter(i => !o.includes(i))];
+}
+
 // ---- 표시 도우미
 const hm = m => m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
-const hmShort = m => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'm' : ''}` : `${m}m`;
+const hmShort = hm;   // 시간 표기는 "3시간 58분" 한 가지로
 const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const tileHM = m => `${Math.floor(m / 60)}<small>시간</small> ${m % 60}<small>분</small>`;
 const $ = id => document.getElementById(id);
@@ -489,7 +561,7 @@ function barChart(wrap, tip, items, opt = {}) {
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   for (let g = 0; g <= top; g += stepH) {
     el('line', { x1: padL, x2: W, y1: y(g), y2: y(g), class: 'gridline' }, svg);
-    el('text', { x: padL - 8, y: y(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? (opt.count ? `${g / 60}번` : `${g / 60}h`) : '0';
+    el('text', { x: padL - 8, y: y(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? (opt.count ? `${g / 60}번` : `${g / 60}시간`) : '0';
   }
   const n = items.length, slot = (W - padL) / n, bw = Math.max(3, Math.min(28, slot * 0.62));
   items.forEach((it, i) => {
@@ -553,14 +625,14 @@ function dailyCombo(wrap, tip, p, every) {
   el('text', { x: W - padR + 8, y: top0 - 18, class: 'axis-h t' }, svg).textContent = '시각';
   for (let g = 0; g <= top; g += stepH) {
     el('line', { x1: padL, x2: W - padR, y1: by(g), y2: by(g), class: 'gridline' }, svg);
-    el('text', { x: padL - 8, y: by(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? `${g / 60}h` : '0';
+    el('text', { x: padL - 8, y: by(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? `${g / 60}` : '0';
   }
   const lblStep = hi - lo > 840 ? 180 : 120;
   for (let g = lo; g <= hi; g += lblStep) {
     el('line', { x1: W - padR, x2: W - padR + 4, y1: ty(g), y2: ty(g), stroke: '#6b7790' }, svg);
     el('text', { x: W - padR + 8, y: ty(g) + 6, class: 'axis-t' }, svg).textContent = tlabel(g);
   }
-  el('line', { x1: W - padR, x2: W - padR, y1: top0, y2: base, stroke: '#3a4a6b' }, svg);
+  el('line', { x1: W - padR, x2: W - padR, y1: top0, y2: base, style: 'stroke:var(--axis)' }, svg);
   const hl = el('rect', { x: 0, y: top0 - 8, width: slot, height: PH + 12, rx: 8, class: 'colhi', opacity: 0 }, svg);
 
   // 막대 (과목별로 쌓기, 많이 한 과목이 아래)
@@ -580,6 +652,7 @@ function dailyCombo(wrap, tip, p, every) {
              : `M${x},${yb} V${yb - hh} H${x + bw} V${yb} Z`,
         fill: subjectColor(sub), opacity: 0.9,
       }, svg);
+      if (i === n - 1 && bw >= 24 && h >= 24) el('text', { x: x + bw / 2, y: yb - h / 2 + 5, 'text-anchor': 'middle', class: 'seglbl' }, svg).textContent = sub.slice(0, 2);
       yb = yt;
     });
     if (i % every === 0 || i === n - 1) el('text', { x: cx(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = d.label;
@@ -649,7 +722,7 @@ function render(d) {
   // 오늘
   const td = new Date(t.date + 'T00:00:00');
   $('todayLabel').textContent = `오늘 ${td.getMonth() + 1}/${td.getDate()}`;
-  $('todayTotal').textContent = clock(t.minutes);
+  $('todayTotal').innerHTML = t.minutes >= 60 ? `${Math.floor(t.minutes / 60)}<small>시간</small> ${t.minutes % 60}<small>분</small>` : `${t.minutes}<small>분</small>`;
   const live = $('live');
   live.hidden = !t.is_studying;
   live.textContent = t.is_studying ? `${t.current_subject || ''} 공부 중` : '';
@@ -708,7 +781,8 @@ function render(d) {
   // 과목
   const st = p.subjects.reduce((a, s) => a + s.minutes, 0);
   $('subjSub').textContent = `${p.subjects.length}과목`;
-  $('subjStack').innerHTML = p.subjects.map(s => `<i style="flex:${s.minutes};background:${subjectColor(s.subject)}" title="${s.subject}"></i>`).join('');
+  const stTot = p.subjects.reduce((a, x) => a + x.minutes, 0) || 1;
+  $('subjStack').innerHTML = p.subjects.map(s => `<i style="flex:${s.minutes};background:${subjectColor(s.subject)}" title="${s.subject}">${s.minutes / stTot >= 0.1 ? `<span>${esc(s.subject)}</span>` : ''}</i>`).join('');
   $('subjRows').innerHTML = p.subjects.length ? p.subjects.map((s, k) => `
     <div class="row${openSubject === s.subject ? ' open' : ''}" data-s="${esc(s.subject)}"><i class="dot" style="background:${subjectColor(s.subject)}"></i>
       <span>${s.subject} <span style="color:var(--mute);font-size:12px">${s.days}일</span></span>
@@ -780,6 +854,11 @@ function render(d) {
   renderPlan(d);
   renderHabits(d);
   renderTimetable(d);
+  renderMyTt(d);
+  renderExec(d);
+  renderStreaks(d);
+  renderNight(d);
+  renderTLDRs(d);
   renderHome(d);
   renderCompare(d);
   renderCalendar(d);
@@ -999,11 +1078,12 @@ function renderTodos(d, t) {
     `<div class="cmp-row"><i class="dot" style="background:${subjectColor(k)}"></i><span>${esc(k)} <span style="color:var(--mute);font-size:12px">${v.done}/${v.n}개</span></span>
       <span style="color:var(--mute)">${v.plan ? '계획 ' + hm(v.plan) : ''}</span><span>${hm(actual[k] || 0)}</span></div>`).join('');
   const sorted = items.slice().sort((a, b) => isDone(a) - isDone(b));
-  html += '<div class="subhead">할 일 목록</div>' + sorted.slice(0, 12).map(x => `<div class="todo-item${isDone(x) ? ' done' : ''}">
+  html += '<div class="subhead">할 일 목록</div>' + sorted.map(x => `<div class="todo-item${isDone(x) ? ' done' : ''}">
       <span class="ck">${isDone(x) ? '✓' : '○'}</span><span class="tt"><i class="dot" style="background:${subjectColor(x.subject || '기타')};margin-right:5px"></i>${esc(x.title)}</span>
       <span class="dt">${String(x.date || '').slice(5, 10).replace('-', '/')}${x.plan_start_at ? ' ' + x.plan_start_at : ''}</span></div>`).join('') +
-    (items.length > 12 ? `<div class="subhead">외 ${items.length - 12}개</div>` : '');
+    '';
   $('todoBody').innerHTML = html;
+  moreify($('todoBody'), '.todo-item', 'todos');
 }
 
 // ---- 접기/펼치기 (상태는 기기에 저장)
@@ -1025,6 +1105,67 @@ document.querySelectorAll('section[data-col]').forEach(sec => {
 let planRange = 0, todoSubj = localStorage.getItem('yp-todo-subj') || '', lastTodos = null;
 const PRI = { 3: '높음', 2: '보통', 1: '낮음' };
 // 할 일 페이지 위 과목 버튼: 고른 과목의 할 일·제안만 보기
+
+// ---- 밤 정리: 밤 11시 ~ 새벽 5시에는 홈 맨 위에 오늘 정리 + 내일 제안
+function renderNight(d) {
+  const h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
+  const force = new URLSearchParams(location.search).has('night');
+  const box = $('nightCard');
+  if (!(force || h >= 23 || h < DAY_START)) { box.hidden = true; return; }
+  const t = d.today, g = goals(), ex = execFor(d, d.period.end);
+  const S = (() => { try { return buildSuggestions(d); } catch { return null; } })();
+  const T = (() => { try { return buildTimetable(d, 1); } catch { return null; } })();
+  const top = (t.subjects || [])[0];
+  const tom = S ? S.out[S.days[1]].slice(0, 3) : [];
+  box.hidden = false;
+  box.innerHTML = `<h3>🌙 오늘 정리</h3>
+    <p>오늘 <b>${hm(t.minutes)}</b> 공부했어요${g.daily ? ` (목표의 ${Math.round(t.minutes / g.daily * 100)}%)` : ''}.${top ? ` ${esc(top.subject)}을 가장 많이 했어요(${hm(top.minutes)}).` : ''}${ex ? ` 내 시간표는 ${Math.round(ex.rate * 100)}% 해냈어요.` : ''}</p>
+    <h3 style="margin-top:12px">내일은</h3>
+    ${T && T.rows.length ? `<p>${tclock(T.rows[0].s)}에 시작해서 ${T.rows.filter(r => !r.rest).length}교시 (${hm(T.studied)}) · <a href="#timetable">시간표 보기</a></p>` : ''}
+    ${tom.map(x => `<div class="sug"><span class="pri p${x.pri}">${PRI[x.pri]}</span><span><i class="dot" style="background:${subjectColor(x.subject)};margin-right:5px"></i>${esc(x.title)}</span></div>`).join('')}
+    ${tom.length ? '<p><a href="#todo">할 일 제안 전체 보기</a></p>' : ''}`;
+}
+
+// ---- 카드마다 결론 한 줄
+function setTLDR(anchorId, text) {
+  const a = $(anchorId); if (!a) return;
+  const sec = a.closest('section'); if (!sec) return;
+  let p = sec.querySelector(':scope > .tldr');
+  if (!text) { if (p) p.remove(); return; }
+  if (!p) { p = document.createElement('p'); p.className = 'tldr'; sec.querySelector(':scope > h2').after(p); }
+  p.innerHTML = text;
+}
+function renderTLDRs(d) {
+  const p = d.period, H = d.habits, f = d.focus, r = d.rest;
+  const span = p.days === 1 ? '오늘' : `${p.days}일 동안`;
+  setTLDR('dailyWrap', p.days === 1 ? `오늘 ${hm(p.total)} 공부했어요.` : `${span} ${hm(p.total)}, 하루 평균 ${hm(p.daily_avg || 0)} 공부했어요.`);
+  const st = p.subjects.reduce((a, x) => a + x.minutes, 0);
+  setTLDR('subjStack', p.subjects[0] ? `${esc(p.subjects[0].subject)}이 ${Math.round(p.subjects[0].minutes / st * 100)}%로 가장 많아요.` : '');
+  if (d.compare) { const df = p.total - d.compare.prevTotal; setTLDR('cmpBody', df >= 0 ? `이전보다 ${hm(df)} 더 했어요.` : `이전보다 ${hm(-df)} 덜 했어요.`); }
+  setTLDR('focusBody', f && f.avg_session ? `한 번 앉으면 평균 ${hm(f.avg_session)} 집중해요.` : '');
+  setTLDR('restBody', r && r.count ? `공부 사이가 하루 평균 ${hm(r.per_day)} 비어요.` : '');
+  setTLDR('hourWrap', H ? `${ampm(H.best3)}~${ampm((H.best3 + 3) % 24)}에 가장 많이 해요.` : '');
+  setTLDR('habitTiles', H ? `${hm(H.focusLen)} 공부하고 ${H.bestBreak ? H.bestBreak.k : '10분'} 쉬는 게 잘 맞아요.` : '');
+  const T = (() => { try { return buildTimetable(d, ttOffset); } catch { return null; } })();
+  setTLDR('ttBody', T && T.rows.length ? `${['오늘', '내일', '모레'][ttOffset]} ${tclock(T.rows[0].s)}에 시작해서 ${T.rows.filter(x => !x.rest).length}교시예요.` : '');
+  const ym = p.end.slice(0, 7), mt = Object.entries(d.wide).filter(([k]) => k.startsWith(ym)).reduce((a, [, v]) => a + v, 0);
+  setTLDR('calGrid', `${+ym.slice(5)}월에 지금까지 ${hm(mt)}, 하루 평균 ${hm(Math.round(mt / +p.end.slice(8)))} 했어요.`);
+  try { const S = buildSuggestions(d), day = planRange === 7 ? null : S.days[planRange]; if (day) { const L = S.out[day].filter(x => !todoSubj || x.subject === todoSubj); setTLDR('planBody', L.length ? `${['오늘', '내일', '모레'][planRange]} 제안 ${L.length}개 중 중요도 높음 ${L.filter(x => x.pri === 3).length}개예요.` : ''); } else setTLDR('planBody', ''); } catch {}
+}
+
+// ---- 긴 목록은 5개만, 나머지는 '더 보기'
+const moreOpen = new Set();
+function moreify(box, sel, key, n = 5) {
+  if (!box) return;
+  box.querySelectorAll(`:scope .more[data-key="${key}"]`).forEach(b => b.remove());
+  const items = [...box.querySelectorAll(sel)]; if (items.length <= n) return;
+  const open = moreOpen.has(key);
+  items.slice(n).forEach(x => x.hidden = !open);
+  const b = document.createElement('button'); b.className = 'more'; b.dataset.key = key;
+  b.textContent = open ? '접기 ▲' : `더 보기 (${items.length - n}개) ▼`;
+  b.onclick = () => { open ? moreOpen.delete(key) : moreOpen.add(key); moreify(box, sel, key, n); };
+  items[items.length - 1].after(b);
+}
 function renderTodoChips(d) {
   const box = $('todoChips'); if (!box) return;
   const items = (d.todos && d.todos.items) || [];
@@ -1106,6 +1247,12 @@ function buildSuggestions(d) {
 
   const subs = Object.keys(alloc).filter(k => alloc[k] > 0).sort((a, b) => alloc[b] - alloc[a]);
   const tm = {}; (d.today.subjects || []).forEach(x => tm[x.subject] = x.minutes);
+  // 어제 배분보다 적게 한 과목은 오늘 제안에 '보충'으로 (최대 1시간)
+  const yb = (d.habits && d.habits.byDay[addDays(today, -1)]) || null;
+  if (yb) subs.forEach(sub => {
+    const def = Math.min(60, Math.round((alloc[sub] - (yb[sub] || 0)) / 10) * 10);
+    if (def >= 20 && (tm[sub] || 0) < alloc[sub] + def) push(days[0], `${sub} · 어제 못 한 ${hm(def)} 보충`, sub, '어제 부족', 'carry', 3);
+  });
   days.forEach((day, di) => {
     subs.forEach((sub, si) => {
       // 오늘은 이미 공부한 만큼 빼고 남은 시간만 제안
@@ -1154,6 +1301,7 @@ function renderPlan(d) {
       }).join('') || '<div class="empty">제안할 할 일이 없어요.</div>'}</div>`;
   }).join('');
   $('planBody').innerHTML = html;
+  $('planBody').querySelectorAll('.plan-day').forEach((pd, i) => moreify(pd, '.sug', 'plan' + planRange + '-' + i));
   $('planBody').querySelectorAll('button[data-day]').forEach(b => b.onclick = () => {
     const p = myPlan(), day = b.dataset.day, t = b.dataset.t;
     p[day] = p[day] || [];
@@ -1168,6 +1316,7 @@ function renderPlan(d) {
   $('myPlan').innerHTML = days.length ? days.map(day => `<div class="mp-date">${md(day)}</div>` + plan[day].map((x, i) => todoSubj && x.subject !== todoSubj ? '' :
     `<div class="mp${x.done ? ' done' : ''}"><input type="checkbox" data-day="${day}" data-i="${i}" ${x.done ? 'checked' : ''}><span class="tt">${esc(x.title)}</span><button data-del="${day}" data-i="${i}" aria-label="빼기">✕</button></div>`).join('')).join('')
     : '<div class="empty">아직 담은 계획이 없어요.</div>';
+  moreify($('myPlan'), '.mp', 'myplan');
   $('myPlan').querySelectorAll('input').forEach(c => c.onchange = () => { const p = myPlan(); p[c.dataset.day][+c.dataset.i].done = c.checked; savePlan(p); renderPlan(d); });
   $('myPlan').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => { const p = myPlan(); p[b.dataset.del].splice(+b.dataset.i, 1); if (!p[b.dataset.del].length) delete p[b.dataset.del]; savePlan(p); renderPlan(d); });
 }
@@ -1185,11 +1334,14 @@ $('planCopy').onclick = async () => {
 function median(a) { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2); }
 function analyzeHabits(days, ypDays) {
   const subjHour = {}, subjTotal = {}, hourTotal = Array(24).fill(0), sessions = [], pairs = [], firsts = [], lasts = [], lunch = Array(24).fill(0);
+  const byDay = {}, blocksByDay = {};
   days.forEach(day => {
     const bs = cleanBlocks(day.timeline).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
     if (!bs.length) return;
     const base = Date.parse(day.date + 'T05:00:00+09:00');
     const yp = ypDays[day.date];
+    byDay[day.date] = {}; blocksByDay[day.date] = bs.map(b => ({ s: Math.round((Date.parse(b.start) - base) / 60e3), e: Math.round((Date.parse(b.end) - base) / 60e3), subject: b.subject }));
+    bs.forEach(b => byDay[day.date][b.subject] = (byDay[day.date][b.subject] || 0) + b.minutes);
     firsts.push(yp ? yp.first : Math.floor((Date.parse(bs[0].start) - base) / 60e3));
     lasts.push(yp ? yp.last : Math.floor((Math.max(...bs.map(b => Date.parse(b.end))) - base) / 60e3));
     bs.forEach((b, i) => {
@@ -1217,10 +1369,33 @@ function analyzeHabits(days, ypDays) {
   const subjBest = {};
   Object.entries(subjHour).forEach(([k, arr]) => { const tot = subjTotal[k] || 1; subjBest[k] = { hour: arr.indexOf(Math.max(...arr)), share: arr.map(v => v / tot) }; });
   const mealHour = Math.max(...lunch) > 0 ? lunch.indexOf(Math.max(...lunch)) : null;
-  return { subjHour, subjTotal, hourTotal, focusLen, autoFocus, med, buckets, bestBreak, startMed: median(firsts), endMed: median(lasts), best3, subjBest, mealHour, days: firsts.length };
+  return { byDay, blocksByDay, subjHour, subjTotal, hourTotal, focusLen, autoFocus, med, buckets, bestBreak, startMed: median(firsts), endMed: median(lasts), best3, subjBest, mealHour, days: firsts.length };
 }
 
 let ttOffset = 0;
+function ttSaved() { return JSON.parse(localStorage.getItem('yp-tt') || '{}'); }
+// 담은 시간표와 실제 기록 비교: 과목별 시간을 채웠는지(실행률) + 정한 시간대에 했는지(시간 지킴)
+function execFor(d, day) {
+  const plan = ttSaved()[day]; if (!plan || !plan.length) return null;
+  const H = d.habits, blocks = (H && H.blocksByDay[day]) || [], actual = Object.assign({}, (H && H.byDay[day]) || {});
+  if (day === d.period.end) (d.today.subjects || []).forEach(x => actual[x.subject] = Math.max(actual[x.subject] || 0, x.minutes));
+  const planBy = {}; plan.forEach(r => planBy[r.sub] = (planBy[r.sub] || 0) + (r.e - r.s));
+  const total = Object.values(planBy).reduce((a, b) => a + b, 0) || 1;
+  const done = Object.entries(planBy).reduce((a, [k, v]) => a + Math.min(v, actual[k] || 0), 0);
+  const onTime = plan.reduce((a, r) => a + blocks.filter(b => b.subject === r.sub).reduce((x, b) => x + Math.max(0, Math.min(r.e, b.e) - Math.max(r.s, b.s)), 0), 0);
+  return { day, total, done, rate: done / total, onTime: Math.min(1, onTime / total), planBy, actual };
+}
+function renderExec(d) {
+  const days = Object.keys(ttSaved()).filter(x => x <= d.period.end).sort().reverse().slice(0, 7);
+  const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
+  const L = days.map(x => execFor(d, x)).filter(Boolean);
+  if (!L.length) { setTLDR('execBody', ''); $('execBody').innerHTML = '<div class="empty">"내 시간표"를 채우면, 그날 실제 기록과 비교해 보여 드려요.</div>'; return; }
+  const avg = Math.round(L.reduce((a, x) => a + x.rate, 0) / L.length * 100);
+  setTLDR('execBody', `내 시간표를 평균 ${avg}% 해냈어요.`);
+  $('execBody').innerHTML = L.map(x => `<div class="goalrow"><div class="gr-top"><span>${md(x.day)}${x.day === d.period.end ? ' · 오늘(진행 중)' : ''} <b>${hm(x.done)}</b> / ${hm(x.total)}</span><span>${Math.round(x.rate * 100)}%</span></div>
+    <div class="gb-track"><i class="${x.rate >= 1 ? 'done' : ''}" style="width:${Math.min(100, x.rate * 100)}%"></i></div>
+    <div class="gb-text"><span>${Object.entries(x.planBy).map(([k, v]) => `${esc(k)} ${hm(Math.min(v, x.actual[k] || 0))}/${hm(v)}`).join(' · ')}</span><span>시간 지킴 ${Math.round(x.onTime * 100)}%</span></div></div>`).join('');
+}
 // 추천 시간표: 평소 시작~끝 시각 안에서, 집중 길이만큼 공부하고 효과 좋았던 만큼 쉼. 과목은 그 과목이 잘 되던 시간대에 배치.
 function buildTimetable(d, offset) {
   const H = d.habits; if (!H) return null;
@@ -1307,13 +1482,115 @@ function renderTimetable(d) {
     T.rows.map(r => r.rest
       ? `<div class="tt-row rest"><span class="tm"><b>${tclock(r.s)}</b><br><small>~ ${tclock(r.e)}</small></span><span>☕ ${r.label}${r.why ? ` <span class="rs">· ${r.why}</span>` : ''}</span></div>`
       : `<div class="tt-row"><span class="tm"><b>${tclock(r.s)}</b><br><small>~ ${tclock(r.e)}</small></span><span><div class="sub"><i class="dot" style="background:${subjectColor(r.sub)}"></i>${esc(r.sub)} ${hm(r.e - r.s)}</div>${r.why ? `<div class="rs">${esc(r.why)}</div>` : ''}</span></div>`).join('');
+  const saved = ttSaved()[T.day];
+  $('ttSave').textContent = saved ? '내 시간표에 다시 넣기' : '내 시간표에 넣기';
+  $('ttSave').onclick = () => { fillMyTt(d, T); window.scrollTo({ top: $('myTtBody').closest('section').offsetTop - 10, behavior: 'smooth' }); };
   $('ttCopy').onclick = async () => {
     const text = `[${md(T.day)} 시간표]\n` + T.rows.map(r => `${tclock(r.s)}~${tclock(r.e)} ${r.rest ? r.label : `${r.sub} ${hm(r.e - r.s)}`}`).join('\n');
     try { await navigator.clipboard.writeText(text); $('ttCopy').textContent = '복사됨 ✓'; } catch { prompt('아래 내용을 복사하세요', text); }
     setTimeout(() => $('ttCopy').textContent = '시간표 복사', 1500);
   };
 }
-document.querySelectorAll('#ttSeg button').forEach(b => b.onclick = () => { ttOffset = +b.dataset.t; if (data) renderTimetable(data); });
+document.querySelectorAll('#ttSeg button, #myTtSeg button').forEach(b => b.onclick = () => { ttOffset = +b.dataset.t; if (data) { renderTimetable(data); renderMyTt(data); renderTLDRs(data); } });
+
+// ---- 내 시간표: 추천을 넣거나 직접 칸을 만들고 고침 (기기에 저장, 실행률 비교에 씀)
+function saveTt(day, rows) {
+  const all = ttSaved();
+  if (rows && rows.length) all[day] = rows.slice().sort((a, b) => a.s - b.s); else delete all[day];
+  Object.keys(all).filter(k => data && k < addDays(data.period.end, -30)).forEach(k => delete all[k]);
+  localStorage.setItem('yp-tt', JSON.stringify(all));
+}
+function fillMyTt(d, T) {
+  T = T || buildTimetable(d, ttOffset);
+  if (!T) return;
+  saveTt(T.day, T.rows.filter(r => !r.rest).map(r => ({ s: r.s, e: r.e, sub: r.sub })));
+  renderMyTt(d); renderTimetable(d); renderExec(d);
+}
+const toHHMM = m => { const t = (m + DAY_START * 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const fromHHMM = v => { const [h, mi] = v.split(':').map(Number); return ((h * 60 + mi) - DAY_START * 60 + 1440) % 1440; };
+let clearArm = 0;
+function renderMyTt(d) {
+  const day = addDays(d.period.end, ttOffset), rows = (ttSaved()[day] || []).slice().sort((a, b) => a.s - b.s);
+  const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
+  document.querySelectorAll('#myTtSeg button').forEach(b => b.classList.toggle('on', +b.dataset.t === ttOffset));
+  const total = rows.reduce((a, r) => a + Math.max(0, r.e - r.s), 0), g = goals();
+  $('myTtSub').textContent = md(day);
+  setTLDR('myTtBody', rows.length ? `${rows.length}칸 · 공부 ${hm(total)}${g.daily ? ` (하루 목표의 ${Math.round(total / g.daily * 100)}%)` : ''}` : '');
+  // 계획 / 실제 막대 (오늘은 실제 기록도 함께)
+  const H = d.habits, act = ttOffset === 0 && H ? (H.blocksByDay[day] || []) : [];
+  if (rows.length) {
+    const lo = Math.max(0, Math.floor((Math.min(...rows.map(r => r.s), ...act.map(b => b.s)) - 30) / 60) * 60);
+    const hi = Math.min(1440, Math.ceil((Math.max(...rows.map(r => r.e), ...act.map(b => b.e)) + 30) / 60) * 60);
+    const X = m => ((m - lo) / (hi - lo) * 100).toFixed(2) + '%', W = (a, b) => ((b - a) / (hi - lo) * 100).toFixed(2) + '%';
+    const bar = (list, k) => `<div class="tt-strip"><span>${k}</span><div>${list.map(b => `<i style="left:${X(b.s)};width:${W(b.s, b.e)};background:${subjectColor(b.sub || b.subject)}"></i>`).join('')}</div></div>`;
+    const ticks = []; for (let m = lo; m <= hi; m += (hi - lo > 720 ? 180 : 120)) ticks.push(m);
+    $('myTtStrip').innerHTML = bar(rows, '계획') + (ttOffset === 0 ? bar(act, '실제') : '') +
+      `<div class="tt-strip ax"><span></span><div>${ticks.map(m => `<em style="left:${X(m)}">${tclock(m).replace(':00', '')}</em>`).join('')}</div></div>`;
+  } else $('myTtStrip').innerHTML = '';
+  const subs = subjList(d);
+  const opts = cur => subs.map(k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`).join('');
+  let html = '';
+  rows.forEach((r, i) => {
+    if (i > 0 && r.s > rows[i - 1].e) html += `<div class="mt-gap">☕ 쉬기 ${hm(r.s - rows[i - 1].e)}</div>`;
+    if (i > 0 && r.s < rows[i - 1].e) html += `<div class="mt-gap warn">⚠️ 앞 칸과 ${hm(rows[i - 1].e - r.s)} 겹쳐요</div>`;
+    html += `<div class="mt-row" style="border-left-color:${subjectColor(r.sub)}" data-i="${i}">
+      <input type="time" step="600" value="${toHHMM(r.s)}" data-f="s" aria-label="시작"><span class="tl">~</span><input type="time" step="600" value="${toHHMM(r.e)}" data-f="e" aria-label="끝">
+      <select data-f="sub" aria-label="과목">${opts(r.sub)}</select><button data-del="${i}" aria-label="칸 지우기">✕</button></div>`;
+  });
+  $('myTtBody').innerHTML = html || `<div class="empty">아직 ${md(day)} 시간표가 없어요.<br>"추천 시간표 넣기"로 채우거나 "＋ 칸 추가"로 직접 만들어 보세요.</div>`;
+  const upd = (i, f, v) => {
+    const L = rows.map(x => Object.assign({}, x));
+    if (f === 'sub') L[i].sub = v; else L[i][f] = fromHHMM(v);
+    if (L[i].e <= L[i].s) L[i].e = Math.min(1440, L[i].s + 50);
+    saveTt(day, L); renderMyTt(d); renderExec(d);
+  };
+  $('myTtBody').querySelectorAll('.mt-row').forEach(row => {
+    const i = +row.dataset.i;
+    row.querySelectorAll('[data-f]').forEach(inp => inp.onchange = () => { if (inp.value) upd(i, inp.dataset.f, inp.value); });
+  });
+  $('myTtBody').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => { const L = rows.slice(); L.splice(+b.dataset.del, 1); saveTt(day, L); renderMyTt(d); renderExec(d); });
+  $('myTtAdd').onclick = () => {
+    const last = rows[rows.length - 1], L = (d.habits && d.habits.focusLen) || 50, brk = SET.ttBreak || 10;
+    const s0 = last ? last.e + brk : Math.round(((d.habits && d.habits.startMed) || 600) / 10) * 10;
+    const s = Math.min(1380, s0), sub = subs.find(k => !rows.some(r => r.sub === k)) || subs[0] || '공부';
+    saveTt(day, [...rows, { s, e: Math.min(1440, s + L), sub }]); renderMyTt(d); renderExec(d);
+  };
+  $('myTtFill').textContent = rows.length ? (clearArm === 2 ? '덮어쓸까요? 한 번 더' : '추천으로 바꾸기') : '추천 시간표 넣기';
+  $('myTtFill').onclick = () => { if (rows.length && clearArm !== 2) { clearArm = 2; renderMyTt(d); setTimeout(() => { clearArm = 0; if (data) renderMyTt(data); }, 3000); return; } clearArm = 0; fillMyTt(d); };
+  $('myTtClear').hidden = !rows.length;
+  $('myTtClear').textContent = clearArm === 1 ? '정말 비울까요?' : '비우기';
+  $('myTtClear').onclick = () => { if (clearArm !== 1) { clearArm = 1; renderMyTt(d); setTimeout(() => { clearArm = 0; if (data) renderMyTt(data); }, 3000); return; } clearArm = 0; saveTt(day, []); renderMyTt(d); renderExec(d); };
+}
+
+// ---- 과목별 연속 공부일 배지
+const BADGES = [[30, '🏆', '30일'], [14, '🥇', '2주'], [7, '🥈', '1주'], [3, '🥉', '3일']];
+function streaksFor(d) {
+  const H = d.habits; if (!H) return [];
+  const end = d.period.end, subs = subjList(d);
+  return subs.map(sub => {
+    const on = dt => (H.byDay[dt] || {})[sub] >= 10 || (dt === end && (d.today.subjects || []).some(x => x.subject === sub && x.minutes >= 10));
+    // 오늘은 아직 안 끝났으니, 오늘 안 했으면 어제부터 셈
+    let cur = 0, dt = on(end) ? end : addDays(end, -1);
+    while (on(dt) && cur < 60) { cur++; dt = addDays(dt, -1); }
+    let best = 0, run = 0;
+    for (let i = 29; i >= 0; i--) { if (on(addDays(end, -i))) { run++; best = Math.max(best, run); } else run = 0; }
+    const badge = BADGES.find(b => cur >= b[0]), next = BADGES.slice().reverse().find(b => cur < b[0]);
+    return { sub, cur, best, badge, next, todayDone: on(end) };
+  }).sort((a, b) => b.cur - a.cur);
+}
+function renderStreaks(d) {
+  const L = streaksFor(d);
+  if (!L.length) { $('streakBody').innerHTML = '<div class="empty">기록이 부족해요.</div>'; return; }
+  const top = L[0];
+  setTLDR('streakBody', top.cur ? `${top.sub} ${top.cur}일 연속이 가장 길어요.` : '지금 이어지는 연속 기록이 없어요. 오늘 시작해 보세요!');
+  $('streakBody').innerHTML = L.map(x => {
+    const r = x.next ? x.cur / x.next[0] : 1;
+    return `<div class="goalrow"><div class="gr-top"><span><i class="dot" style="background:${subjectColor(x.sub)}"></i> ${esc(x.sub)} <b>${x.cur ? '🔥 ' + x.cur + '일 연속' : '연속 기록 없음'}</b>${x.badge ? ` <span class="badge">${x.badge[1]} ${x.badge[2]}</span>` : ''}</span>
+      <span style="color:var(--mute);font-size:12px">최고 ${x.best}일</span></div>
+      <div class="gb-track"><i style="width:${Math.min(100, r * 100)}%;background:${subjectColor(x.sub)}"></i></div>
+      <div class="gb-text"><span>${x.next ? `${x.next[1]} ${x.next[2]} 배지까지 ${x.next[0] - x.cur}일` : '최고 배지 달성!'}</span><span>${x.todayDone ? '오늘 ✓' : '오늘 아직'}</span></div></div>`;
+  }).join('') + `<div class="gb-text" style="margin-top:8px"><span>하루 10분 넘게 하면 그 과목 공부한 날로 쳐요 · 🥉3일 🥈1주 🥇2주 🏆30일</span></div>`;
+}
 
 // ---- 1) 지난 기간 대비
 function deltaHtml(now, prev, noPct) {
@@ -1816,10 +2093,11 @@ function renderSettings() {
     ${row('식사 시간 넣기', '평소 오래 쉬던 시간에 1시간', `<input type="checkbox" class="sw" data-k="ttMeal" ${SET.ttMeal ? 'checked' : ''} aria-label="식사 시간 넣기">`)}
   </div>
   <div class="set-group"><h3>🔤 화면</h3>
+    ${row('화면 색', '자동 = 폰 설정(다크/라이트)을 따라감', pills('theme', [['auto', '자동'], ['dark', '어둡게'], ['light', '밝게']]))}
     ${row('글자 크기', '', pills('font', [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '더 크게']]))}
     ${row('시각 표기', '', pills('clock24', [[false, '2:30 PM'], [true, '14:30']]))}
-    <div class="set-row" style="display:block"><div>홈에 보일 칸</div><div class="d">끄면 홈 바둑판에서 숨겨요</div>
-      ${PAGES.filter(p => !p.noTile).map(p => `<div class="set-row"><span>${p.icon} ${p.name}</span><input type="checkbox" class="sw" data-tile="${p.id}" ${SET.hidden.includes(p.id) ? '' : 'checked'} aria-label="${p.name} 보이기"></div>`).join('')}</div>
+    <div class="set-row" style="display:block"><div>홈 칸 순서·보이기</div><div class="d">☰를 잡고 위아래로 끌면 순서가 바뀌어요. 끄면 홈에서 숨겨요.</div>
+      <div id="tileList">${tileOrder().map(id => PAGES.find(p => p.id === id)).map(p => `<div class="set-row" data-id="${p.id}"><span><span class="handle" aria-label="끌어서 순서 바꾸기">☰</span>${p.icon} ${p.name}</span><input type="checkbox" class="sw" data-tile="${p.id}" ${SET.hidden.includes(p.id) ? '' : 'checked'} aria-label="${p.name} 보이기"></div>`).join('')}</div></div>
   </div>
   <div class="set-group"><h3>🔄 데이터</h3>
     ${row('자동 새로고침', '앱을 보고 있을 때만', sel('refresh', [[60, '1분마다'], [300, '5분마다'], [0, '끄기']]))}
@@ -1829,7 +2107,7 @@ function renderSettings() {
   </div>`;
   const redraw = () => { renderSettings(); if (raw) show(); };
   $('setBody').querySelectorAll('.pills').forEach(p => p.querySelectorAll('button').forEach(b => b.onclick = () => {
-    const k = p.dataset.k, v = b.dataset.v; saveSet({ [k]: v === 'true' ? true : v === 'false' ? false : v }); redraw();
+    const k = p.dataset.k, v = b.dataset.v; saveSet({ [k]: v === 'true' ? true : v === 'false' ? false : v }); redraw(); if (data) render(data);
   }));
   $('setBody').querySelectorAll('select').forEach(x => x.onchange = () => { saveSet({ [x.dataset.k]: Number(x.value) }); redraw(); });
   $('setBody').querySelectorAll('input[data-k]').forEach(x => x.onchange = () => { saveSet({ [x.dataset.k]: x.checked }); redraw(); });
@@ -1841,9 +2119,26 @@ function renderSettings() {
     localStorage.setItem('yp-goals', JSON.stringify({ daily: n('sDayH') * 60 + n('sDayM'), weekly: n('sWeekH') * 60 }));
     if (raw) show();
   });
+  // 홈 칸 순서: ☰ 잡고 끌기 (손가락·마우스 모두)
+  $('tileList').querySelectorAll('.handle').forEach(hd => {
+    hd.onpointerdown = e => {
+      e.preventDefault();
+      const row = hd.closest('.set-row'), list = $('tileList');
+      row.classList.add('dragging'); hd.setPointerCapture(e.pointerId);
+      hd.onpointermove = ev => {
+        const others = [...list.children].filter(r => r !== row);
+        const after = others.find(r => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+        after ? list.insertBefore(row, after) : list.appendChild(row);
+      };
+      hd.onpointerup = hd.onpointercancel = () => {
+        hd.onpointermove = null; row.classList.remove('dragging');
+        saveSet({ order: [...list.children].map(r => r.dataset.id) });
+      };
+    };
+  });
   $('sKey').onclick = () => askKey('');
   $('sReset').onclick = () => { localStorage.removeItem('yp-raw'); raw = null; location.hash = ''; load(true); };
-  $('sDefault').onclick = () => { SET = Object.assign({}, SET_DEFAULT); localStorage.removeItem('yp-settings'); applySet(); redraw(); };
+  $('sDefault').onclick = () => { SET = Object.assign({}, SET_DEFAULT, { hidden: [], order: [], chOff: [] }); localStorage.removeItem('yp-settings'); applySet(); redraw(); };
 }
 function route() {
   const id = location.hash.slice(1), pg = PAGES.find(p => p.id === id);
@@ -1864,7 +2159,8 @@ function renderHome(d) {
   set('todo', S ? `오늘 제안 ${S.out[S.days[0]].length}개 · 미완 ${S.counts.undone}개` : '');
   set('stats', `${p.days === 1 ? '오늘' : p.days + '일'} ${hm(p.total)} · 이번 주 ${hm(w.total)}`);
   const T = (() => { try { return buildTimetable(d, 1); } catch { return null; } })();
-  set('timetable', T && T.rows.length ? `내일 ${tclock(T.rows[0].s)} 시작 · ${T.rows.filter(r => !r.rest).length}교시` : '');
+  const myT = ttSaved()[p.end];
+  set('timetable', myT && myT.length ? `오늘 ${tclock(myT[0].s)} 시작 · ${myT.length}칸` : T && T.rows.length ? `추천: 내일 ${tclock(T.rows[0].s)} 시작 · ${T.rows.filter(r => !r.rest).length}교시` : '');
   set('goals', g.daily ? (p.days === 1 ? `오늘 ${hm(d.today.minutes)} / ${hm(g.daily)}` : `오늘 ${Math.round(d.today.minutes / g.daily * 100)}% · 이번 주 ${Math.round(w.total / g.weekly * 100)}%`) : '');
   set('pattern', d.focus && d.focus.sessions ? `평균 집중 ${hm(d.focus.avg_session)}` : '기록 없음');
   const ym = p.end.slice(0, 7), mt = Object.entries(d.wide).filter(([k]) => k.startsWith(ym)).reduce((a, [, v]) => a + v, 0);
