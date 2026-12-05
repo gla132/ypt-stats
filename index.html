@@ -314,7 +314,7 @@ td:last-child, th:last-child { text-align: right; }
   </section>
 
   <section data-page="goals" data-ord="1" class="card" id="goalCard">
-    <h2>목표 <small><a href="#" id="goalEdit">목표 바꾸기</a></small></h2>
+    <h2>목표·도전과제 <small><a href="#settings" id="goalEdit">목표 바꾸기</a></small></h2>
     <div class="goalform" id="goalForm" hidden>
       <label>하루 목표 <input type="number" id="gDayH" min="0" max="24" inputmode="numeric">시간 <input type="number" id="gDayM" min="0" max="59" step="10" inputmode="numeric">분</label>
       <label>주간 목표 <input type="number" id="gWeekH" min="0" max="168" inputmode="numeric">시간</label>
@@ -439,7 +439,7 @@ let days = Number(localStorage.getItem('yp-range') || 7);
 let data = null, loading = false, openSubject = null;
 
 // ---- 설정 (기기에 저장)
-const SET_DEFAULT = { font: 'm', clock24: false, refresh: 60, hidden: [], focusGoal: 0, todoRate: 80, rankTop: 30, ttEarliest: 9, ttBreak: 0, ttMeal: true };
+const SET_DEFAULT = { font: 'm', clock24: false, refresh: 60, hidden: [], focusGoal: 0, todoRate: 80, rankTop: 30, ttEarliest: 9, ttBreak: 0, ttMeal: true, monthGoal: 0, chOff: [] };
 let SET = Object.assign({}, SET_DEFAULT, JSON.parse(localStorage.getItem('yp-settings') || '{}'));
 function saveSet(patch) { Object.assign(SET, patch); localStorage.setItem('yp-settings', JSON.stringify(SET)); applySet(); }
 function applySet() {
@@ -794,6 +794,29 @@ function goalRow(label, now, goal, extra) {
     <div class="gb-track"><i class="${done ? 'done' : ''}" style="width:${Math.min(100, r * 100)}%"></i></div>${extra ? `<div class="gb-text"><span>${extra}</span></div>` : ''}</div>`;
 }
 function renderGoals(d) {
+  renderGoalsMain(d);
+  // 도전과제(집중·할 일·교시·이번 달·순위)도 목표 카드 안에 함께
+  const C = challengesFor(d), order = ['timetable', 'pattern', 'todo', 'calendar', 'rank'];
+  const extra = order.filter(k => C[k]).map(k => `<div class="goalrow">${chBar(C[k], 'row')}</div>`).join('');
+  const H = d.habits, sel = (key, opts) => `<select data-k="${key}">${opts.map(([v, t]) => `<option value="${v}" ${String(SET[key]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const on = k => (SET.chOff || []).includes(k) ? '' : 'checked';
+  const row = (k, t, d2, ctl) => `<div class="set-row"><div><div>${t}</div>${d2 ? `<div class="d">${d2}</div>` : ''}</div><span style="display:flex;gap:8px;align-items:center">${ctl || ''}<input type="checkbox" class="sw" data-ch="${k}" ${on(k)} aria-label="${t} 보이기"></span></div>`;
+  $('goalBody').insertAdjacentHTML('beforeend', `<div class="subhead" style="display:flex;justify-content:space-between"><span>도전과제</span><a href="#" id="chEdit">도전과제 바꾸기</a></div>${extra || '<div class="empty">켜 둔 도전과제가 없어요.</div>'}
+    <div id="chForm" ${chFormOpen ? '' : 'hidden'} style="margin-top:8px">
+      ${row('timetable', '집중 교시', '목표 집중 길이로 하루 몇 교시인지', '')}
+      ${row('pattern', '목표 집중 길이', H ? `자동 = 추천 ${hm(H.autoFocus)}` : '자동 = 추천', sel('focusGoal', [[0, '자동'], [30, '30분'], [40, '40분'], [50, '50분'], [60, '60분'], [70, '70분'], [80, '80분'], [90, '90분']]))}
+      ${row('todo', '할 일 완료', '최근 7일 할 일 중', sel('todoRate', [[50, '50%'], [60, '60%'], [70, '70%'], [80, '80%'], [90, '90%'], [100, '100%']]))}
+      ${row('calendar', '이번 달 공부', '자동 = 하루 목표 × 이번 달 일수', sel('monthGoal', [[0, '자동'], ...[60, 80, 100, 120, 150, 180, 200, 250].map(h => [h, h + '시간'])]))}
+      ${row('rank', '순위', '분야 순위 기준', sel('rankTop', [[5, '상위 5%'], [10, '상위 10%'], [20, '상위 20%'], [30, '상위 30%'], [50, '상위 50%']]))}
+    </div>`);
+  $('chEdit').onclick = e => { e.preventDefault(); chFormOpen = !chFormOpen; $('chForm').hidden = !chFormOpen; };
+  $('chForm').querySelectorAll('select').forEach(x => x.onchange = () => { saveSet({ [x.dataset.k]: Number(x.value) }); if (raw) show(); });
+  $('chForm').querySelectorAll('input[data-ch]').forEach(x => x.onchange = () => {
+    const off = (SET.chOff || []).filter(k => k !== x.dataset.ch); if (!x.checked) off.push(x.dataset.ch); saveSet({ chOff: off }); if (raw) show();
+  });
+}
+let chFormOpen = false;
+function renderGoalsMain(d) {
   const g = goals(), t = d.today, w = d.week, p = d.period;
   // 오늘 (위 큰 카드)
   const r = g.daily ? t.minutes / g.daily : 0;
@@ -813,7 +836,8 @@ function renderGoals(d) {
     goalRow('이번 주', w.total, g.weekly, need > 0 ? (weekLeft ? `남은 ${weekLeft}일 동안 하루 ${hm(Math.ceil(need / weekLeft))}씩 하면 달성` : `${hm(need)} 부족`) : '이번 주 목표 달성!') +
     `<div class="gb-text"><span>${p.days === 1 ? '오늘' : `선택한 ${p.days}일 중`} 하루 목표 달성</span><span><b style="color:var(--ink)">${hit}일</b></span></div>`;
 }
-$('goalEdit').onclick = e => {
+$('goalEdit').onclick = null;
+const oldGoalEdit = e => {
   e.preventDefault();
   const g = goals(), f = $('goalForm');
   $('gDayH').value = Math.floor(g.daily / 60); $('gDayM').value = g.daily % 60; $('gWeekH').value = Math.round(g.weekly / 60);
@@ -1745,7 +1769,7 @@ const PAGES = [
     const div = document.createElement('div');
     div.className = 'page'; div.id = 'page-' + pg.id; div.hidden = true;
     div.innerHTML = `<div class="page-head"><button aria-label="뒤로">‹</button><h1>${pg.icon} ${pg.name}</h1></div>`;
-    div.innerHTML += `<div class="page-ch" id="pch-${pg.id}" hidden></div>` + (pg.id === 'todo' ? '<div class="chips" id="todoChips"></div>' : '');
+    if (pg.id === 'todo') div.innerHTML += '<div class="chips" id="todoChips"></div>';
     div.querySelector('button').onclick = () => { if (history.length > 1 && location.hash) history.back(); else location.hash = ''; };
     [...document.querySelectorAll(`[data-page="${pg.id}"]`)].sort((a, b) => a.dataset.ord - b.dataset.ord).forEach(el => div.appendChild(el));
     holder.appendChild(div);
@@ -1852,18 +1876,20 @@ function challengesFor(d, S, T) {
   if (H && d.focus && d.focus.avg_session) out.pattern = { k: '목표 집중 길이', cur: d.focus.avg_session, goal: H.focusLen, fmt: hm, cl: `평균 ${hm(d.focus.avg_session)}` };
   const ym = p.end.slice(0, 7), mt = Object.entries(d.wide).filter(([k]) => k.startsWith(ym)).reduce((a, [, v]) => a + v, 0);
   const dim = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate();
-  if (g.daily) out.calendar = { k: `${+ym.slice(5)}월 목표 (하루 ${hm(g.daily)} × ${dim}일)`, cur: mt, goal: g.daily * dim, fmt: hm };
+  if (SET.monthGoal) out.calendar = { k: `${+ym.slice(5)}월 목표`, cur: mt, goal: SET.monthGoal * 60, fmt: hm };
+  else if (g.daily) out.calendar = { k: `${+ym.slice(5)}월 목표 (하루 ${hm(g.daily)} × ${dim}일)`, cur: mt, goal: g.daily * dim, fmt: hm };
   const rc = d.ranking && (d.ranking.category || d.ranking.overall);
   if (rc && rc.total) {
     const beat = Math.round((1 - rc.rank / rc.total) * 100);
     out.rank = { k: `목표: 상위 ${SET.rankTop}% 안에 들기`, cur: beat, goal: 100 - SET.rankTop, fmt: v => v + '%', cl: `상위 ${100 - beat}%`, gl: `상위 ${SET.rankTop}%` };
   }
+  (SET.chOff || []).forEach(k => delete out[k]);
   return out;
 }
 function chBar(c, big) {
   const r = c.goal ? Math.min(1, c.cur / c.goal) : 0, ok = c.cur >= c.goal;
   const left = c.cl ? `${c.cl}` : c.fmt(c.cur);
-  return `<div class="ch${ok ? ' done' : ''}">${big ? `<div class="ch-k">🏁 도전과제 · ${esc(c.k)}</div>` : ''}
+  return `<div class="ch${ok ? ' done' : ''}">${big ? `<div class="ch-k">${big === 'row' ? '🏁 ' : '🏁 도전과제 · '}${esc(c.k)}</div>` : ''}
     <div class="ch-top"><span><b>${left}</b> / ${c.gl || c.fmt(c.goal)}</span><span>${ok ? '달성 ✓' : Math.round(r * 100) + '%'}</span></div>
     <div class="ch-track" role="progressbar" aria-valuenow="${Math.round(r * 100)}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(c.k)}"><i style="width:${Math.max(r * 100, r > 0 ? 3 : 0)}%"></i></div></div>`;
 }
@@ -1872,7 +1898,7 @@ function renderChallenges(d, S, T) {
   PAGES.forEach(pg => {
     const c = C[pg.id], tile = $('gv-' + pg.id), box = $('pch-' + pg.id);
     if (tile) { const old = tile.parentNode.querySelector('.ch'); if (old) old.remove(); if (c) tile.insertAdjacentHTML('afterend', chBar(c)); }
-    if (box) { box.hidden = !c; box.innerHTML = c ? chBar(c, true) : ''; }
+    if (box) box.hidden = true;   // 도전과제는 목표 카드 한곳에 모아 보여 줌
   });
 }
 
