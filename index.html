@@ -81,13 +81,60 @@ svg text { fill: var(--mute); font-size: 19px; font-variant-numeric: tabular-num
 .tline.s { stroke: #9fb3d6; stroke-dasharray: 7 5; } .tline.e { stroke: #e8edf7; }
 .tpt { stroke: var(--card); stroke-width: 3; } .tpt.s { fill: #9fb3d6; } .tpt.e { fill: #e8edf7; }
 .panel-label { fill: var(--ink) !important; font-weight: 700; }
-.seltag { fill: #0b1120 !important; font-weight: 700; font-size: 20px; }
+.seltag { fill: #0b1120 !important; font-weight: 600; font-size: 14px; }
 .seltagbg { fill: #e8edf7; }
 .daydetail { background: #121a2b; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
 .daydetail .dd-head { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .daydetail .dd-time { color: #c9d3e6; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .daydetail .dd-time span { color: var(--mute); white-space: nowrap; }
 .daydetail .chips { margin-top: 6px; }
+.goalbar { margin-top: 12px; text-align: left; }
+.gb-track { height: 8px; background: #121a2b; border-radius: 4px; overflow: hidden; }
+.gb-track i { display: block; height: 100%; background: var(--blue); border-radius: 4px; }
+.gb-track i.done { background: var(--good); }
+.gb-text { font-size: 12px; color: #a9b8d4; margin-top: 4px; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.goalform { display: grid; gap: 8px; margin-bottom: 12px; font-size: 14px; }
+.goalform input { width: 56px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; text-align: center; margin: 0 4px; }
+.card h2 a, .card h2 small a { color: var(--blue); text-decoration: none; }
+.goalrow { margin-bottom: 12px; }
+.goalrow:last-child { margin-bottom: 0; }
+.goalrow .gr-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.goalrow .gr-top span:last-child { color: var(--mute); }
+.cmp-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.cmp-big .now { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cmp-big .was { color: var(--mute); font-size: 13px; }
+.delta { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.delta.up { color: var(--good); } .delta.down { color: #ff8a8a; } .delta.same { color: var(--mute); }
+.cmp-row { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 8px; align-items: center; font-size: 14px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+.cmp-row .delta { text-align: right; }
+.row { cursor: pointer; }
+.row.open span:first-of-type { font-weight: 700; }
+.subj-chart { grid-column: 1 / -1; margin: 2px 0 6px; }
+.mini-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mini-tiles > div { background: #121a2b; border-radius: 10px; padding: 9px 11px; }
+.mini-tiles .k { color: var(--mute); font-size: 12px; }
+.mini-tiles .v { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mini-tiles .s { color: var(--mute); font-size: 11px; }
+:root { --c0: #1c2740; --c1: #0f4a96; --c2: #1b64be; --c3: #257de0; --c4: #519ced; --c5: #9dc8f7; }
+.cal-head, .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-head span { text-align: center; color: var(--mute); font-size: 11px; padding-bottom: 2px; }
+.cal button { position: relative; aspect-ratio: 1; border: 0; border-radius: 7px; font: inherit; font-size: 12px; color: #dfe7f5; background: var(--c0); cursor: pointer; padding: 0; font-variant-numeric: tabular-nums; }
+.cal button.l5 { color: #0b1120; font-weight: 700; } .cal button.l4 { color: #0b1120; }
+.cal button.future { opacity: .35; cursor: default; }
+.cal button.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cal button .ok { position: absolute; top: 1px; right: 4px; font-size: 10px; color: var(--good); font-weight: 800; }
+.cal button.l4 .ok, .cal button.l5 .ok { color: #0a5d16; }
+.cal-legend { display: flex; align-items: center; gap: 3px; justify-content: flex-end; font-size: 11px; color: var(--mute); margin-top: 8px; }
+.cal-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.cal-legend .cal-goal-l { margin-left: 10px; color: var(--good); }
+button.q { font: inherit; font-size: 18px; background: none; border: 0; color: var(--ink); padding: 0 6px; cursor: pointer; }
+.grp { border-top: 1px solid var(--line); padding: 10px 0; }
+.grp:first-child { border-top: 0; padding-top: 0; }
+.grp .g-name { font-size: 14px; font-weight: 700; }
+.grp .g-sub { font-size: 12px; color: var(--mute); margin: 2px 0 6px; }
+.grp .g-line { display: flex; justify-content: space-between; font-size: 13px; color: #c9d3e6; font-variant-numeric: tabular-nums; }
+.grp .g-track { position: relative; height: 8px; background: #121a2b; border-radius: 4px; margin: 6px 0; }
+.grp .g-track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); border-radius: 4px; }
 .colhi { fill: rgba(255,255,255,.05); }
 .avgline { stroke: #c9d3e6; stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
 .chartwrap { position: relative; }
@@ -146,6 +193,7 @@ td:last-child, th:last-child { text-align: right; }
     <div class="strip" id="strip" aria-hidden="true"></div>
     <div class="strip-axis" aria-hidden="true"><span>5 AM</span><span>11 AM</span><span>5 PM</span><span>11 PM</span><span>5 AM</span></div>
     <div class="chips" id="todayChips"></div>
+    <div class="goalbar" id="goalToday" hidden><div class="gb-track"><i id="goalTodayFill"></i></div><div class="gb-text" id="goalTodayText"></div></div>
   </section>
 
   <div class="seg" role="tablist" id="seg">
@@ -161,6 +209,21 @@ td:last-child, th:last-child { text-align: right; }
     <div class="tile"><div class="k">최장 집중</div><div class="v" id="kFocus">-</div></div>
   </div>
 
+  <section class="card" id="goalCard">
+    <h2>목표 <small><a href="#" id="goalEdit">목표 바꾸기</a></small></h2>
+    <div class="goalform" id="goalForm" hidden>
+      <label>하루 목표 <input type="number" id="gDayH" min="0" max="24" inputmode="numeric">시간 <input type="number" id="gDayM" min="0" max="59" step="10" inputmode="numeric">분</label>
+      <label>주간 목표 <input type="number" id="gWeekH" min="0" max="168" inputmode="numeric">시간</label>
+      <button class="btn primary" id="goalSave">저장</button>
+    </div>
+    <div id="goalBody"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="cmpTitle">지난 기간 대비</h2>
+    <div id="cmpBody"></div>
+  </section>
+
   <section class="card">
     <h2>일별 공부시간 <small id="dailySub"></small></h2>
     <div class="chartwrap" id="dailyWrap"><div class="tip" id="dailyTip"></div></div>
@@ -174,6 +237,12 @@ td:last-child, th:last-child { text-align: right; }
     <h2>과목별 비율 <small id="subjSub"></small></h2>
     <div class="stack" id="subjStack"></div>
     <div class="rows" id="subjRows"></div>
+    <p class="insight" style="color:var(--mute)">과목을 누르면 그 과목의 일별 그래프가 열려요.</p>
+  </section>
+
+  <section class="card">
+    <h2>집중 패턴 <small>선택한 기간</small></h2>
+    <div class="mini-tiles" id="focusBody"></div>
   </section>
 
   <section class="card">
@@ -185,6 +254,20 @@ td:last-child, th:last-child { text-align: right; }
   <section class="card">
     <h2>요일별 평균</h2>
     <div class="chartwrap" id="wdWrap"><div class="tip" id="wdTip"></div></div>
+  </section>
+
+  <section class="card">
+    <h2 style="justify-content:flex-start;gap:4px;white-space:nowrap"><button class="q" id="calPrev" aria-label="이전 달">‹</button><span id="calTitle">달력</span><button class="q" id="calNext" aria-label="다음 달">›</button></h2>
+    <div class="gb-text" style="margin:-4px 0 8px"><span id="calSum"></span></div>
+    <div class="cal-head"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+    <div class="cal" id="calGrid"></div>
+    <div class="cal-legend"><span>적음</span><i style="background:var(--c0)"></i><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i><i style="background:var(--c4)"></i><i style="background:var(--c5)"></i><span>많음</span><span class="cal-goal-l">✓ 목표 달성</span></div>
+    <div class="daydetail" id="calDetail">날짜를 누르면 그날 공부시간이 보여요.</div>
+  </section>
+
+  <section class="card">
+    <h2>그룹 비교 <small>이번 주 · 열품타 그룹 집계 기준</small></h2>
+    <div id="groupBody"><div class="empty">불러오는 중…</div></div>
   </section>
 
   <div class="two">
@@ -210,7 +293,7 @@ td:last-child, th:last-child { text-align: right; }
 const NS = 'http://www.w3.org/2000/svg';
 const SLOTS = ['--s1','--s2','--s3','--s4','--s5','--s6'];
 let days = Number(localStorage.getItem('yp-range') || 7);
-let data = null, loading = false;
+let data = null, loading = false, openSubject = null;
 
 // ---- 표시 도우미
 const hm = m => m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
@@ -219,13 +302,16 @@ const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const tileHM = m => `${Math.floor(m / 60)}<small>시간</small> ${m % 60}<small>분</small>`;
 const $ = id => document.getElementById(id);
 
-// 과목 색은 과목에 고정 (순위가 바뀌어도 색이 안 바뀜). 7개째부터는 회색.
+// 과목 색은 과목에 고정 (순위가 바뀌어도 색이 안 바뀜). 정해 둔 과목 외에는 남은 색을 차례로, 4개 넘으면 회색.
+const SUBJECT_FIXED = { '문법': '#338ced', '단어': '#0aac23', '독해': '#c060d8', '수학': '#b84a14' };
+const SLOTS_REST = ['--s3', '--s4', '--s5'];
 function subjectColor(name) {
-  const map = JSON.parse(localStorage.getItem('yp-subject-colors') || '{}');
+  if (SUBJECT_FIXED[name]) return SUBJECT_FIXED[name];
+  const map = JSON.parse(localStorage.getItem('yp-subject-colors2') || '{}');
   if (!(name in map)) {
     const used = Object.keys(map).length;
-    map[name] = used < SLOTS.length ? SLOTS[used] : '--sx';
-    localStorage.setItem('yp-subject-colors', JSON.stringify(map));
+    map[name] = used < SLOTS_REST.length ? SLOTS_REST[used] : '--sx';
+    localStorage.setItem('yp-subject-colors2', JSON.stringify(map));
   }
   return `var(${map[name]})`;
 }
@@ -258,7 +344,8 @@ function barChart(wrap, tip, items, opt = {}) {
     const yb = H - padB, yt = yb - h;
     el('path', {
       d: `M${x},${yb} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + bw - r} Q${x + bw},${yt} ${x + bw},${yt + r} V${yb} Z`,
-      class: 'bar' + (it.v ? (it.dim ? ' dim' : '') : ' zero')
+      class: 'bar' + (it.v ? (it.dim ? ' dim' : '') : ' zero'),
+      ...(opt.color && it.v ? { style: `fill:${opt.color}` } : {}),
     }, svg);
     if (it.tick) el('text', { x: cx, y: H - 8, 'text-anchor': 'middle' }, svg).textContent = it.tick;
     const hit = el('rect', { x: padL + slot * i, y: 0, width: slot, height: H, class: 'hit' }, svg);
@@ -380,10 +467,11 @@ function dailyCombo(wrap, tip, p, every) {
   // 선택한 날: 점 옆에 정확한 시각 + 아래 상세 칸
   const selG = el('g', {}, svg);
   const tag = (x, y, text, anchor) => {
-    const t = el('text', { x, y: y + 6, 'text-anchor': anchor, class: 'seltag' }, selG);
+    const k = W / (svg.getBoundingClientRect().width || W), fs = 12 * k;   // 화면에서 항상 12px
+    const t = el('text', { x, y: y + fs * 0.35, 'text-anchor': anchor, class: 'seltag', style: `font-size:${fs}px` }, selG);
     t.textContent = text;
     const b = t.getBBox();
-    const r = el('rect', { x: b.x - 6, y: b.y - 3, width: b.width + 12, height: b.height + 6, rx: 6, class: 'seltagbg' });
+    const r = el('rect', { x: b.x - 4 * k, y: b.y - 2 * k, width: b.width + 8 * k, height: b.height + 4 * k, rx: 4 * k, class: 'seltagbg' });
     selG.insertBefore(r, t);
   };
   const select = i => {
@@ -452,7 +540,7 @@ function render(d) {
     : '<span>아직 오늘 기록이 없어요</span>';
 
   // 요약 타일
-  $('kTotal').innerHTML = tileHM(p.total);
+  $('kTotal').innerHTML = tileHM(p.total) + (d.compare ? `<div style="font-size:12px;font-weight:500;margin-top:2px">${deltaHtml(p.total, d.compare.prevTotal)}</div>` : '');
   $('kAvg').innerHTML = tileHM(p.daily_avg);
   $('kDays').innerHTML = `${p.days_studied}<small>/${p.days}일</small>` + (p.streak > 1 ? ` <small>· ${p.streak}일 연속</small>` : '');
   $('kFocus').innerHTML = tileHM(p.longest_focus);
@@ -472,11 +560,37 @@ function render(d) {
   const st = p.subjects.reduce((a, s) => a + s.minutes, 0);
   $('subjSub').textContent = `${p.subjects.length}과목`;
   $('subjStack').innerHTML = p.subjects.map(s => `<i style="flex:${s.minutes};background:${subjectColor(s.subject)}" title="${s.subject}"></i>`).join('');
-  $('subjRows').innerHTML = p.subjects.length ? p.subjects.map(s => `
-    <div class="row"><i class="dot" style="background:${subjectColor(s.subject)}"></i>
+  $('subjRows').innerHTML = p.subjects.length ? p.subjects.map((s, k) => `
+    <div class="row${openSubject === s.subject ? ' open' : ''}" data-s="${esc(s.subject)}"><i class="dot" style="background:${subjectColor(s.subject)}"></i>
       <span>${s.subject} <span style="color:var(--mute);font-size:12px">${s.days}일</span></span>
-      <span class="t">${hm(s.minutes)}</span><span class="p">${Math.round(s.minutes / st * 100)}%</span></div>`).join('')
+      <span class="t">${hm(s.minutes)}</span><span class="p">${Math.round(s.minutes / st * 100)}%</span></div>
+    <div class="subj-chart chartwrap" id="sc-${k}" ${openSubject === s.subject ? '' : 'hidden'}><div class="tip"></div></div>`).join('')
     : '<div class="empty">기록이 없어요</div>';
+  const drawSubject = (name, k) => {
+    const box = $(`sc-${k}`), ev = p.days > 14 ? 5 : p.days > 7 ? 2 : 1;
+    barChart(box, box.querySelector('.tip'), p.daily.map((x, i) => ({
+      v: x.bySubject[name] || 0, tick: (i % ev === 0 || i === p.daily.length - 1) ? x.label : '',
+      tip: `${x.label} (${x.weekday}) ${esc(name)} <b>${hm(x.bySubject[name] || 0)}</b>`,
+    })), { h: 180, color: subjectColor(name), label: `${name} 일별 공부시간` });
+  };
+  p.subjects.forEach((s, k) => { if (openSubject === s.subject) drawSubject(s.subject, k); });
+  document.querySelectorAll('#subjRows .row').forEach((row, k) => row.onclick = () => {
+    const name = p.subjects[k].subject, box = $(`sc-${k}`), open = box.hidden;
+    document.querySelectorAll('#subjRows .subj-chart').forEach(b => b.hidden = true);
+    document.querySelectorAll('#subjRows .row').forEach(r => r.classList.remove('open'));
+    openSubject = open ? null : name;
+    if (open) { box.hidden = false; row.classList.add('open'); drawSubject(name, k); }
+  });
+
+  // 5) 집중 패턴
+  const f = d.focus || {};
+  const ft = (k, v, sub) => `<div><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  $('focusBody').innerHTML = f.sessions ? [
+    ft('평균 집중 길이', hm(f.avg_session), `한 번 앉으면 평균`),
+    ft('하루 공부 횟수', `${f.sessions_per_day}번`, `총 ${f.sessions}번 · 1시간 이상 ${f.long_sessions}번`),
+    ft('평균 시작 시각', tclock(f.avg_first), '그날 첫 공부'),
+    ft('평균 종료 시각', tclock(f.avg_last), `하루 평균 ${hm(f.avg_span)} 동안`),
+  ].join('') : '<div class="empty" style="grid-column:1/-1">기록이 없어요</div>';
 
   // 시간대 (05시부터 시작)
   const order = [...Array(24)].map((_, i) => (i + 5) % 24);
@@ -511,7 +625,101 @@ function render(d) {
     $('ddayCard').hidden = false;
     $('dday').innerHTML = d.ddays.map(x => `${x.title || ''} D-${x.left} <span class="k">(${x.date})</span>`).join('<br>');
   }
+
+  renderGoals(d);
+  renderCompare(d);
+  renderCalendar(d);
+  loadGroups(d);
 }
+
+// ---- 2) 목표
+function goals() { return Object.assign({ daily: 360, weekly: 2520 }, JSON.parse(localStorage.getItem('yp-goals') || '{}')); }
+function goalRow(label, now, goal, extra) {
+  const r = goal ? now / goal : 0, done = r >= 1;
+  return `<div class="goalrow"><div class="gr-top"><span>${label} <b>${hm(now)}</b> / ${hm(goal)}</span><span>${done ? '<b class="up">달성 ✓</b>' : Math.round(r * 100) + '%'}</span></div>
+    <div class="gb-track"><i class="${done ? 'done' : ''}" style="width:${Math.min(100, r * 100)}%"></i></div>${extra ? `<div class="gb-text"><span>${extra}</span></div>` : ''}</div>`;
+}
+function renderGoals(d) {
+  const g = goals(), t = d.today, w = d.week, p = d.period;
+  // 오늘 (위 큰 카드)
+  const r = g.daily ? t.minutes / g.daily : 0;
+  $('goalToday').hidden = !g.daily;
+  $('goalTodayFill').style.width = `${Math.min(100, r * 100)}%`;
+  $('goalTodayFill').className = r >= 1 ? 'done' : '';
+  $('goalTodayText').innerHTML = `<span>오늘 목표 ${hm(g.daily)}</span><span>${r >= 1 ? '달성 ✓' : `${hm(g.daily - t.minutes)} 남음 · ${Math.round(r * 100)}%`}</span>`;
+  // 목표 카드
+  const hit = p.daily.filter(x => g.daily && x.minutes >= g.daily).length;
+  const weekLeft = 7 - w.days, need = g.weekly - w.total;
+  $('goalBody').innerHTML =
+    goalRow('오늘', t.minutes, g.daily) +
+    goalRow('이번 주', w.total, g.weekly, need > 0 ? (weekLeft ? `남은 ${weekLeft}일 동안 하루 ${hm(Math.ceil(need / weekLeft))}씩 하면 달성` : `${hm(need)} 부족`) : '이번 주 목표 달성!') +
+    `<div class="gb-text"><span>선택한 ${p.days}일 중 하루 목표 달성</span><span><b style="color:var(--ink)">${hit}일</b></span></div>`;
+}
+$('goalEdit').onclick = e => {
+  e.preventDefault();
+  const g = goals(), f = $('goalForm');
+  $('gDayH').value = Math.floor(g.daily / 60); $('gDayM').value = g.daily % 60; $('gWeekH').value = Math.round(g.weekly / 60);
+  f.hidden = !f.hidden;
+};
+$('goalSave').onclick = () => {
+  const n = id => Math.max(0, Number($(id).value) || 0);
+  localStorage.setItem('yp-goals', JSON.stringify({ daily: n('gDayH') * 60 + n('gDayM'), weekly: n('gWeekH') * 60 }));
+  $('goalForm').hidden = true;
+  if (data) render(data);
+};
+
+// ---- 1) 지난 기간 대비
+function deltaHtml(now, prev, noPct) {
+  const diff = now - prev;
+  if (!prev && !now) return '<span class="delta same">-</span>';
+  if (!diff) return '<span class="delta same">변화 없음</span>';
+  const pct = prev && !noPct ? ` (${diff > 0 ? '+' : ''}${Math.round(diff / prev * 100)}%)` : '';
+  return `<span class="delta ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${hm(Math.abs(diff))}${pct}</span>`;
+}
+function renderCompare(d) {
+  const c = d.compare, p = d.period;
+  $('cmpTitle').textContent = p.days === 7 ? '지난주 대비' : `이전 ${p.days}일 대비`;
+  if (!c) { $('cmpBody').innerHTML = '<div class="empty">이전 기간 기록이 없어요.</div>'; return; }
+  const md = x => `${+x.slice(5, 7)}/${+x.slice(8)}`;
+  $('cmpBody').innerHTML = `<div class="cmp-big"><span class="now">${hm(p.total)}</span>${deltaHtml(p.total, c.prevTotal)}
+      <span class="was">이전 ${md(c.prevStart)}~${md(c.prevEnd)}: ${hm(c.prevTotal)}</span></div>` +
+    c.subjects.map(s => `<div class="cmp-row"><i class="dot" style="background:${subjectColor(s.subject)}"></i><span>${esc(s.subject)}</span>
+      <span>${hm(s.now)}</span>${deltaHtml(s.now, s.prev, true)}</div>`).join('');
+}
+
+// ---- 3) 월간 달력
+let calMonth = null, calSel = null;
+function level(m) { return !m ? 0 : m < 120 ? 1 : m < 240 ? 2 : m < 360 ? 3 : m < 480 ? 4 : 5; }
+async function renderCalendar(d) {
+  const today = d.period.end;
+  if (!calMonth) calMonth = today.slice(0, 7);
+  const ym = calMonth, first = ym + '-01';
+  let map = d.wide;
+  if (ym !== today.slice(0, 7) && !Object.keys(d.wide).some(k => k.startsWith(ym) && d.wide[k])) {
+    try { map = Object.assign({}, d.wide, await fetchMonth(ym)); } catch { /* 못 받으면 있는 것만 */ }
+  }
+  const g = goals(), lead = WD.indexOf(wdOf(first));
+  const nextMonth = addDays(first, 32).slice(0, 8) + '01', ndays = (Date.parse(nextMonth) - Date.parse(first)) / 86400e3;
+  let html = '<span></span>'.repeat(lead), total = 0, studied = 0, hit = 0;
+  for (let i = 0; i < ndays; i++) {
+    const day = addDays(first, i), m = map[day] || 0, fut = day > today;
+    total += m; if (m) studied++; if (g.daily && m >= g.daily) hit++;
+    html += `<button class="l${level(m)}${fut ? ' future' : ''}${calSel === day ? ' sel' : ''}" data-d="${day}" ${fut ? 'disabled' : ''} style="background:var(--c${level(m)})" aria-label="${i + 1}일 ${hm(m)}">${i + 1}${g.daily && m >= g.daily ? '<span class="ok">✓</span>' : ''}</button>`;
+  }
+  $('calTitle').textContent = `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`;
+  $('calSum').textContent = `총 ${hm(total)} · ${studied}일 공부 · 목표 ${hit}일`;
+  $('calGrid').innerHTML = html;
+  $('calNext').disabled = ym >= today.slice(0, 7);
+  $('calGrid').querySelectorAll('button').forEach(b => b.onclick = () => {
+    calSel = b.dataset.d;
+    $('calGrid').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+    const m = map[calSel] || 0;
+    $('calDetail').innerHTML = `<div class="dd-head"><b>${+calSel.slice(5, 7)}/${+calSel.slice(8)} (${wdOf(calSel)})</b><b>${hm(m)}</b></div>` +
+      (g.daily ? `<div class="dd-time">${m >= g.daily ? '하루 목표 달성 ✓' : `목표까지 ${hm(g.daily - m)} 부족`}</div>` : '');
+  });
+}
+$('calPrev').onclick = () => { const f = calMonth + '-01'; calMonth = addDays(f, -1).slice(0, 7); if (data) renderCalendar(data); };
+$('calNext').onclick = () => { const f = calMonth + '-01'; calMonth = addDays(f, 32).slice(0, 7); if (data) renderCalendar(data); };
 
 // ---- 열품타에서 직접 받아오기 (키는 이 기기에만 저장)
 const MCP = 'https://yeolpumta.com/ai/mcp/';
@@ -559,7 +767,7 @@ function cleanBlocks(tl) {
   });
 }
 
-function buildStats(me, trend, tls, nDays, endDay) {
+function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
   const startDay = addDays(endDay, -(nDays - 1));
   const per = {};
   (trend.daily || []).forEach(d => per[String(d.date).slice(0, 10)] = d.study_minutes || 0);
@@ -605,6 +813,44 @@ function buildStats(me, trend, tls, nDays, endDay) {
   }
   const total = daily.reduce((a, d) => a + d.minutes, 0), studied = daily.filter(d => d.minutes > 0).length;
 
+  // 넓은 범위 일별 (달력·주간 목표·지난 기간 비교용)
+  const wide = {};
+  ((extra.wide || {}).daily || []).forEach(d => wide[String(d.date).slice(0, 10)] = d.study_minutes || 0);
+  daily.forEach(d => { if (!(d.date in wide)) wide[d.date] = d.minutes; });
+  const sumWide = (a, b) => { let t = 0; for (let d = a; d <= b; d = addDays(d, 1)) t += wide[d] || 0; return t; };
+
+  // 1) 지난 기간 대비
+  const prevEnd = addDays(startDay, -1), prevStart = addDays(startDay, -nDays);
+  let compare = null;
+  if (extra.prev) {
+    const prevSub = {};
+    (extra.prev.subjects || []).forEach(s => prevSub[s.subject || '기타'] = s.study_minutes || 0);
+    const names = [...new Set([...subjects.map(s => s.subject), ...Object.keys(prevSub)])];
+    compare = {
+      prevStart, prevEnd,
+      prevTotal: extra.prev.total_study_minutes != null ? extra.prev.total_study_minutes : sumWide(prevStart, prevEnd),
+      subjects: names.map(n => ({ subject: n, now: (subjects.find(s => s.subject === n) || {}).minutes || 0, prev: prevSub[n] || 0 }))
+        .sort((a, b) => b.now - a.now || b.prev - a.prev),
+    };
+  }
+
+  // 2) 이번 주 (월요일부터)
+  const weekStart = addDays(endDay, -WD.indexOf(wdOf(endDay)));
+  const week = { start: weekStart, total: sumWide(weekStart, endDay), days: WD.indexOf(wdOf(endDay)) + 1 };
+
+  // 5) 집중 패턴
+  const studiedDays = daily.filter(d => d.first != null);
+  const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+  const focus = {
+    sessions: blocks.length,
+    avg_session: avg(blocks.map(b => b.minutes)),
+    sessions_per_day: studiedDays.length ? Math.round(blocks.length / studiedDays.length * 10) / 10 : 0,
+    long_sessions: blocks.filter(b => b.minutes >= 60).length,
+    avg_first: avg(studiedDays.map(d => d.first)),
+    avg_last: avg(studiedDays.map(d => d.last)),
+    avg_span: avg(studiedDays.map(d => d.last - d.first)),
+  };
+
   const rt = me.realtime || {}, tday = me.full_timeline_of_the_day || {};
   const tBlocks = cleanBlocks(tday.timeline), tsub = {};
   tBlocks.forEach(b => tsub[b.subject] = (tsub[b.subject] || 0) + b.minutes);
@@ -632,6 +878,8 @@ function buildStats(me, trend, tls, nDays, endDay) {
       daily, subjects, hours, weekday_avg,
     },
     ranking: { overall: rp(rk.overall), category: rp(rk.category_ranking), category_name: rk.category },
+    compare, week, focus, wide,
+    groups: (me.groups || []).filter(g => g.group_id).map(g => ({ id: g.group_id, name: g.group_name, nick: g.my_nickname_in_group, members: g.member_count })),
     ddays: (me.d_days || []).filter(d => !d.is_past).map(d => ({ title: d.title, date: d.target_date, left: d.days_remaining })),
   };
 }
@@ -640,21 +888,78 @@ async function fetchStats(nDays) {
   if (DEMO) {
     const r = await (await fetch('demo.json')).json();
     const me = { profile: r.profile, realtime: r.realtime, full_timeline_of_the_day: r.full_timeline_today, study: r.study_summary,
-      ranking: r.ranking, d_days: r.d_days, premium_status: r.premium_status };
-    const s = buildStats(me, r.study_trend || {}, r.timelines || {}, nDays, (r.full_timeline_today || {}).date || r.date_range.end);
+      ranking: r.ranking, d_days: r.d_days, premium_status: r.premium_status, groups: (r.groups || []).map(g => g.group_info) };
+    const end = (r.full_timeline_today || {}).date || r.date_range.end;
+    const s = buildStats(me, r.study_trend || {}, r.timelines || {}, nDays, end, { prev: nDays === 7 ? r.prev_trend : null, wide: r.wide_trend });
     s.demo = true;
+    demoGroups = r.groups || [];
     return s;
   }
   const key = getKey();
   if (!key) { const e = new Error('키 필요'); e.badKey = true; throw e; }
   const end = studyToday(), start = addDays(end, -(nDays - 1));
-  const [me, trend, tls] = await Promise.all([
+  const prevStart = addDays(start, -nDays), prevEnd = addDays(start, -1);
+  const weekStart = addDays(end, -WD.indexOf(wdOf(end))), monthStart = end.slice(0, 8) + '01';
+  const wideStart = [prevStart, weekStart, monthStart].sort()[0];
+  const [me, trend, tls, prev, wideT] = await Promise.all([
     tool(key, 'me_all', {}),
     tool(key, 'study_trend', { start_date: start, end_date: end }),
     tool(key, 'study_full_timelines', { start_date: start, end_date: end }),
+    tool(key, 'study_trend', { start_date: prevStart, end_date: prevEnd }),
+    tool(key, 'study_trend', { start_date: wideStart, end_date: end }),
   ]);
-  return buildStats(me, trend, tls, nDays, end);
+  return buildStats(me, trend, tls, nDays, end, { prev, wide: wideT });
 }
+
+// 달력: 다른 달은 필요할 때만 받아옴
+const monthCache = {};
+async function fetchMonth(ym) {
+  if (monthCache[ym]) return monthCache[ym];
+  if (DEMO) return {};
+  const first = ym + '-01', last = addDays(addDays(first, 32).slice(0, 8) + '01', -1);
+  const t = await tool(getKey(), 'study_trend', { start_date: first, end_date: last < studyToday() ? last : studyToday() });
+  const m = {};
+  (t.daily || []).forEach(d => m[String(d.date).slice(0, 10)] = d.study_minutes || 0);
+  return (monthCache[ym] = m);
+}
+
+// 6) 그룹: 화면을 먼저 그리고 나중에 받아옴 (5분 캐시)
+let demoGroups = null, groupCache = { at: 0, list: null };
+async function loadGroups(d) {
+  const body = $('groupBody');
+  if (!d.groups.length) { body.innerHTML = '<div class="empty">가입한 그룹이 없어요.</div>'; return; }
+  try {
+    let list;
+    if (DEMO) list = demoGroups.map(g => g.detail);
+    else if (groupCache.list && Date.now() - groupCache.at < 300e3) list = groupCache.list;
+    else {
+      const end = studyToday(), ws = addDays(end, -WD.indexOf(wdOf(end)));
+      list = await Promise.all(d.groups.map(g => tool(getKey(), 'groups_all', { group_id: g.id, start_date: ws, end_date: end }).catch(() => null)));
+      groupCache = { at: Date.now(), list };
+    }
+    body.innerHTML = list.map((g, i) => g && renderGroup(g, d.groups[i])).filter(Boolean).join('') || '<div class="empty">그룹 정보를 못 받아왔어요.</div>';
+  } catch (e) {
+    body.innerHTML = '<div class="empty">그룹 정보를 못 받아왔어요.</div>';
+  }
+}
+
+function renderGroup(g, info) {
+  const ms = (g.members || []).slice().sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9));
+  const me = ms.find(m => m.is_me);
+  if (!me) return '';
+  const top = ms[0], above = ms.find(m => m.rank === me.rank - 1);
+  const avgAll = Math.round(ms.reduce((a, m) => a + (m.total_study_minutes || 0), 0) / ms.length);
+  const max = Math.max(1, top.total_study_minutes || 0);
+  const pct = v => `${Math.round((v || 0) / max * 100)}%`;
+  return `<div class="grp">
+    <div class="g-name">${esc(g.group_name || info.name)}</div>
+    <div class="g-sub">${ms.length}명 중 <b style="color:var(--ink)">${me.rank}위</b> · 출석 ${me.days_attended || 0}/${me.total_days || '-'}일</div>
+    <div class="g-track"><i style="width:${pct(me.total_study_minutes)}"></i></div>
+    <div class="g-line"><span>나 ${hm(me.total_study_minutes || 0)}</span><span>1위 ${hm(top.total_study_minutes || 0)}</span></div>
+    <div class="g-line" style="color:var(--mute);margin-top:2px"><span>그룹 평균 ${hm(avgAll)}</span><span>${me.rank === 1 ? '내가 1위예요!' : above ? `한 단계 위까지 ${hm((above.total_study_minutes || 0) - (me.total_study_minutes || 0))}` : ''}</span></div>
+  </div>`;
+}
+const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---- 키 입력 화면
 function askKey(msg) {
