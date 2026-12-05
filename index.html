@@ -1085,6 +1085,7 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
 
 // 한 번에 30일(+그 이전 기간)을 받아 두고, 7일/14일/30일은 여기서 잘라서 계산 → 탭을 바꿔도 다시 받지 않음
 const MAXD = 30;
+const HISTORY_START = '2026-10-01';   // 달력·추세용 기록은 이 날짜부터 받아 둠
 let raw = null;   // { at, me, tls, wide, prev30, end, todos, groupsDemo }
 
 async function fetchRaw() {
@@ -1102,7 +1103,7 @@ async function fetchRaw() {
   if (!key) { const e = new Error('키 필요'); e.badKey = true; throw e; }
   const end = studyToday(), start = addDays(end, -(MAXD - 1));
   const prevStart = addDays(start, -MAXD), prevEnd = addDays(start, -1);
-  const wideStart = [prevStart, end.slice(0, 8) + '01'].sort()[0];
+  const wideStart = [prevStart, end.slice(0, 8) + '01', HISTORY_START].sort()[0];   // 10월 1일부터 항상 함께 받음
   const [me, tls, wide, prev30, meRange] = await Promise.all([
     tool(key, 'me_all', {}),
     tool(key, 'study_full_timelines', { start_date: start, end_date: end }),
