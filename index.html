@@ -400,7 +400,7 @@ td:last-child, th:last-child { text-align: right; }
 
   <section data-page="timetable" data-ord="2" class="card">
     <h2>추천 시간표</h2>
-    <div class="seg small" id="ttSeg"><button data-t="1" class="on">내일</button><button data-t="2">모레</button></div>
+    <div class="seg small" id="ttSeg"><button data-t="0">오늘</button><button data-t="1" class="on">내일</button><button data-t="2">모레</button></div>
     <div id="ttBody"></div>
     <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="ttCopy">시간표 복사</button></div>
   </section>
@@ -1220,26 +1220,36 @@ function analyzeHabits(days, ypDays) {
   return { subjHour, subjTotal, hourTotal, focusLen, autoFocus, med, buckets, bestBreak, startMed: median(firsts), endMed: median(lasts), best3, subjBest, mealHour, days: firsts.length };
 }
 
-let ttOffset = 1;
+let ttOffset = 0;
 // 추천 시간표: 평소 시작~끝 시각 안에서, 집중 길이만큼 공부하고 효과 좋았던 만큼 쉼. 과목은 그 과목이 잘 되던 시간대에 배치.
 function buildTimetable(d, offset) {
   const H = d.habits; if (!H) return null;
   const g = goals(), { alloc } = allocFor(d);
-  const left = Object.assign({}, alloc);
-  // 과목 배분 합이 하루 목표보다 적으면 남는 시간을 평소 비율대로 더 나눠 줌
-  let short = g.daily - Object.values(left).reduce((x, y) => x + y, 0);
+  const left = Object.assign({}, alloc), isToday = offset === 0;
+  // 오늘: 오늘 목표에서 이미 한 시간을 빼고, 과목도 이미 한 만큼 뺌
+  const target = isToday ? Math.max(0, g.daily - d.today.minutes) : g.daily;
+  if (isToday) (d.today.subjects || []).forEach(x => { if (x.subject in left) left[x.subject] = Math.max(0, left[x.subject] - x.minutes); });
+  // 과목 배분 합이 목표보다 적으면 남는 시간을 평소 비율대로 더 나눠 줌
+  let short = target - Object.values(left).reduce((x, y) => x + y, 0);
   const tot = Object.keys(left).reduce((x, k) => x + (H.subjTotal[k] || 0), 0) || 1;
   if (short > 0) Object.keys(left).forEach(k => left[k] += Math.round(short * (H.subjTotal[k] || 0) / tot / 10) * 10);
   const L = H.focusLen, B = SET.ttBreak || (H.bestBreak ? H.bestBreak.rec : 10), meal = SET.ttMeal && H.mealHour != null;
   let t = Math.round((H.startMed != null ? H.startMed : 600) / 10) * 10;
-  const end = Math.max(t + 180, Math.round((H.endMed != null ? H.endMed : t + 720) / 10) * 10);
-  // 평소 시간대로는 하루 목표를 못 채우면 그만큼 일찍 시작 (오전 9시보다 이르게는 안 함)
-  const need = Math.ceil(g.daily / L) * (L + B) + (meal ? 60 : 0), usual = t;
+  let end = Math.max(t + 180, Math.round((H.endMed != null ? H.endMed : t + 720) / 10) * 10);
+  // 평소 시간대로는 목표를 못 채우면 그만큼 일찍 시작 (설정한 시각보다 이르게는 안 함)
+  const need = Math.ceil(target / L) * (L + B) + (meal ? 60 : 0), usual = t, usualEnd = end;
   if (end - t < need) t = Math.max((SET.ttEarliest - DAY_START) * 60, Math.floor((end - need) / 10) * 10);
-  const earlier = usual - t;
+  let fromNow = false;
+  if (isToday) {   // 오늘은 지금 시각부터 (지난 시간은 못 쓰니 모자라면 끝을 늦춤, 새벽 4시 넘기지 않음)
+    const nowMin = Math.floor(((Date.now() + 9 * 3600e3) % 86400e3) / 60e3 - DAY_START * 60 + 1440) % 1440;
+    const nowR = Math.ceil(nowMin / 10) * 10;
+    if (nowR > t) { t = nowR; fromNow = true; }
+    if (end - t < need) end = Math.min(1380, t + need);
+  }
+  const earlier = usual - t, later = end - usualEnd;
   const rows = []; let studied = 0, count = 0, mealDone = false;
   const hourOf = m => (Math.floor(m / 60) + DAY_START) % 24;
-  while (t + 20 <= end && studied < g.daily) {
+  while (t + 20 <= end && studied < target) {
     // 식사·긴 휴식: 평소 오래 쉬던 시간대에 한 번
     if (!mealDone && meal && hourOf(t) === H.mealHour && count > 0) {
       rows.push({ s: t, e: t + 60, rest: true, label: '식사·긴 휴식', why: `평소 ${ampm(H.mealHour)}쯤 오래 쉬었어요` }); t += 60; mealDone = true; continue;
@@ -1247,20 +1257,20 @@ function buildTimetable(d, offset) {
     const h = hourOf(t);
     const cand = Object.keys(left).filter(k => left[k] >= 20);
     if (!cand.length) break;
-    const score = k => ((H.subjBest[k] && H.subjBest[k].share[h]) || 0) * 3 + left[k] / Math.max(1, g.daily) + (rows.length && rows[rows.length - 1].sub === k ? -1 : 0);
+    const score = k => ((H.subjBest[k] && H.subjBest[k].share[h]) || 0) * 3 + left[k] / Math.max(1, target) + (rows.length && rows[rows.length - 1].sub === k ? -1 : 0);
     const sub = cand.sort((a, b) => score(b) - score(a))[0];
-    const len = Math.min(L, left[sub], g.daily - studied, end - t);
+    const len = Math.min(L, left[sub], target - studied, end - t);
     if (len < 20) break;
     const bh = H.subjBest[sub] ? H.subjBest[sub].hour : null;
     rows.push({ s: t, e: t + len, sub, why: bh === h ? `${sub}은 ${ampm(h)}대에 가장 많이 했어요` : bh != null ? `${sub}이 잘 되는 시간: ${ampm(bh)}대` : '' });
     left[sub] -= len; studied += len; t += len; count++;
-    if (t + 20 <= end && studied < g.daily) {
+    if (t + 20 <= end && studied < target) {
       const br = count % 3 === 0 ? Math.max(B, 30) : B;
       rows.push({ s: t, e: t + br, rest: true, label: `쉬기 ${hm(br)}`, why: '' }); t += br;
     }
   }
   if (rows.length && rows[rows.length - 1].rest) rows.pop();
-  return { day: addDays(d.period.end, offset), rows, studied, L, B, earlier, usual };
+  return { day: addDays(d.period.end, offset), rows, studied, L, B, earlier, usual, target, isToday, fromNow, later };
 }
 
 function renderHabits(d) {
@@ -1288,10 +1298,12 @@ function renderHabits(d) {
 function renderTimetable(d) {
   document.querySelectorAll('#ttSeg button').forEach(b => b.classList.toggle('on', +b.dataset.t === ttOffset));
   const T = buildTimetable(d, ttOffset);
+  if (T && T.isToday && T.target === 0) { $('ttBody').innerHTML = `<div class="empty">오늘 목표 ${hm(goals().daily)}를 이미 채웠어요 🎉 내일 시간표를 확인해 보세요.</div>`; return; }
   if (!T || !T.rows.length) { $('ttBody').innerHTML = '<div class="empty">시간표를 만들 기록이 부족해요.</div>'; return; }
   const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
   $('ttBody').innerHTML = `<div class="gb-text" style="margin-bottom:6px"><span>${md(T.day)} · 공부 ${hm(T.studied)} · 한 번에 ${hm(T.L)} 공부, ${hm(T.B)} 쉬기</span></div>` +
-    (T.earlier > 0 ? `<p class="insight" style="margin:0 0 8px">평소엔 ${tclock(T.usual)}쯤 시작해요. 하루 목표 ${hm(goals().daily)}를 채우려면 <b>${hm(T.earlier)} 일찍</b> 시작하는 걸로 짰어요.</p>` : '') +
+    (T.isToday ? `<p class="insight" style="margin:0 0 8px">오늘 목표 ${hm(goals().daily)} 중 <b>${hm(data.today.minutes)}</b> 했어요. 남은 <b>${hm(T.target)}</b>을 ${T.fromNow ? '지금부터' : '평소 시작 시각부터'} 채우는 시간표예요.${T.later > 0 ? ` 평소보다 ${hm(T.later)} 늦게 끝나요.` : ''}${T.studied < T.target ? ` 새벽 4시 전까지는 ${hm(T.studied)}만 넣을 수 있어요.` : ''}</p>` : '') +
+    (!T.isToday && T.earlier > 0 ? `<p class="insight" style="margin:0 0 8px">평소엔 ${tclock(T.usual)}쯤 시작해요. 하루 목표 ${hm(goals().daily)}를 채우려면 <b>${hm(T.earlier)} 일찍</b> 시작하는 걸로 짰어요.</p>` : '') +
     T.rows.map(r => r.rest
       ? `<div class="tt-row rest"><span class="tm"><b>${tclock(r.s)}</b><br><small>~ ${tclock(r.e)}</small></span><span>☕ ${r.label}${r.why ? ` <span class="rs">· ${r.why}</span>` : ''}</span></div>`
       : `<div class="tt-row"><span class="tm"><b>${tclock(r.s)}</b><br><small>~ ${tclock(r.e)}</small></span><span><div class="sub"><i class="dot" style="background:${subjectColor(r.sub)}"></i>${esc(r.sub)} ${hm(r.e - r.s)}</div>${r.why ? `<div class="rs">${esc(r.why)}</div>` : ''}</span></div>`).join('');
