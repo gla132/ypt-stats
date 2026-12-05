@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>열품타 통계</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="공부통계">
+<meta name="theme-color" content="#0e1420">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.svg">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0e1420; --card: #172033; --hero: #1e2b47;
+  --ink: #e8edf7; --mute: #93a0b8; --line: #27324a; --grid: #222c42;
+  --blue: #338ced; --good: #53c556; --warn: #f2a600;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --sx: #6b7790;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 15px/1.5 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 40px); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.top h1 { font-size: 17px; margin: 0; font-weight: 700; }
+.top .sub { color: var(--mute); font-size: 12px; }
+.btn { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.btn:active { opacity: .7; }
+.btn.spin::before { content: "⟳ "; display: inline-block; animation: r 1s linear infinite; }
+@keyframes r { to { transform: rotate(360deg); } }
+
+.notice { background: #3a2a10; border: 1px solid #6b4a12; color: #ffd98a; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.notice[hidden] { display: none; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+.card h2 { font-size: 14px; font-weight: 700; margin: 0 0 10px; color: var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
+.card h2 small { font-weight: 400; color: var(--mute); font-size: 12px; }
+
+.hero { background: var(--hero); border-color: #2c3c60; text-align: center; }
+.hero .label { color: #a9b8d4; font-size: 13px; display: flex; justify-content: center; gap: 8px; align-items: center; }
+.live { display: inline-flex; align-items: center; gap: 5px; background: rgba(83,197,86,.15); color: var(--good); border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 700; }
+.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.big { font-size: clamp(44px, 13vw, 64px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; line-height: 1.1; margin: 6px 0; }
+.hero .cmp { color: #a9b8d4; font-size: 13px; }
+.hero .cmp b { font-weight: 700; }
+.up { color: var(--good); } .down { color: #ff8a8a; }
+
+.strip { position: relative; height: 22px; background: #121a2b; border-radius: 6px; margin: 14px 0 4px; overflow: hidden; }
+.strip i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.strip-axis { display: flex; justify-content: space-between; color: var(--mute); font-size: 10px; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 10px; font-size: 12px; color: #c9d3e6; }
+.chips span { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
+
+.seg { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin: 18px 0 12px; }
+.seg button { flex: 1; font: inherit; font-size: 13px; border: 0; background: none; color: var(--mute); padding: 7px 0; border-radius: 9px; cursor: pointer; }
+.seg button.on { background: var(--hero); color: var(--ink); font-weight: 700; }
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.tile .k { color: var(--mute); font-size: 12px; }
+.tile .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .v small { font-size: 13px; font-weight: 500; color: var(--mute); margin-left: 2px; }
+
+svg { display: block; width: 100%; overflow: visible; }
+[hidden] { display: none !important; }
+svg text { fill: var(--mute); font-size: 19px; font-variant-numeric: tabular-nums; }
+.bar { fill: var(--blue); }
+.bar.dim { fill: #2a5d99; }
+.bar.zero { fill: var(--line); }
+.hit { fill: transparent; cursor: pointer; }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.avgline { stroke: #c9d3e6; stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+.chartwrap { position: relative; }
+.tip { position: absolute; pointer-events: none; background: #0b1120; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .12s; z-index: 2; }
+.tip.show { opacity: 1; }
+.tip b { font-variant-numeric: tabular-nums; }
+
+.stack { display: flex; height: 14px; border-radius: 5px; overflow: hidden; gap: 2px; margin-bottom: 12px; }
+.stack i { display: block; height: 100%; }
+.rows { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 8px; align-items: center; font-size: 14px; }
+.row .t { font-variant-numeric: tabular-nums; color: var(--ink); }
+.row .p { font-variant-numeric: tabular-nums; color: var(--mute); width: 40px; text-align: right; font-size: 13px; }
+
+.insight { color: #c9d3e6; font-size: 13px; margin: 10px 0 0; }
+.insight b { color: var(--ink); }
+details { margin-top: 10px; font-size: 13px; color: var(--mute); }
+summary { cursor: pointer; }
+table { width: 100%; border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+td, th { padding: 4px 2px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+td:last-child, th:last-child { text-align: right; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two .card { margin-bottom: 0; }
+.rank .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rank .k { color: var(--mute); font-size: 12px; }
+.foot { color: var(--mute); font-size: 11px; text-align: center; margin-top: 16px; }
+.foot a { color: var(--mute); }
+.keybox { position: fixed; inset: 0; background: rgba(5,8,14,.85); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+.keybox[hidden] { display: none; }
+.keycard { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; max-width: 420px; width: 100%; }
+.keycard h2 { margin: 0 0 8px; font-size: 18px; }
+.keycard p { color: var(--mute); font-size: 13px; margin: 0 0 12px; }
+.keycard input { width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.keymsg { color: #ff8a8a; font-size: 13px; min-height: 18px; margin: 6px 0; }
+.btn.primary { width: 100%; background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; padding: 10px; font-size: 15px; }
+.empty { color: var(--mute); font-size: 13px; text-align: center; padding: 18px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1 id="title">열품타 통계</h1>
+      <div class="sub" id="updated">불러오는 중…</div>
+    </div>
+    <button class="btn" id="refresh" aria-label="새로고침">새로고침</button>
+  </div>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="card hero" aria-label="오늘">
+    <div class="label"><span id="todayLabel">오늘</span><span id="live" class="live" hidden></span></div>
+    <div class="big" id="todayTotal">--:--</div>
+    <div class="cmp" id="todayCmp"></div>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+    <div class="strip-axis" aria-hidden="true"><span>05시</span><span>11시</span><span>17시</span><span>23시</span><span>05시</span></div>
+    <div class="chips" id="todayChips"></div>
+  </section>
+
+  <div class="seg" role="tablist" id="seg">
+    <button data-d="7" class="on">7일</button>
+    <button data-d="14">14일</button>
+    <button data-d="30">30일</button>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">총 공부시간</div><div class="v" id="kTotal">-</div></div>
+    <div class="tile"><div class="k">하루 평균</div><div class="v" id="kAvg">-</div></div>
+    <div class="tile"><div class="k">공부한 날</div><div class="v" id="kDays">-</div></div>
+    <div class="tile"><div class="k">최장 집중</div><div class="v" id="kFocus">-</div></div>
+  </div>
+
+  <section class="card">
+    <h2>일별 공부시간 <small id="dailySub"></small></h2>
+    <div class="chartwrap" id="dailyWrap"><div class="tip" id="dailyTip"></div></div>
+    <p class="insight" id="dailyInsight"></p>
+    <details><summary>표로 보기</summary><table id="dailyTable"></table></details>
+  </section>
+
+  <section class="card">
+    <h2>과목별 비율 <small id="subjSub"></small></h2>
+    <div class="stack" id="subjStack"></div>
+    <div class="rows" id="subjRows"></div>
+  </section>
+
+  <section class="card">
+    <h2>시간대별 공부량 <small>기간 합계</small></h2>
+    <div class="chartwrap" id="hourWrap"><div class="tip" id="hourTip"></div></div>
+    <p class="insight" id="hourInsight"></p>
+  </section>
+
+  <section class="card">
+    <h2>요일별 평균</h2>
+    <div class="chartwrap" id="wdWrap"><div class="tip" id="wdTip"></div></div>
+  </section>
+
+  <div class="two">
+    <section class="card rank"><div class="k">오늘 전체 순위</div><div class="v" id="rAll">-</div><div class="k" id="rAllSub"></div></section>
+    <section class="card rank"><div class="k" id="rCatK">분야 순위</div><div class="v" id="rCat">-</div><div class="k" id="rCatSub"></div></section>
+  </div>
+  <section class="card rank" id="ddayCard" hidden style="margin-top:12px"><div class="k">디데이</div><div class="v" id="dday"></div></section>
+
+  <div class="foot">열품타 기록 기준 · 하루는 오전 5시에 시작 · 1분마다 자동 갱신<br><a href="#" id="changeKey">열품타 키 바꾸기</a></div>
+
+  <div class="keybox" id="keyBox" hidden>
+    <div class="keycard">
+      <h2>열품타 연결</h2>
+      <p>열품타 앱에서 받은 AI 연결 주소(또는 그 안의 user_key 값)를 붙여 넣어 주세요. 이 아이폰에만 저장돼요.</p>
+      <input id="keyInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://yeolpumta.com/ai/mcp/?user_key=...">
+      <div class="keymsg" id="keyMsg"></div>
+      <button class="btn primary" id="keySave">연결하기</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const SLOTS = ['--s1','--s2','--s3','--s4','--s5','--s6'];
+let days = Number(localStorage.getItem('yp-range') || 7);
+let data = null, loading = false;
+
+// ---- 표시 도우미
+const hm = m => m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
+const hmShort = m => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'm' : ''}` : `${m}m`;
+const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+const tileHM = m => `${Math.floor(m / 60)}<small>시간</small> ${m % 60}<small>분</small>`;
+const $ = id => document.getElementById(id);
+
+// 과목 색은 과목에 고정 (순위가 바뀌어도 색이 안 바뀜). 7개째부터는 회색.
+function subjectColor(name) {
+  const map = JSON.parse(localStorage.getItem('yp-subject-colors') || '{}');
+  if (!(name in map)) {
+    const used = Object.keys(map).length;
+    map[name] = used < SLOTS.length ? SLOTS[used] : '--sx';
+    localStorage.setItem('yp-subject-colors', JSON.stringify(map));
+  }
+  return `var(${map[name]})`;
+}
+
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+// 막대 그래프 (한 가지 값, 위쪽만 둥근 막대, 탭하면 말풍선)
+function barChart(wrap, tip, items, opt = {}) {
+  wrap.querySelectorAll('svg').forEach(s => s.remove());
+  const W = 600, H = opt.h || 260, padL = 44, padB = 34, padT = 26;
+  const max = Math.max(60, ...items.map(i => i.v));
+  const stepH = max > 480 ? 180 : max > 240 ? 120 : 60;
+  const top = Math.ceil(max / stepH) * stepH;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opt.label || '' });
+  const y = v => padT + (H - padT - padB) * (1 - v / top);
+  for (let g = 0; g <= top; g += stepH) {
+    el('line', { x1: padL, x2: W, y1: y(g), y2: y(g), class: 'gridline' }, svg);
+    el('text', { x: padL - 8, y: y(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? `${g / 60}h` : '0';
+  }
+  const n = items.length, slot = (W - padL) / n, bw = Math.max(3, Math.min(28, slot * 0.62));
+  items.forEach((it, i) => {
+    const cx = padL + slot * i + slot / 2, x = cx - bw / 2;
+    const h = Math.max(it.v ? 2 : 1.5, (H - padT - padB) - (y(it.v) - padT));
+    const r = Math.min(4, bw / 2, h);
+    const yb = H - padB, yt = yb - h;
+    el('path', {
+      d: `M${x},${yb} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + bw - r} Q${x + bw},${yt} ${x + bw},${yt + r} V${yb} Z`,
+      class: 'bar' + (it.v ? (it.dim ? ' dim' : '') : ' zero')
+    }, svg);
+    if (it.tick) el('text', { x: cx, y: H - 8, 'text-anchor': 'middle' }, svg).textContent = it.tick;
+    const hit = el('rect', { x: padL + slot * i, y: 0, width: slot, height: H, class: 'hit' }, svg);
+    const show = () => {
+      tip.innerHTML = it.tip;
+      tip.style.left = `${(cx / W) * 100}%`;
+      tip.style.top = `${(yt / H) * 100}%`;
+      tip.classList.add('show');
+    };
+    hit.addEventListener('pointerenter', show);
+    hit.addEventListener('click', show);
+    hit.addEventListener('pointerleave', () => tip.classList.remove('show'));
+  });
+  if (opt.avg) {
+    el('line', { x1: padL, x2: W, y1: y(opt.avg), y2: y(opt.avg), class: 'avgline' }, svg);
+    el('text', { x: W, y: y(opt.avg) - 4, 'text-anchor': 'end' }, svg).textContent = `평균 ${hmShort(opt.avg)}`;
+  }
+  wrap.appendChild(svg);
+}
+
+// ---- 화면 그리기
+function render(d) {
+  const t = d.today, p = d.period;
+  $('title').textContent = d.nickname ? `${d.nickname}님의 공부 통계` : '열품타 통계';
+  const up = new Date(d.updated_at);
+  $('updated').textContent = `${up.getHours()}:${String(up.getMinutes()).padStart(2, '0')} 업데이트` + (d.demo ? ' · 데모 데이터' : '');
+
+  // 오늘
+  const td = new Date(t.date + 'T00:00:00');
+  $('todayLabel').textContent = `오늘 ${td.getMonth() + 1}/${td.getDate()}`;
+  $('todayTotal').textContent = clock(t.minutes);
+  const live = $('live');
+  live.hidden = !t.is_studying;
+  live.textContent = t.is_studying ? `${t.current_subject || ''} 공부 중` : '';
+  if (t.usual_by_now) {
+    const diff = t.minutes - t.usual_by_now;
+    $('todayCmp').innerHTML = `평소 이 시간엔 ${hm(t.usual_by_now)} · ` +
+      (diff >= 0 ? `<b class="up">▲ ${hm(diff)} 더</b>` : `<b class="down">▼ ${hm(-diff)} 덜</b>`);
+  } else {
+    $('todayCmp').textContent = t.longest_focus ? `최장 집중 ${hm(t.longest_focus)}` : '';
+  }
+  // 오늘 타임라인 띠 (05시 ~ 다음날 05시)
+  const strip = $('strip'); strip.innerHTML = '';
+  const dayStart = new Date(t.date + 'T05:00:00+09:00').getTime(), span = 24 * 3600e3;
+  t.blocks.forEach(b => {
+    const s = (new Date(b.start).getTime() - dayStart) / span, e = (new Date(b.end).getTime() - dayStart) / span;
+    const i = document.createElement('i');
+    i.style.left = `${Math.max(0, s) * 100}%`;
+    i.style.width = `max(2px, ${(Math.min(1, e) - Math.max(0, s)) * 100}%)`;
+    i.style.background = subjectColor(b.subject);
+    i.title = `${b.subject} ${hm(b.minutes)}`;
+    strip.appendChild(i);
+  });
+  $('todayChips').innerHTML = t.subjects.length
+    ? t.subjects.map(s => `<span><i class="dot" style="background:${subjectColor(s.subject)}"></i>${s.subject} ${hm(s.minutes)}</span>`).join('')
+    : '<span>아직 오늘 기록이 없어요</span>';
+
+  // 요약 타일
+  $('kTotal').innerHTML = tileHM(p.total);
+  $('kAvg').innerHTML = tileHM(p.daily_avg);
+  $('kDays').innerHTML = `${p.days_studied}<small>/${p.days}일</small>` + (p.streak > 1 ? ` <small>· ${p.streak}일 연속</small>` : '');
+  $('kFocus').innerHTML = tileHM(p.longest_focus);
+
+  // 일별
+  const every = p.days > 14 ? 5 : p.days > 7 ? 2 : 1;
+  barChart($('dailyWrap'), $('dailyTip'), p.daily.map((x, i) => ({
+    v: x.minutes,
+    tick: (i % every === 0 || i === p.daily.length - 1) ? x.label : '',
+    tip: `${x.label} (${x.weekday}) <b>${hm(x.minutes)}</b>`,
+  })), { avg: p.daily_avg, label: '일별 공부시간 막대 그래프' });
+  $('dailySub').textContent = `${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')}`;
+  $('dailyInsight').innerHTML = p.best_day
+    ? `가장 많이 한 날은 <b>${p.best_day.label}(${p.best_day.weekday}) ${hm(p.best_day.minutes)}</b>, 공부한 날 평균은 <b>${hm(p.studied_avg)}</b>이에요.`
+    : '이 기간에는 기록이 없어요.';
+  $('dailyTable').innerHTML = '<tr><th>날짜</th><th>공부시간</th></tr>' +
+    p.daily.slice().reverse().map(x => `<tr><td>${x.label} (${x.weekday})</td><td>${hm(x.minutes)}</td></tr>`).join('');
+
+  // 과목
+  const st = p.subjects.reduce((a, s) => a + s.minutes, 0);
+  $('subjSub').textContent = `${p.subjects.length}과목`;
+  $('subjStack').innerHTML = p.subjects.map(s => `<i style="flex:${s.minutes};background:${subjectColor(s.subject)}" title="${s.subject}"></i>`).join('');
+  $('subjRows').innerHTML = p.subjects.length ? p.subjects.map(s => `
+    <div class="row"><i class="dot" style="background:${subjectColor(s.subject)}"></i>
+      <span>${s.subject} <span style="color:var(--mute);font-size:12px">${s.days}일</span></span>
+      <span class="t">${hm(s.minutes)}</span><span class="p">${Math.round(s.minutes / st * 100)}%</span></div>`).join('')
+    : '<div class="empty">기록이 없어요</div>';
+
+  // 시간대 (05시부터 시작)
+  const order = [...Array(24)].map((_, i) => (i + 5) % 24);
+  const hmax = Math.max(...p.hours);
+  barChart($('hourWrap'), $('hourTip'), order.map(h => ({
+    v: p.hours[h], dim: p.hours[h] < hmax * 0.5,
+    tick: h % 4 === 1 ? `${h}시` : '',
+    tip: `${h}시대 <b>${hm(p.hours[h])}</b>`,
+  })), { h: 220, label: '시간대별 공부량 막대 그래프' });
+  if (hmax > 0) {
+    // 연속 3시간 합이 가장 큰 구간 = 집중 시간대
+    let best = 0, bi = 0;
+    order.forEach((h, i) => { if (i > 21) return; const s = p.hours[h] + p.hours[order[i + 1]] + p.hours[order[i + 2]]; if (s > best) { best = s; bi = i; } });
+    $('hourInsight').innerHTML = `가장 많이 공부하는 시간대는 <b>${order[bi]}시 ~ ${(order[bi] + 3) % 24}시</b>예요.`;
+  } else $('hourInsight').textContent = '';
+
+  // 요일
+  const wmax = Math.max(...p.weekday_avg.map(w => w.minutes));
+  barChart($('wdWrap'), $('wdTip'), p.weekday_avg.map(w => ({
+    v: w.minutes, dim: w.minutes < wmax, tick: w.weekday, tip: `${w.weekday}요일 평균 <b>${hm(w.minutes)}</b>`,
+  })), { h: 200, label: '요일별 평균 막대 그래프' });
+
+  // 랭킹, 디데이
+  const r = d.ranking || {};
+  const pct = x => x ? `상위 ${Math.max(0.1, x.rank / x.total * 100).toFixed(1)}%` : '';
+  $('rAll').textContent = r.overall ? `${r.overall.rank.toLocaleString()}위` : '-';
+  $('rAllSub').textContent = pct(r.overall);
+  $('rCatK').textContent = r.category_name ? `${r.category_name} 순위` : '분야 순위';
+  $('rCat').textContent = r.category ? `${r.category.rank.toLocaleString()}위` : '-';
+  $('rCatSub').textContent = pct(r.category);
+  if (d.ddays && d.ddays.length) {
+    $('ddayCard').hidden = false;
+    $('dday').innerHTML = d.ddays.map(x => `${x.title || ''} D-${x.left} <span class="k">(${x.date})</span>`).join('<br>');
+  }
+}
+
+// ---- 열품타에서 직접 받아오기 (키는 이 기기에만 저장)
+const MCP = 'https://yeolpumta.com/ai/mcp/';
+const KST = 9 * 3600e3, DAY_START = 5;
+const WD = '월화수목금토일';
+const DEMO = new URLSearchParams(location.search).has('demo');
+const memo = {};
+
+function getKey() { return localStorage.getItem('yp-key') || ''; }
+
+async function rpc(key, method, params) {
+  const res = await fetch(`${MCP}?user_key=${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: Date.now() % 100000, method, params }),
+  });
+  if (res.status === 429) throw new Error('열품타 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.');
+  if (!res.ok) throw new Error(`열품타 서버 오류 (${res.status})`);
+  const body = await res.json();
+  if (body.error) {
+    if (/invalid_key/.test(body.error.message || '')) { const e = new Error('열품타 키가 올바르지 않아요.'); e.badKey = true; throw e; }
+    throw new Error(`열품타 오류: ${body.error.message}`);
+  }
+  return body.result || {};
+}
+
+async function tool(key, name, args) {
+  const r = await rpc(key, 'tools/call', { name, arguments: args });
+  const c = (r.content || [])[0];
+  if (c && c.type === 'text') { try { return JSON.parse(c.text); } catch { return {}; } }
+  return r;
+}
+
+// 열품타 기준 '오늘' (새벽 5시 전이면 어제), YYYY-MM-DD
+const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
+const studyToday = () => isoDay(Date.now() + KST - DAY_START * 3600e3);
+const addDays = (d, n) => isoDay(Date.parse(d + 'T00:00:00Z') + n * 86400e3);
+const wdOf = d => WD[(new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7];
+const kstHour = ms => new Date(ms + KST).getUTCHours();
+
+function cleanBlocks(tl) {
+  return (tl || []).filter(b => b.type === 'study' && b.start_at && b.duration_min > 0).map(b => {
+    const s = Date.parse(b.start_at), m = Math.round(b.duration_min);
+    return { subject: b.subject || '기타', start: b.start_at, end: b.end_at || new Date(s + m * 60e3).toISOString(), minutes: m };
+  });
+}
+
+function buildStats(me, trend, tls, nDays, endDay) {
+  const startDay = addDays(endDay, -(nDays - 1));
+  const per = {};
+  (trend.daily || []).forEach(d => per[String(d.date).slice(0, 10)] = d.study_minutes || 0);
+  const daily = [...Array(nDays)].map((_, i) => {
+    const d = addDays(startDay, i);
+    return { date: d, label: `${+d.slice(5, 7)}/${+d.slice(8)}`, weekday: wdOf(d), minutes: per[d] || 0 };
+  });
+  const subjects = (trend.subjects || []).map(s => ({ subject: s.subject || '기타', minutes: s.study_minutes || 0, days: s.days_studied || 0 }))
+    .sort((a, b) => b.minutes - a.minutes);
+
+  const hours = Array(24).fill(0), blocks = [];
+  (tls.days || []).forEach(d => blocks.push(...cleanBlocks(d.timeline)));
+  blocks.forEach(b => {
+    let t = Date.parse(b.start), left = b.minutes;
+    while (left > 0) {
+      const room = 60 - new Date(t).getUTCMinutes(), take = Math.min(room, left);
+      hours[kstHour(t)] += take; left -= take; t += take * 60e3;
+    }
+  });
+  const longest = Math.max(0, ...blocks.map(b => b.minutes));
+
+  const wsum = Array(7).fill(0), wcnt = Array(7).fill(0);
+  daily.forEach(d => { const i = WD.indexOf(d.weekday); wsum[i] += d.minutes; wcnt[i]++; });
+  const weekday_avg = [...WD].map((w, i) => ({ weekday: w, minutes: wcnt[i] ? Math.round(wsum[i] / wcnt[i]) : 0 }));
+
+  let streak = 0;
+  for (let i = daily.length - 1; i >= 0; i--) {
+    if (daily[i].minutes > 0) streak++;
+    else if (i === daily.length - 1) continue;
+    else break;
+  }
+  const total = daily.reduce((a, d) => a + d.minutes, 0), studied = daily.filter(d => d.minutes > 0).length;
+
+  const rt = me.realtime || {}, tday = me.full_timeline_of_the_day || {};
+  const tBlocks = cleanBlocks(tday.timeline), tsub = {};
+  tBlocks.forEach(b => tsub[b.subject] = (tsub[b.subject] || 0) + b.minutes);
+  const rk = me.ranking_individual || me.ranking || {};
+  const rp = p => p && p.rank ? { rank: p.rank, total: p.total_users } : null;
+
+  return {
+    updated_at: new Date().toISOString(),
+    premium_status: me.premium_status || trend.premium_status,
+    nickname: (me.profile || {}).nickname,
+    today: {
+      date: tday.date || endDay,
+      minutes: rt.study_minutes_so_far || tday.study_minutes || (me.study || {}).total_study_minutes || 0,
+      is_studying: !!rt.is_studying, current_subject: rt.current_subject,
+      usual_by_now: (rt.recent_paces || {}).average_minutes_at_this_time,
+      longest_focus: tday.longest_focus_minutes || 0,
+      subjects: Object.entries(tsub).map(([subject, minutes]) => ({ subject, minutes })).sort((a, b) => b.minutes - a.minutes),
+      blocks: tBlocks,
+    },
+    period: {
+      days: nDays, start: startDay, end: endDay, total,
+      daily_avg: Math.round(total / nDays), studied_avg: studied ? Math.round(total / studied) : 0,
+      days_studied: studied, streak, longest_focus: longest,
+      best_day: total ? daily.reduce((a, b) => b.minutes > a.minutes ? b : a) : null,
+      daily, subjects, hours, weekday_avg,
+    },
+    ranking: { overall: rp(rk.overall), category: rp(rk.category_ranking), category_name: rk.category },
+    ddays: (me.d_days || []).filter(d => !d.is_past).map(d => ({ title: d.title, date: d.target_date, left: d.days_remaining })),
+  };
+}
+
+async function fetchStats(nDays) {
+  if (DEMO) {
+    const r = await (await fetch('demo.json')).json();
+    const me = { profile: r.profile, realtime: r.realtime, full_timeline_of_the_day: r.full_timeline_today, study: r.study_summary,
+      ranking: r.ranking, d_days: r.d_days, premium_status: r.premium_status };
+    const s = buildStats(me, r.study_trend || {}, r.timelines || {}, nDays, (r.full_timeline_today || {}).date || r.date_range.end);
+    s.demo = true;
+    return s;
+  }
+  const key = getKey();
+  if (!key) { const e = new Error('키 필요'); e.badKey = true; throw e; }
+  const end = studyToday(), start = addDays(end, -(nDays - 1));
+  const [me, trend, tls] = await Promise.all([
+    tool(key, 'me_all', {}),
+    tool(key, 'study_trend', { start_date: start, end_date: end }),
+    tool(key, 'study_full_timelines', { start_date: start, end_date: end }),
+  ]);
+  return buildStats(me, trend, tls, nDays, end);
+}
+
+// ---- 키 입력 화면
+function askKey(msg) {
+  $('keyMsg').textContent = msg || '';
+  $('keyInput').value = '';
+  $('keyBox').hidden = false;
+}
+$('keySave').onclick = () => {
+  let v = $('keyInput').value.trim();
+  const m = v.match(/user_key=([^&\s]+)/);   // 주소 전체를 붙여 넣어도 키만 꺼냄
+  if (m) v = decodeURIComponent(m[1]);
+  if (!v) return;
+  localStorage.setItem('yp-key', v);
+  $('keyBox').hidden = true;
+  load(true);
+};
+$('changeKey').onclick = e => { e.preventDefault(); askKey(''); };
+
+// ---- 불러오기
+async function load(force) {
+  if (loading) return;
+  const hit = memo[days];
+  if (!force && hit && Date.now() - hit.at < 60e3) return render(hit.data);
+  loading = true;
+  $('refresh').classList.add('spin');
+  try {
+    const body = await fetchStats(days);
+    memo[days] = { at: Date.now(), data: body };
+    data = body;
+    localStorage.setItem(`yp-cache-${days}`, JSON.stringify(body));
+    $('notice').hidden = true;
+    render(body);
+  } catch (e) {
+    if (e.badKey) { askKey(getKey() ? e.message : ''); return; }
+    const cached = localStorage.getItem(`yp-cache-${days}`);
+    $('notice').hidden = false;
+    $('notice').textContent = (e.message.includes('열품타') ? e.message : '인터넷 연결을 확인해 주세요.')
+      + (cached ? ' (마지막으로 받은 기록을 보여 주는 중)' : '');
+    if (cached && !data) render(JSON.parse(cached));
+  } finally {
+    loading = false;
+    $('refresh').classList.remove('spin');
+  }
+}
+
+$('refresh').onclick = () => load(true);
+document.querySelectorAll('#seg button').forEach(b => {
+  b.classList.toggle('on', Number(b.dataset.d) === days);
+  b.onclick = () => {
+    days = Number(b.dataset.d);
+    localStorage.setItem('yp-range', days);
+    document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+    data = null;
+    const cached = localStorage.getItem(`yp-cache-${days}`);
+    if (cached) render(JSON.parse(cached));
+    load(false);
+  };
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
+document.addEventListener('click', e => { if (!e.target.classList.contains('hit')) document.querySelectorAll('.tip').forEach(t => t.classList.remove('show')); });
+setInterval(() => { if (!document.hidden) load(true); }, 60e3);
+
+const first = localStorage.getItem(`yp-cache-${days}`);
+if (first && !DEMO) render(JSON.parse(first));
+load(false);
+</script>
+</body>
+</html>
