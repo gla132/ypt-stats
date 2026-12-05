@@ -32,6 +32,20 @@ main { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) 
 .top .sub { color: var(--mute); font-size: 12px; }
 .btn { font: inherit; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .btn:active { opacity: .7; }
+.top-btns { display: flex; gap: 6px; align-items: center; } .btn.gear { text-decoration: none; padding: 5px 9px; font-size: 15px; line-height: 1.2; }
+.set-group { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 14px; margin-bottom: 12px; }
+.set-group h3 { font-size: 13px; color: var(--mute); font-weight: 600; margin: 10px 0 2px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.set-row:last-child { border-bottom: 0; }
+.set-row .d { font-size: 11px; color: var(--mute); margin-top: 2px; }
+.set-row select, .set-row input[type=number] { font: inherit; font-size: 14px; color: var(--ink); background: #121a2b; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.set-row input[type=number] { width: 56px; text-align: right; }
+.pills { display: flex; background: #121a2b; border-radius: 9px; padding: 2px; flex-shrink: 0; }
+.pills button { font: inherit; font-size: 13px; border: 0; background: none; color: var(--mute); padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.pills button.on { background: var(--card); color: var(--ink); font-weight: 700; }
+.sw { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: #2a3550; position: relative; cursor: pointer; flex-shrink: 0; transition: background .15s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
+.sw:checked { background: var(--good); } .sw:checked::after { left: 21px; }
 .btn.spin::before { content: "⟳ "; display: inline-block; animation: r 1s linear infinite; }
 @keyframes r { to { transform: rotate(360deg); } }
 
@@ -193,7 +207,8 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .page-head { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; }
 .page-head button { font: inherit; font-size: 26px; line-height: 1; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 0 8px 4px 0; }
 .page-head h1 { font-size: 20px; margin: 0; }
-.grid .gtile:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 84px; }
+.gtile[hidden] { display: none; }
+.grid .gtile.wide { grid-column: 1 / -1; min-height: 84px; }
 .tt-row { display: grid; grid-template-columns: 78px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; align-items: start; }
 .tt-row:last-child { border-bottom: 0; }
 .tt-row .tm { color: #c9d3e6; font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; line-height: 1.3; } .tt-row .tm small { color: var(--mute); font-size: 11px; }
@@ -250,7 +265,7 @@ td:last-child, th:last-child { text-align: right; }
       <h1 id="title">열품타 통계</h1>
       <div class="sub" id="updated">불러오는 중…</div>
     </div>
-    <button class="btn" id="refresh" aria-label="새로고침">새로고침</button>
+    <div class="top-btns"><button class="btn" id="refresh" aria-label="새로고침">새로고침</button><a class="btn gear" href="#settings" aria-label="설정">⚙️</a></div>
   </div>
 
   <div class="notice" id="notice" hidden></div>
@@ -260,7 +275,7 @@ td:last-child, th:last-child { text-align: right; }
     <div class="big" id="todayTotal">--:--</div>
     <div class="cmp" id="todayCmp"></div>
     <div class="strip" id="strip" aria-hidden="true"></div>
-    <div class="strip-axis" aria-hidden="true"><span>5 AM</span><span>11 AM</span><span>5 PM</span><span>11 PM</span><span>5 AM</span></div>
+    <div class="strip-axis axis24" aria-hidden="true"><span>5 AM</span><span>11 AM</span><span>5 PM</span><span>11 PM</span><span>5 AM</span></div>
     <div class="chips" id="todayChips"></div>
     <div class="goalbar" id="goalToday" hidden><div class="gb-track"><i id="goalTodayFill"></i></div><div class="gb-text" id="goalTodayText"></div></div>
   </section>
@@ -290,7 +305,7 @@ td:last-child, th:last-child { text-align: right; }
   <section data-page="todo" data-ord="1" class="card" data-col="plan">
     <h2>할 일 제안 <small>열품타 할 일 기반</small></h2>
     <div class="seg small" id="planSeg">
-      <button data-p="1" class="on">내일</button><button data-p="2">모레</button><button data-p="7">일주일</button>
+      <button data-p="0">오늘</button><button data-p="1" class="on">내일</button><button data-p="2">모레</button><button data-p="7">일주일</button>
     </div>
     <div id="planBody"></div>
     <p class="insight" style="color:var(--mute)">＋를 누르면 "내 계획"에 담겨요. 담은 계획은 복사해서 열품타 할 일에 붙여 넣을 수 있어요.</p>
@@ -403,7 +418,8 @@ td:last-child, th:last-child { text-align: right; }
     <div id="ddayBody"></div>
   </section>
 
-  <div class="foot">열품타 기록 기준 · 하루는 오전 5시에 시작 · 1분마다 자동 갱신<br><a href="#" id="changeKey">열품타 키 바꾸기</a></div>
+  <div data-page="settings" data-ord="0" id="setBody"></div>
+  <div class="foot">열품타 기록 기준 · 하루는 오전 5시에 시작 · <span>1분마다 자동 갱신</span><br><a href="#" id="changeKey">열품타 키 바꾸기</a></div>
 
   <div class="keybox" id="keyBox" hidden>
     <div class="keycard">
@@ -421,6 +437,18 @@ const NS = 'http://www.w3.org/2000/svg';
 const SLOTS = ['--s1','--s2','--s3','--s4','--s5','--s6'];
 let days = Number(localStorage.getItem('yp-range') || 7);
 let data = null, loading = false, openSubject = null;
+
+// ---- 설정 (기기에 저장)
+const SET_DEFAULT = { font: 'm', clock24: false, refresh: 60, hidden: [], focusGoal: 0, todoRate: 80, rankTop: 30, ttEarliest: 9, ttBreak: 0, ttMeal: true };
+let SET = Object.assign({}, SET_DEFAULT, JSON.parse(localStorage.getItem('yp-settings') || '{}'));
+function saveSet(patch) { Object.assign(SET, patch); localStorage.setItem('yp-settings', JSON.stringify(SET)); applySet(); }
+function applySet() {
+  document.body.style.zoom = { s: 0.9, m: 1, l: 1.12, xl: 1.25 }[SET.font] || 1;
+  document.querySelectorAll('#grid .gtile').forEach(t => { t.hidden = SET.hidden.includes(t.dataset.go); t.classList.remove('wide'); });
+  const vis = [...document.querySelectorAll('#grid .gtile:not([hidden])')]; if (vis.length % 2) vis[vis.length - 1].classList.add('wide');
+  document.querySelectorAll('.axis24').forEach(a => a.innerHTML = [5, 11, 17, 23, 5].map(h => `<span>${ampm(h)}</span>`).join(''));
+  const f = document.querySelector('.foot span'); if (f) f.textContent = SET.refresh ? `${SET.refresh / 60}분마다 자동 갱신` : '자동 갱신 끔';
+}
 
 // ---- 표시 도우미
 const hm = m => m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
@@ -494,8 +522,8 @@ function barChart(wrap, tip, items, opt = {}) {
 }
 
 // 05시 기준 분 → "13:20" (24시 넘으면 다음날 새벽)
-const ampm = h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;   // 13 → "1 PM"
-const tclock = m => { const t = (m + DAY_START * 60) % 1440, h = Math.floor(t / 60); return `${h % 12 || 12}:${String(t % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const ampm = h => SET.clock24 ? `${h}시` : `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;   // 13 → "1 PM"
+const tclock = m => { const t = (m + DAY_START * 60) % 1440, h = Math.floor(t / 60); if (SET.clock24) return `${h}:${String(t % 60).padStart(2, '0')}`; return `${h % 12 || 12}:${String(t % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const tlabel = m => ampm(((m / 60) + DAY_START) % 24);
 
 // 일별: 과목별로 쌓은 막대 + 같은 칸 위에 시작·종료 시각 선 (왼쪽 눈금 = 공부시간, 오른쪽 눈금 = 시각)
@@ -970,7 +998,7 @@ document.querySelectorAll('section[data-col]').forEach(sec => {
 });
 
 // ---- 할 일 제안: 열품타 할 일(완료·미완)과 최근 공부 기록으로 내일·모레·일주일 계획 만들기
-let planRange = 1, todoSubj = localStorage.getItem('yp-todo-subj') || '', lastTodos = null;
+let planRange = 0, todoSubj = localStorage.getItem('yp-todo-subj') || '', lastTodos = null;
 const PRI = { 3: '높음', 2: '보통', 1: '낮음' };
 // 할 일 페이지 위 과목 버튼: 고른 과목의 할 일·제안만 보기
 function renderTodoChips(d) {
@@ -1031,7 +1059,7 @@ const TEMPLATES = {
 // 내 기록(완료·미완 할 일, 공부한 과목과 시간)을 바탕으로 새 이름의 할 일을 만듦. 열품타 할 일 이름을 그대로 가져오지 않음.
 function buildSuggestions(d) {
   const items = (d.todos && d.todos.items) || [];
-  const today = d.period.end, days = [...Array(7)].map((_, i) => addDays(today, i + 1));
+  const today = d.period.end, days = [...Array(8)].map((_, i) => addDays(today, i));   // [0] = 오늘
   const out = {}; days.forEach(x => out[x] = []);
   const push = (day, title, subject, why, kind, pri) => { if (!out[day].some(s => s.title === title)) out[day].push({ title, subject, why, kind, pri }); };
   const { alloc, weak } = allocFor(d);
@@ -1053,15 +1081,19 @@ function buildSuggestions(d) {
   undone.forEach(x => { const k = x.subject || '기타'; undoneBySub[k] = (undoneBySub[k] || 0) + 1; });
 
   const subs = Object.keys(alloc).filter(k => alloc[k] > 0).sort((a, b) => alloc[b] - alloc[a]);
+  const tm = {}; (d.today.subjects || []).forEach(x => tm[x.subject] = x.minutes);
   days.forEach((day, di) => {
     subs.forEach((sub, si) => {
+      // 오늘은 이미 공부한 만큼 빼고 남은 시간만 제안
+      const mins = di === 0 ? Math.round(Math.max(0, alloc[sub] - (tm[sub] || 0)) / 10) * 10 : alloc[sub];
+      if (mins < 20) return;
       const kws = keywords(items, sub), kw = kws[(di + si) % Math.max(1, kws.length)] || sub;
       const tpl = TEMPLATES[sub] || ['{sub} 개념 정리', '{sub} 문제 풀이', '{sub} 오답 정리'];
       let t = tpl[di % tpl.length];
       const n = series[sub] != null ? series[sub] + di : null;
       if (/\{n\}|\{a\}/.test(t) && n == null) t = tpl[(di + 2) % tpl.length].includes('{n}') ? '{sub} 핵심 내용 다시 보기' : tpl[(di + 2) % tpl.length];
       t = t.replace('{n}', n).replace('{a}', Math.max(1, (n || 1) - 5)).replace('{b}', (n || 1) - 1).replace('{kw}', kw).replace('{sub}', sub);
-      const title = `${sub} · ${t} (${hm(alloc[sub])})`;
+      const title = `${sub} · ${t} (${hm(mins)})`;
       const why = weak.includes(sub) ? '적게 한 과목' : series[sub] != null && /Day/.test(t) ? '이어서' : kws.length && t.includes(kw) ? `최근 한 ${kw}` : '시간 배분';
       // 중요도: 적게 한 과목·주간 목표에 뒤처진 과목 = 높음, 이어서 하는 것·시간 배분이 큰 과목 = 보통, 나머지 = 낮음
       const sgk = subjGoals()[sub], behind = sgk && (d.week.subjects[sub] || 0) < sgk * d.week.days / 7;
@@ -1071,7 +1103,7 @@ function buildSuggestions(d) {
     });
     // 밀린 것 마무리: 앞쪽 날짜에 하루 한 과목씩
     const lag = Object.entries(undoneBySub).sort((a, b) => b[1] - a[1])[di];
-    if (lag && di < 3) push(day, `${lag[0]} 밀린 할 일 ${lag[1]}개 중 2개 끝내기`, lag[0], '미완 정리', 'carry', di === 0 ? 3 : 2);
+    if (lag && di < 4) push(day, `${lag[0]} 밀린 할 일 ${lag[1]}개 중 2개 끝내기`, lag[0], '미완 정리', 'carry', di <= 1 ? 3 : 2);
     out[day].sort((a, b) => b.pri - a.pri);
   });
   return { days, out, alloc, weak, counts: { done: done.length, undone: undone.length, series: Object.keys(series).length } };
@@ -1080,7 +1112,7 @@ function buildSuggestions(d) {
 function renderPlan(d) {
   const S = buildSuggestions(d), plan = myPlan();
   document.querySelectorAll('#planSeg button').forEach(b => b.classList.toggle('on', +b.dataset.p === planRange));
-  const showDays = planRange === 1 ? [S.days[0]] : planRange === 2 ? [S.days[1]] : S.days;
+  const showDays = planRange === 7 ? S.days.slice(1) : [S.days[planRange]];
   const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
   const allocTxt = Object.entries(S.alloc).filter(([k, v]) => v > 0 && (!todoSubj || k === todoSubj)).sort((a, b) => b[1] - a[1])
     .map(([k, v]) => `<span><i class="dot" style="background:${subjectColor(k)}"></i> ${esc(k)} ${hm(v)}</span>`).join(' · ');
@@ -1107,7 +1139,7 @@ function renderPlan(d) {
     savePlan(p); renderPlan(d);
   });
   // 내 계획 (오늘 이후만)
-  const days = Object.keys(plan).filter(x => x > d.period.end).sort();
+  const days = Object.keys(plan).filter(x => x >= d.period.end).sort();
   Object.keys(plan).filter(x => x <= addDays(d.period.end, -7)).forEach(x => delete plan[x]); savePlan(plan);
   $('myPlan').innerHTML = days.length ? days.map(day => `<div class="mp-date">${md(day)}</div>` + plan[day].map((x, i) => todoSubj && x.subject !== todoSubj ? '' :
     `<div class="mp${x.done ? ' done' : ''}"><input type="checkbox" data-day="${day}" data-i="${i}" ${x.done ? 'checked' : ''}><span class="tt">${esc(x.title)}</span><button data-del="${day}" data-i="${i}" aria-label="빼기">✕</button></div>`).join('')).join('')
@@ -1117,7 +1149,7 @@ function renderPlan(d) {
 }
 document.querySelectorAll('#planSeg button').forEach(b => b.onclick = () => { planRange = +b.dataset.p; if (data) renderPlan(data); });
 $('planCopy').onclick = async () => {
-  const p = myPlan(), days = Object.keys(p).filter(x => !data || x > data.period.end).sort();
+  const p = myPlan(), days = Object.keys(p).filter(x => !data || x >= data.period.end).sort();
   const text = days.map(day => `[${+day.slice(5, 7)}/${+day.slice(8)} ${wdOf(day)}]\n` + p[day].map(x => `- ${x.title}`).join('\n')).join('\n\n');
   if (!text) return;
   try { await navigator.clipboard.writeText(text); $('planCopy').textContent = '복사됨 ✓'; }
@@ -1155,13 +1187,13 @@ function analyzeHabits(days, ypDays) {
   const bestBreak = okB.length ? okB.sort((a, b) => b.avg - a.avg)[0] : null;
   const good = sessions.filter(x => x >= 10);
   const med = median(good.length ? good : sessions);
-  const focusLen = Math.min(90, Math.max(40, Math.round(med * 1.1 / 10) * 10));
+  const autoFocus = Math.min(90, Math.max(40, Math.round(med * 1.1 / 10) * 10)), focusLen = SET.focusGoal || autoFocus;
   const order = [...Array(24)].map((_, i) => (i + DAY_START) % 24);
   const best3 = (() => { let b = 0, bi = 0; order.forEach((h, i) => { if (i > 21) return; const v = hourTotal[h] + hourTotal[order[i + 1]] + hourTotal[order[i + 2]]; if (v > b) { b = v; bi = i; } }); return order[bi]; })();
   const subjBest = {};
   Object.entries(subjHour).forEach(([k, arr]) => { const tot = subjTotal[k] || 1; subjBest[k] = { hour: arr.indexOf(Math.max(...arr)), share: arr.map(v => v / tot) }; });
   const mealHour = Math.max(...lunch) > 0 ? lunch.indexOf(Math.max(...lunch)) : null;
-  return { subjHour, subjTotal, hourTotal, focusLen, med, buckets, bestBreak, startMed: median(firsts), endMed: median(lasts), best3, subjBest, mealHour, days: firsts.length };
+  return { subjHour, subjTotal, hourTotal, focusLen, autoFocus, med, buckets, bestBreak, startMed: median(firsts), endMed: median(lasts), best3, subjBest, mealHour, days: firsts.length };
 }
 
 let ttOffset = 1;
@@ -1174,18 +1206,18 @@ function buildTimetable(d, offset) {
   let short = g.daily - Object.values(left).reduce((x, y) => x + y, 0);
   const tot = Object.keys(left).reduce((x, k) => x + (H.subjTotal[k] || 0), 0) || 1;
   if (short > 0) Object.keys(left).forEach(k => left[k] += Math.round(short * (H.subjTotal[k] || 0) / tot / 10) * 10);
-  const L = H.focusLen, B = H.bestBreak ? H.bestBreak.rec : 10, longB = 40;
+  const L = H.focusLen, B = SET.ttBreak || (H.bestBreak ? H.bestBreak.rec : 10), meal = SET.ttMeal && H.mealHour != null;
   let t = Math.round((H.startMed != null ? H.startMed : 600) / 10) * 10;
   const end = Math.max(t + 180, Math.round((H.endMed != null ? H.endMed : t + 720) / 10) * 10);
   // 평소 시간대로는 하루 목표를 못 채우면 그만큼 일찍 시작 (오전 9시보다 이르게는 안 함)
-  const need = Math.ceil(g.daily / L) * (L + B) + (H.mealHour != null ? 60 : 0), usual = t;
-  if (end - t < need) t = Math.max(240, Math.floor((end - need) / 10) * 10);
+  const need = Math.ceil(g.daily / L) * (L + B) + (meal ? 60 : 0), usual = t;
+  if (end - t < need) t = Math.max((SET.ttEarliest - DAY_START) * 60, Math.floor((end - need) / 10) * 10);
   const earlier = usual - t;
   const rows = []; let studied = 0, count = 0, mealDone = false;
   const hourOf = m => (Math.floor(m / 60) + DAY_START) % 24;
   while (t + 20 <= end && studied < g.daily) {
     // 식사·긴 휴식: 평소 오래 쉬던 시간대에 한 번
-    if (!mealDone && H.mealHour != null && hourOf(t) === H.mealHour && count > 0) {
+    if (!mealDone && meal && hourOf(t) === H.mealHour && count > 0) {
       rows.push({ s: t, e: t + 60, rest: true, label: '식사·긴 휴식', why: `평소 ${ampm(H.mealHour)}쯤 오래 쉬었어요` }); t += 60; mealDone = true; continue;
     }
     const h = hourOf(t);
@@ -1213,7 +1245,7 @@ function renderHabits(d) {
   const ft = (k, v, sub) => `<div><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
   $('habitTiles').innerHTML = [
     ft('가장 잘 되는 시간', `${ampm(H.best3)}~${ampm((H.best3 + 3) % 24)}`, '공부량이 가장 많은 3시간'),
-    ft('추천 집중 길이', hm(H.focusLen), `지금 한 번에 보통 ${hm(H.med)}`),
+    ft(SET.focusGoal ? '목표 집중 길이' : '추천 집중 길이', hm(H.focusLen), `지금 한 번에 보통 ${hm(H.med)}${SET.focusGoal ? ` · 추천 ${hm(H.autoFocus)}` : ''}`),
     ft('추천 쉬는 시간', H.bestBreak ? H.bestBreak.k : '10분 안팎', H.bestBreak ? `이만큼 쉰 뒤 평균 ${hm(H.bestBreak.avg)} 공부` : '쉬는 기록이 더 필요해요'),
     ft('평소 공부 시간대', H.startMed != null ? `${tclock(H.startMed)}~` : '-', H.endMed != null ? `${tclock(H.endMed)}까지 (중간값)` : ''),
   ].join('');
@@ -1225,7 +1257,7 @@ function renderHabits(d) {
   }).join('');
   const bk = H.buckets.filter(b => b.n).map(b => `${b.k} 쉬면 다음 공부 평균 <b>${hm(b.avg)}</b> (${b.n}번)`).join('<br>');
   $('habitBody').innerHTML = `<div class="subhead">과목별로 공부한 시간대 (진할수록 많이, 5 AM → 다음날 5 AM)</div>${rows}
-    <div class="gb-text" style="font-size:10px"><span>5 AM</span><span>11 AM</span><span>5 PM</span><span>11 PM</span><span>5 AM</span></div>
+    <div class="gb-text" style="font-size:10px">${[5, 11, 17, 23, 5].map(h => `<span>${ampm(h)}</span>`).join('')}</div>
     ${bk ? `<div class="subhead">쉬는 시간과 그다음 집중</div><p class="insight" style="margin-top:0">${bk}</p>` : ''}`;
 }
 
@@ -1705,6 +1737,7 @@ const PAGES = [
   { id: 'pattern', icon: '⏰', name: '공부 패턴', seg: true },
   { id: 'calendar', icon: '📅', name: '달력' },
   { id: 'rank', icon: '🏆', name: '순위·그룹' },
+  { id: 'settings', icon: '⚙️', name: '설정', noTile: true },
 ];
 (function setupPages() {
   const holder = $('pages');
@@ -1717,10 +1750,65 @@ const PAGES = [
     [...document.querySelectorAll(`[data-page="${pg.id}"]`)].sort((a, b) => a.dataset.ord - b.dataset.ord).forEach(el => div.appendChild(el));
     holder.appendChild(div);
   });
-  $('grid').innerHTML = PAGES.map(pg => `<button class="gtile" data-go="${pg.id}"><span class="gi">${pg.icon}</span><span><div class="gn">${pg.name}</div><div class="gv" id="gv-${pg.id}"></div></span></button>`).join('');
+  $('grid').innerHTML = PAGES.filter(pg => !pg.noTile).map(pg => `<button class="gtile" data-go="${pg.id}"><span class="gi">${pg.icon}</span><span><div class="gn">${pg.name}</div><div class="gv" id="gv-${pg.id}"></div></span></button>`).join('');
   $('grid').querySelectorAll('.gtile').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
   $('seg').hidden = true;
+  applySet();
 })();
+
+// ---- 설정 화면
+function renderSettings() {
+  const g = goals();
+  const pills = (key, opts) => `<div class="pills" data-k="${key}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(SET[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const sel = (key, opts) => `<select data-k="${key}">${opts.map(([v, t]) => `<option value="${v}" ${String(SET[key]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const row = (t, d, ctl) => `<div class="set-row"><div><div>${t}</div>${d ? `<div class="d">${d}</div>` : ''}</div>${ctl}</div>`;
+  const H = data && data.habits;
+  const hrs = [5, 6, 7, 8, 9, 10, 11, 12].map(h => [h, ampm(h)]);
+  $('setBody').innerHTML = `
+  <div class="set-group"><h3>🎯 목표</h3>
+    ${row('하루 목표', '홈 오늘 막대 · 목표·과목', `<span><input type="number" id="sDayH" min="0" max="20" value="${Math.floor(g.daily / 60)}"> 시간 <input type="number" id="sDayM" min="0" max="59" step="10" value="${g.daily % 60}"> 분</span>`)}
+    ${row('주간 목표', '이번 주 리포트 · 통계 도전과제', `<span><input type="number" id="sWeekH" min="0" max="140" value="${Math.round(g.weekly / 60)}"> 시간</span>`)}
+  </div>
+  <div class="set-group"><h3>🏁 도전과제</h3>
+    ${row('목표 집중 길이', H ? `자동 = 내 기록으로 추천 (지금 ${hm(H.autoFocus)})` : '자동 = 내 기록으로 추천', sel('focusGoal', [[0, '자동'], [30, '30분'], [40, '40분'], [50, '50분'], [60, '60분'], [70, '70분'], [80, '80분'], [90, '90분']]))}
+    ${row('할 일 완료 목표', '최근 7일 할 일 중', sel('todoRate', [[50, '50%'], [60, '60%'], [70, '70%'], [80, '80%'], [90, '90%'], [100, '100%']]))}
+    ${row('순위 목표', '분야 순위 기준', sel('rankTop', [[5, '상위 5%'], [10, '상위 10%'], [20, '상위 20%'], [30, '상위 30%'], [50, '상위 50%']]))}
+  </div>
+  <div class="set-group"><h3>🗓️ 시간표</h3>
+    ${row('가장 이른 시작', '목표를 채우려고 당길 때 이보다 일찍은 안 잡아요', sel('ttEarliest', hrs))}
+    ${row('쉬는 시간', H && H.bestBreak ? `자동 = 내 기록에서 효과 좋았던 ${H.bestBreak.k}` : '자동 = 내 기록으로 추천', sel('ttBreak', [[0, '자동'], [5, '5분'], [10, '10분'], [15, '15분'], [20, '20분'], [30, '30분']]))}
+    ${row('식사 시간 넣기', '평소 오래 쉬던 시간에 1시간', `<input type="checkbox" class="sw" data-k="ttMeal" ${SET.ttMeal ? 'checked' : ''} aria-label="식사 시간 넣기">`)}
+  </div>
+  <div class="set-group"><h3>🔤 화면</h3>
+    ${row('글자 크기', '', pills('font', [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '더 크게']]))}
+    ${row('시각 표기', '', pills('clock24', [[false, '2:30 PM'], [true, '14:30']]))}
+    <div class="set-row" style="display:block"><div>홈에 보일 칸</div><div class="d">끄면 홈 바둑판에서 숨겨요</div>
+      ${PAGES.filter(p => !p.noTile).map(p => `<div class="set-row"><span>${p.icon} ${p.name}</span><input type="checkbox" class="sw" data-tile="${p.id}" ${SET.hidden.includes(p.id) ? '' : 'checked'} aria-label="${p.name} 보이기"></div>`).join('')}</div>
+  </div>
+  <div class="set-group"><h3>🔄 데이터</h3>
+    ${row('자동 새로고침', '앱을 보고 있을 때만', sel('refresh', [[60, '1분마다'], [300, '5분마다'], [0, '끄기']]))}
+    ${row('열품타 키', '', '<button class="btn" id="sKey">키 바꾸기</button>')}
+    ${row('저장된 기록', '폰에 저장된 기록을 지우고 처음부터 다시 받아요', '<button class="btn" id="sReset">다시 받기</button>')}
+    ${row('설정 초기화', '목표·과목 목표·계획은 그대로', '<button class="btn" id="sDefault">기본값으로</button>')}
+  </div>`;
+  const redraw = () => { renderSettings(); if (raw) show(); };
+  $('setBody').querySelectorAll('.pills').forEach(p => p.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const k = p.dataset.k, v = b.dataset.v; saveSet({ [k]: v === 'true' ? true : v === 'false' ? false : v }); redraw();
+  }));
+  $('setBody').querySelectorAll('select').forEach(x => x.onchange = () => { saveSet({ [x.dataset.k]: Number(x.value) }); redraw(); });
+  $('setBody').querySelectorAll('input[data-k]').forEach(x => x.onchange = () => { saveSet({ [x.dataset.k]: x.checked }); redraw(); });
+  $('setBody').querySelectorAll('input[data-tile]').forEach(x => x.onchange = () => {
+    const h = SET.hidden.filter(i => i !== x.dataset.tile); if (!x.checked) h.push(x.dataset.tile); saveSet({ hidden: h });
+  });
+  ['sDayH', 'sDayM', 'sWeekH'].forEach(id => $(id).onchange = () => {
+    const n = i => Math.max(0, Number($(i).value) || 0);
+    localStorage.setItem('yp-goals', JSON.stringify({ daily: n('sDayH') * 60 + n('sDayM'), weekly: n('sWeekH') * 60 }));
+    if (raw) show();
+  });
+  $('sKey').onclick = () => askKey('');
+  $('sReset').onclick = () => { localStorage.removeItem('yp-raw'); raw = null; location.hash = ''; load(true); };
+  $('sDefault').onclick = () => { SET = Object.assign({}, SET_DEFAULT); localStorage.removeItem('yp-settings'); applySet(); redraw(); };
+}
 function route() {
   const id = location.hash.slice(1), pg = PAGES.find(p => p.id === id);
   document.body.classList.toggle('in-page', !!pg);
@@ -1728,7 +1816,8 @@ function route() {
   if (pg && pg.seg) { $('page-' + pg.id).querySelector('.page-head').after($('seg')); $('seg').hidden = false; }
   else $('seg').hidden = true;
   window.scrollTo(0, 0);
-  if (pg && data) render(data);   // 숨겨져 있던 그래프 크기를 다시 맞춤
+  if (pg && pg.id === 'settings') renderSettings();
+  else if (pg && data) render(data);   // 숨겨져 있던 그래프 크기를 다시 맞춤
 }
 window.addEventListener('hashchange', route);
 
@@ -1736,7 +1825,7 @@ function renderHome(d) {
   const p = d.period, w = d.week, g = goals();
   const set = (id, t) => { const e = $('gv-' + id); if (e) e.innerHTML = t; };
   const S = (() => { try { return buildSuggestions(d); } catch { return null; } })();
-  set('todo', S ? `내일 제안 ${S.out[S.days[0]].length}개 · 미완 ${S.counts.undone}개` : '');
+  set('todo', S ? `오늘 제안 ${S.out[S.days[0]].length}개 · 미완 ${S.counts.undone}개` : '');
   set('stats', `${p.days === 1 ? '오늘' : p.days + '일'} ${hm(p.total)} · 이번 주 ${hm(w.total)}`);
   const T = (() => { try { return buildTimetable(d, 1); } catch { return null; } })();
   set('timetable', T && T.rows.length ? `내일 ${tclock(T.rows[0].s)} 시작 · ${T.rows.filter(r => !r.rest).length}교시` : '');
@@ -1754,7 +1843,7 @@ function challengesFor(d, S, T) {
   out.stats = p.days === 1 ? { k: '오늘 공부 목표', cur: d.today.minutes, goal: g.daily, fmt: hm } : { k: '이번 주 공부 목표', cur: w.total, goal: g.weekly, fmt: hm };
   const items = (d.todos && d.todos.items) || [];
   const wkStart = addDays(p.end, -6), recent = items.filter(x => String(x.date || '').slice(0, 10) >= wkStart);
-  if (recent.length) out.todo = { k: '최근 7일 할 일 완료 80%', cur: recent.filter(isDoneTodo).length, goal: Math.ceil(recent.length * 0.8), fmt: v => v + '개' };
+  if (recent.length) out.todo = { k: `최근 7일 할 일 완료 ${SET.todoRate}%`, cur: recent.filter(isDoneTodo).length, goal: Math.ceil(recent.length * SET.todoRate / 100), fmt: v => v + '개' };
   if (H) {
     const blocks = (d.today.blocks || []).filter(b => b.minutes >= H.focusLen * 0.8).length;
     out.timetable = { k: `오늘 ${hm(H.focusLen)} 집중 교시`, cur: blocks, goal: Math.max(1, Math.ceil(g.daily / H.focusLen)), fmt: v => v + '교시' };
@@ -1767,7 +1856,7 @@ function challengesFor(d, S, T) {
   const rc = d.ranking && (d.ranking.category || d.ranking.overall);
   if (rc && rc.total) {
     const beat = Math.round((1 - rc.rank / rc.total) * 100);
-    out.rank = { k: '목표: 상위 30% 안에 들기', cur: beat, goal: 70, fmt: v => v + '%', cl: `상위 ${100 - beat}%`, gl: '상위 30%' };
+    out.rank = { k: `목표: 상위 ${SET.rankTop}% 안에 들기`, cur: beat, goal: 100 - SET.rankTop, fmt: v => v + '%', cl: `상위 ${100 - beat}%`, gl: `상위 ${SET.rankTop}%` };
   }
   return out;
 }
@@ -1799,7 +1888,8 @@ document.querySelectorAll('#seg button').forEach(b => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
 document.addEventListener('click', e => { if (!e.target.classList.contains('hit')) document.querySelectorAll('.tip').forEach(t => t.classList.remove('show')); });
-setInterval(() => { if (!document.hidden) load(true); }, 60e3);
+let lastAuto = Date.now();
+setInterval(() => { if (SET.refresh && !document.hidden && Date.now() - lastAuto >= SET.refresh * 1000 - 500) { lastAuto = Date.now(); load(true); } }, 15e3);
 
 // 앱을 열면 마지막으로 받은 기록을 바로 보여 주고, 새 기록을 받아 오면 바꿔 그림
 try { const saved = JSON.parse(localStorage.getItem('yp-raw') || 'null'); if (saved && !DEMO) { raw = saved; show(); raw.at = 0; } } catch {}
