@@ -167,6 +167,16 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .mp.done .tt { text-decoration: line-through; color: var(--mute); }
 .mp input { width: 16px; height: 16px; }
 .mp-date { font-size: 12px; color: var(--mute); margin: 8px 0 2px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.gtile { text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; }
+.gtile:active { transform: scale(.98); }
+.gtile .gi { font-size: 22px; line-height: 1; }
+.gtile .gn { font-size: 15px; font-weight: 700; margin-top: 8px; }
+.gtile .gv { font-size: 12px; color: var(--mute); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.page[hidden], body.in-page .hero, body.in-page .grid { display: none !important; }
+.page-head { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; }
+.page-head button { font: inherit; font-size: 26px; line-height: 1; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 0 8px 4px 0; }
+.page-head h1 { font-size: 20px; margin: 0; }
 .colhi { fill: rgba(255,255,255,.05); }
 .avgline { stroke: #c9d3e6; stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
 .chartwrap { position: relative; }
@@ -228,6 +238,9 @@ td:last-child, th:last-child { text-align: right; }
     <div class="goalbar" id="goalToday" hidden><div class="gb-track"><i id="goalTodayFill"></i></div><div class="gb-text" id="goalTodayText"></div></div>
   </section>
 
+  <div class="grid" id="grid"></div>
+  <div id="pages"></div>
+
   <div class="seg" role="tablist" id="seg">
     <button data-d="1">오늘</button>
     <button data-d="7" class="on">7일</button>
@@ -235,19 +248,19 @@ td:last-child, th:last-child { text-align: right; }
     <button data-d="30">30일</button>
   </div>
 
-  <div class="tiles">
+  <div class="tiles" data-page="stats" data-ord="2">
     <div class="tile"><div class="k">총 공부시간</div><div class="v" id="kTotal">-</div></div>
     <div class="tile"><div class="k">하루 평균</div><div class="v" id="kAvg">-</div></div>
     <div class="tile"><div class="k">공부한 날</div><div class="v" id="kDays">-</div></div>
     <div class="tile"><div class="k">최장 집중</div><div class="v" id="kFocus">-</div></div>
   </div>
 
-  <section class="card" data-col="report">
+  <section data-page="report" data-ord="1" class="card" data-col="report">
     <h2>이번 주 리포트 <small id="reportSub"></small></h2>
     <div class="report" id="reportBody"></div>
   </section>
 
-  <section class="card" data-col="plan">
+  <section data-page="todo" data-ord="1" class="card" data-col="plan">
     <h2>할 일 제안 <small>열품타 할 일 기반</small></h2>
     <div class="seg small" id="planSeg">
       <button data-p="1" class="on">내일</button><button data-p="2">모레</button><button data-p="7">일주일</button>
@@ -258,7 +271,7 @@ td:last-child, th:last-child { text-align: right; }
     <div id="myPlan"></div>
   </section>
 
-  <section class="card" id="goalCard">
+  <section data-page="goals" data-ord="1" class="card" id="goalCard">
     <h2>목표 <small><a href="#" id="goalEdit">목표 바꾸기</a></small></h2>
     <div class="goalform" id="goalForm" hidden>
       <label>하루 목표 <input type="number" id="gDayH" min="0" max="24" inputmode="numeric">시간 <input type="number" id="gDayM" min="0" max="59" step="10" inputmode="numeric">분</label>
@@ -268,18 +281,18 @@ td:last-child, th:last-child { text-align: right; }
     <div id="goalBody"></div>
   </section>
 
-  <section class="card">
+  <section data-page="subj" data-ord="2" class="card">
     <h2>과목별 주간 목표 <small><a href="#" id="sgEdit">목표 바꾸기</a></small></h2>
     <div class="goalform" id="sgForm" hidden></div>
     <div id="sgBody"></div>
   </section>
 
-  <section class="card">
+  <section data-page="stats" data-ord="4" class="card">
     <h2 id="cmpTitle">지난 기간 대비</h2>
     <div id="cmpBody"></div>
   </section>
 
-  <section class="card" data-col="daily">
+  <section data-page="stats" data-ord="3" class="card" data-col="daily">
     <h2>일별 공부시간 <small id="dailySub"></small></h2>
     <div class="chartwrap" id="dailyWrap"><div class="tip" id="dailyTip"></div></div>
     <div class="chips" id="dailyLegend" style="justify-content:flex-start"></div>
@@ -288,37 +301,37 @@ td:last-child, th:last-child { text-align: right; }
     <details><summary>표로 보기</summary><table id="dailyTable"></table></details>
   </section>
 
-  <section class="card">
+  <section data-page="subj" data-ord="1" class="card">
     <h2>과목별 비율 <small id="subjSub"></small></h2>
     <div class="stack" id="subjStack"></div>
     <div class="rows" id="subjRows"></div>
     <p class="insight" style="color:var(--mute)">과목을 누르면 그 과목의 일별 그래프가 열려요.</p>
   </section>
 
-  <section class="card">
+  <section data-page="pattern" data-ord="1" class="card">
     <h2>집중 패턴 <small>선택한 기간</small></h2>
     <div class="mini-tiles" id="focusBody"></div>
   </section>
 
-  <section class="card">
+  <section data-page="pattern" data-ord="2" class="card">
     <h2>쉬는 시간 분석 <small>공부 사이 빈 시간</small></h2>
     <div class="mini-tiles" id="restBody"></div>
     <div class="chartwrap" id="restWrap" style="margin-top:12px"><div class="tip" id="restTip"></div></div>
     <p class="insight" id="restInsight"></p>
   </section>
 
-  <section class="card">
+  <section data-page="pattern" data-ord="3" class="card">
     <h2>시간대별 공부량 <small>기간 합계</small></h2>
     <div class="chartwrap" id="hourWrap"><div class="tip" id="hourTip"></div></div>
     <p class="insight" id="hourInsight"></p>
   </section>
 
-  <section class="card">
+  <section data-page="pattern" data-ord="4" class="card">
     <h2>요일별 평균</h2>
     <div class="chartwrap" id="wdWrap"><div class="tip" id="wdTip"></div></div>
   </section>
 
-  <section class="card">
+  <section data-page="calendar" data-ord="1" class="card">
     <h2 style="justify-content:flex-start;gap:4px;white-space:nowrap"><button class="q" id="calPrev" aria-label="이전 달">‹</button><span id="calTitle">달력</span><button class="q" id="calNext" aria-label="다음 달">›</button></h2>
     <div class="gb-text" style="margin:-4px 0 8px"><span id="calSum"></span></div>
     <div class="cal-head"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
@@ -327,21 +340,21 @@ td:last-child, th:last-child { text-align: right; }
     <div class="daydetail" id="calDetail">날짜를 누르면 그날 공부시간이 보여요.</div>
   </section>
 
-  <section class="card">
+  <section data-page="rank" data-ord="1" class="card">
     <h2>그룹 비교 <small>이번 주 · 내 시간은 개인 기록</small></h2>
     <div id="groupBody"><div class="empty">불러오는 중…</div></div>
   </section>
 
-  <section class="card">
+  <section data-page="todo" data-ord="2" class="card">
     <h2>열품타 할 일 <small id="todoSub"></small></h2>
     <div id="todoBody"><div class="empty">불러오는 중…</div></div>
   </section>
 
-  <div class="two">
+  <div class="two" data-page="rank" data-ord="2">
     <section class="card rank"><div class="k">오늘 전체 순위</div><div class="v" id="rAll">-</div><div class="k" id="rAllSub"></div></section>
     <section class="card rank"><div class="k" id="rCatK">분야 순위</div><div class="v" id="rCat">-</div><div class="k" id="rCatSub"></div></section>
   </div>
-  <section class="card" id="ddayCard" hidden style="margin-top:12px">
+  <section data-page="goals" data-ord="2" class="card" id="ddayCard" hidden style="margin-top:12px">
     <h2>디데이 플래너 <small><a href="#" id="ddEdit">목표 바꾸기</a></small></h2>
     <div class="goalform" id="ddForm" hidden>
       <label>디데이까지 더 채울 공부시간 <input type="number" id="ddH" min="0" inputmode="numeric" style="width:76px">시간</label>
@@ -684,6 +697,7 @@ function render(d) {
   renderDday(d);
   loadTodos(d);
   renderPlan(d);
+  renderHome(d);
   renderCompare(d);
   renderCalendar(d);
   loadGroups(d);
@@ -1409,6 +1423,58 @@ async function load(force) {
   }
 }
 
+// ---- 바둑판 메뉴와 페이지 (주소 끝 #이름 으로 이동 → 아이폰 뒤로 가기 동작도 됨)
+const PAGES = [
+  { id: 'report', icon: '📋', name: '리포트' },
+  { id: 'todo', icon: '📝', name: '할 일' },
+  { id: 'stats', icon: '📊', name: '기간 통계', seg: true },
+  { id: 'subj', icon: '📚', name: '과목', seg: true },
+  { id: 'goals', icon: '🎯', name: '목표' },
+  { id: 'pattern', icon: '⏰', name: '공부 패턴', seg: true },
+  { id: 'calendar', icon: '📅', name: '달력' },
+  { id: 'rank', icon: '🏆', name: '순위·그룹' },
+];
+(function setupPages() {
+  const holder = $('pages');
+  PAGES.forEach(pg => {
+    const div = document.createElement('div');
+    div.className = 'page'; div.id = 'page-' + pg.id; div.hidden = true;
+    div.innerHTML = `<div class="page-head"><button aria-label="뒤로">‹</button><h1>${pg.icon} ${pg.name}</h1></div>`;
+    div.querySelector('button').onclick = () => { if (history.length > 1 && location.hash) history.back(); else location.hash = ''; };
+    [...document.querySelectorAll(`[data-page="${pg.id}"]`)].sort((a, b) => a.dataset.ord - b.dataset.ord).forEach(el => div.appendChild(el));
+    holder.appendChild(div);
+  });
+  $('grid').innerHTML = PAGES.map(pg => `<button class="gtile" data-go="${pg.id}"><span class="gi">${pg.icon}</span><span><div class="gn">${pg.name}</div><div class="gv" id="gv-${pg.id}"></div></span></button>`).join('');
+  $('grid').querySelectorAll('.gtile').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
+  $('seg').hidden = true;
+})();
+function route() {
+  const id = location.hash.slice(1), pg = PAGES.find(p => p.id === id);
+  document.body.classList.toggle('in-page', !!pg);
+  PAGES.forEach(p => $('page-' + p.id).hidden = p !== pg);
+  if (pg && pg.seg) { $('page-' + pg.id).querySelector('.page-head').after($('seg')); $('seg').hidden = false; }
+  else $('seg').hidden = true;
+  window.scrollTo(0, 0);
+  if (pg && data) render(data);   // 숨겨져 있던 그래프 크기를 다시 맞춤
+}
+window.addEventListener('hashchange', route);
+
+function renderHome(d) {
+  const p = d.period, w = d.week, g = goals();
+  const set = (id, t) => { const e = $('gv-' + id); if (e) e.innerHTML = t; };
+  set('report', `이번 주 ${hm(w.total)}`);
+  const S = (() => { try { return buildSuggestions(d); } catch { return null; } })();
+  set('todo', S ? `내일 제안 ${S.out[S.days[0]].length}개 · 미완 ${S.counts.undone}개` : '');
+  set('stats', `${p.days === 1 ? '오늘' : p.days + '일'} ${hm(p.total)}`);
+  const top = p.subjects[0], st = p.subjects.reduce((a, x) => a + x.minutes, 0);
+  set('subj', top ? `${esc(top.subject)} ${Math.round(top.minutes / st * 100)}%가 가장 많아요` : '기록 없음');
+  set('goals', g.daily ? `오늘 ${Math.round(d.today.minutes / g.daily * 100)}% · 이번 주 ${Math.round(w.total / g.weekly * 100)}%` : '');
+  set('pattern', d.focus && d.focus.sessions ? `평균 집중 ${hm(d.focus.avg_session)}` : '기록 없음');
+  const ym = p.end.slice(0, 7), mt = Object.entries(d.wide).filter(([k]) => k.startsWith(ym)).reduce((a, [, v]) => a + v, 0);
+  set('calendar', `${+ym.slice(5)}월 ${hm(mt)}`);
+  set('rank', d.ranking && d.ranking.category ? `${esc(d.ranking.category_name || '분야')} ${d.ranking.category.rank.toLocaleString()}위` : '');
+}
+
 $('refresh').onclick = () => load(true);
 document.querySelectorAll('#seg button').forEach(b => {
   b.classList.toggle('on', Number(b.dataset.d) === days);
@@ -1425,6 +1491,7 @@ setInterval(() => { if (!document.hidden) load(true); }, 60e3);
 
 // 앱을 열면 마지막으로 받은 기록을 바로 보여 주고, 새 기록을 받아 오면 바꿔 그림
 try { const saved = JSON.parse(localStorage.getItem('yp-raw') || 'null'); if (saved && !DEMO) { raw = saved; show(); raw.at = 0; } } catch {}
+route();
 load(false);
 </script>
 </body>
