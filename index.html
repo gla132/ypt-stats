@@ -79,6 +79,10 @@ svg text { fill: var(--mute); font-size: 19px; font-variant-numeric: tabular-num
 .gridline { stroke: var(--grid); stroke-width: 1; }
 .tline { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .tline.s { stroke: #9fb3d6; stroke-dasharray: 7 5; } .tline.e { stroke: #e8edf7; }
+.tline.halo { stroke: #0b1120; stroke-width: 6; opacity: .55; }
+.axis-h { font-weight: 700; }
+.lg-line { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid #e8edf7; vertical-align: middle; }
+.lg-line.s { border-top: 2.5px dashed #9fb3d6; } .axis-t, .axis-h.t { fill: #c9d3e6 !important; }
 .tpt { stroke: var(--card); stroke-width: 3; } .tpt.s { fill: #9fb3d6; } .tpt.e { fill: #e8edf7; }
 .panel-label { fill: var(--ink) !important; font-weight: 700; }
 .seltag { fill: #0b1120 !important; font-weight: 600; font-size: 14px; }
@@ -135,6 +139,15 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .grp .g-line { display: flex; justify-content: space-between; font-size: 13px; color: #c9d3e6; font-variant-numeric: tabular-nums; }
 .grp .g-track { position: relative; height: 8px; background: #121a2b; border-radius: 4px; margin: 6px 0; }
 .grp .g-track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blue); border-radius: 4px; }
+.report p { margin: 0 0 8px; font-size: 14px; color: #c9d3e6; line-height: 1.6; }
+.report p b { color: var(--ink); }
+.report .btn { margin-top: 4px; }
+.todo-item { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.todo-item:last-child { border-bottom: 0; }
+.todo-item .ck { color: var(--mute); } .todo-item.done .ck { color: var(--good); }
+.todo-item.done .tt { color: var(--mute); text-decoration: line-through; }
+.todo-item .dt { color: var(--mute); font-size: 11px; white-space: nowrap; }
+.subhead { font-size: 12px; color: var(--mute); margin: 12px 0 4px; }
 .colhi { fill: rgba(255,255,255,.05); }
 .avgline { stroke: #c9d3e6; stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
 .chartwrap { position: relative; }
@@ -209,6 +222,11 @@ td:last-child, th:last-child { text-align: right; }
     <div class="tile"><div class="k">최장 집중</div><div class="v" id="kFocus">-</div></div>
   </div>
 
+  <section class="card">
+    <h2>이번 주 리포트 <small id="reportSub"></small></h2>
+    <div class="report" id="reportBody"></div>
+  </section>
+
   <section class="card" id="goalCard">
     <h2>목표 <small><a href="#" id="goalEdit">목표 바꾸기</a></small></h2>
     <div class="goalform" id="goalForm" hidden>
@@ -217,6 +235,12 @@ td:last-child, th:last-child { text-align: right; }
       <button class="btn primary" id="goalSave">저장</button>
     </div>
     <div id="goalBody"></div>
+  </section>
+
+  <section class="card">
+    <h2>과목별 주간 목표 <small><a href="#" id="sgEdit">목표 바꾸기</a></small></h2>
+    <div class="goalform" id="sgForm" hidden></div>
+    <div id="sgBody"></div>
   </section>
 
   <section class="card">
@@ -246,6 +270,13 @@ td:last-child, th:last-child { text-align: right; }
   </section>
 
   <section class="card">
+    <h2>쉬는 시간 분석 <small>공부 사이 빈 시간</small></h2>
+    <div class="mini-tiles" id="restBody"></div>
+    <div class="chartwrap" id="restWrap" style="margin-top:12px"><div class="tip" id="restTip"></div></div>
+    <p class="insight" id="restInsight"></p>
+  </section>
+
+  <section class="card">
     <h2>시간대별 공부량 <small>기간 합계</small></h2>
     <div class="chartwrap" id="hourWrap"><div class="tip" id="hourTip"></div></div>
     <p class="insight" id="hourInsight"></p>
@@ -270,11 +301,23 @@ td:last-child, th:last-child { text-align: right; }
     <div id="groupBody"><div class="empty">불러오는 중…</div></div>
   </section>
 
+  <section class="card">
+    <h2>열품타 할 일 <small id="todoSub"></small></h2>
+    <div id="todoBody"><div class="empty">불러오는 중…</div></div>
+  </section>
+
   <div class="two">
     <section class="card rank"><div class="k">오늘 전체 순위</div><div class="v" id="rAll">-</div><div class="k" id="rAllSub"></div></section>
     <section class="card rank"><div class="k" id="rCatK">분야 순위</div><div class="v" id="rCat">-</div><div class="k" id="rCatSub"></div></section>
   </div>
-  <section class="card rank" id="ddayCard" hidden style="margin-top:12px"><div class="k">디데이</div><div class="v" id="dday"></div></section>
+  <section class="card" id="ddayCard" hidden style="margin-top:12px">
+    <h2>디데이 플래너 <small><a href="#" id="ddEdit">목표 바꾸기</a></small></h2>
+    <div class="goalform" id="ddForm" hidden>
+      <label>디데이까지 더 채울 공부시간 <input type="number" id="ddH" min="0" inputmode="numeric" style="width:76px">시간</label>
+      <button class="btn primary" id="ddSave">저장</button>
+    </div>
+    <div id="ddayBody"></div>
+  </section>
 
   <div class="foot">열품타 기록 기준 · 하루는 오전 5시에 시작 · 1분마다 자동 갱신<br><a href="#" id="changeKey">열품타 키 바꾸기</a></div>
 
@@ -334,7 +377,7 @@ function barChart(wrap, tip, items, opt = {}) {
   const y = v => padT + (H - padT - padB) * (1 - v / top);
   for (let g = 0; g <= top; g += stepH) {
     el('line', { x1: padL, x2: W, y1: y(g), y2: y(g), class: 'gridline' }, svg);
-    el('text', { x: padL - 8, y: y(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? `${g / 60}h` : '0';
+    el('text', { x: padL - 8, y: y(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? (opt.count ? `${g / 60}번` : `${g / 60}h`) : '0';
   }
   const n = items.length, slot = (W - padL) / n, bw = Math.max(3, Math.min(28, slot * 0.62));
   items.forEach((it, i) => {
@@ -371,43 +414,75 @@ const ampm = h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;   // 13 → "1 PM"
 const tclock = m => { const t = (m + DAY_START * 60) % 1440, h = Math.floor(t / 60); return `${h % 12 || 12}:${String(t % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const tlabel = m => ampm(((m / 60) + DAY_START) % 24);
 
-// 일별: 위 = 시작·종료 시각 선, 아래 = 과목별로 쌓은 막대 (가로축 공유)
+// 일별: 과목별로 쌓은 막대 + 같은 칸 위에 시작·종료 시각 선 (왼쪽 눈금 = 공부시간, 오른쪽 눈금 = 시각)
 function dailyCombo(wrap, tip, p, every) {
   wrap.querySelectorAll('svg').forEach(s => s.remove());
   const items = p.daily, n = items.length, detail = $('dailyDetail');
-  const W = 600, padL = 52, padR = 46;
-  const tTop = 50, tH = 240, gap = 74, bH = 210, padB = 34;
-  const bTop = tTop + tH + gap, H = bTop + bH + padB;
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '날짜별 공부 시작·종료 시각과 과목별 공부시간' });
+  const W = 600, padL = 44, padR = 66, top0 = 40, PH = 330, padB = 34, H = top0 + PH + padB;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '날짜별 과목별 공부시간과 시작·종료 시각' });
   const slot = (W - padL - padR) / n, bw = Math.max(4, Math.min(30, slot * 0.6));
-  const cx = i => padL + slot * i + slot / 2;
+  const cx = i => padL + slot * i + slot / 2, base = top0 + PH;
 
-  // --- 위: 시작/종료 시각 (늦은 시각이 위)
+  // 왼쪽: 공부시간
+  const max = Math.max(60, ...items.map(d => d.minutes));
+  const stepH = max > 480 ? 180 : max > 240 ? 120 : 60, top = Math.ceil(max / stepH) * stepH;
+  const by = v => top0 + PH * (1 - v / top);
+  // 오른쪽: 시각 (늦은 시각이 위)
   const pts = items.filter(d => d.first != null);
-  let lo = 0, hi = 24 * 60;
+  let lo = 0, hi = 1440;
   if (pts.length) {
     lo = Math.max(0, Math.floor((Math.min(...pts.map(d => d.first)) - 30) / 60) * 60);
-    hi = Math.min(24 * 60, Math.ceil((Math.max(...pts.map(d => d.last)) + 30) / 60) * 60);
+    hi = Math.min(1440, Math.ceil((Math.max(...pts.map(d => d.last)) + 30) / 60) * 60);
     if (hi - lo < 360) hi = Math.min(1440, lo + 360);
   }
-  const ty = m => tTop + tH * (1 - (m - lo) / (hi - lo));
-  el('text', { x: 0, y: tTop - 26, class: 'panel-label' }, svg).textContent = '시작 · 종료 시각';
-  const lblStep = hi - lo > 840 ? 180 : 120;
-  for (let g = lo; g <= hi; g += 60) {
-    const major = (g - lo) % lblStep === 0;
-    el('line', { x1: padL, x2: W - padR, y1: ty(g), y2: ty(g), class: 'gridline', opacity: major ? 1 : 0.45 }, svg);
-    if (major) el('text', { x: padL - 8, y: ty(g) + 6, 'text-anchor': 'end' }, svg).textContent = tlabel(g);
+  const ty = m => top0 + PH * (1 - (m - lo) / (hi - lo));
+
+  el('text', { x: padL - 8, y: top0 - 18, 'text-anchor': 'end', class: 'axis-h' }, svg).textContent = '시간';
+  el('text', { x: W - padR + 8, y: top0 - 18, class: 'axis-h t' }, svg).textContent = '시각';
+  for (let g = 0; g <= top; g += stepH) {
+    el('line', { x1: padL, x2: W - padR, y1: by(g), y2: by(g), class: 'gridline' }, svg);
+    el('text', { x: padL - 8, y: by(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? `${g / 60}h` : '0';
   }
-  const hl = el('rect', { x: 0, y: tTop - 10, width: slot, height: H - padB - tTop + 14, rx: 8, class: 'colhi', opacity: 0 }, svg);
-  // 공부한 날의 시작~종료 구간 (옅은 세로선)
-  pts.forEach(d => { const i = items.indexOf(d); el('line', { x1: cx(i), x2: cx(i), y1: ty(d.first), y2: ty(d.last), stroke: '#3a4a6b', 'stroke-width': 2 }, svg); });
-  // 선: 공부 안 한 날은 끊김
+  const lblStep = hi - lo > 840 ? 180 : 120;
+  for (let g = lo; g <= hi; g += lblStep) {
+    el('line', { x1: W - padR, x2: W - padR + 4, y1: ty(g), y2: ty(g), stroke: '#6b7790' }, svg);
+    el('text', { x: W - padR + 8, y: ty(g) + 6, class: 'axis-t' }, svg).textContent = tlabel(g);
+  }
+  el('line', { x1: W - padR, x2: W - padR, y1: top0, y2: base, stroke: '#3a4a6b' }, svg);
+  const hl = el('rect', { x: 0, y: top0 - 8, width: slot, height: PH + 12, rx: 8, class: 'colhi', opacity: 0 }, svg);
+
+  // 막대 (과목별로 쌓기, 많이 한 과목이 아래)
+  const order = p.subjects.map(s => s.subject);
+  items.forEach((d, i) => {
+    const x = cx(i) - bw / 2;
+    const segs = Object.entries(d.bySubject).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+    const segSum = segs.reduce((a, s) => a + s[1], 0) || 1, scale = d.minutes / segSum;
+    let yb = base;
+    if (!d.minutes) el('rect', { x, y: base - 1.5, width: bw, height: 1.5, class: 'bar zero' }, svg);
+    segs.forEach(([sub, m], k) => {
+      const h = base - by(m * scale);
+      if (h <= 0) return;
+      const isTop = k === segs.length - 1, yt = yb - h, r = isTop ? Math.min(4, bw / 2, h) : 0, hh = Math.max(1, h - (isTop ? 0 : 2));
+      el('path', {
+        d: r ? `M${x},${yb} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + bw - r} Q${x + bw},${yt} ${x + bw},${yt + r} V${yb} Z`
+             : `M${x},${yb} V${yb - hh} H${x + bw} V${yb} Z`,
+        fill: subjectColor(sub), opacity: 0.9,
+      }, svg);
+      yb = yt;
+    });
+    if (i % every === 0 || i === n - 1) el('text', { x: cx(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = d.label;
+    d._segs = segs; d._scale = scale;
+  });
+  if (p.daily_avg) el('line', { x1: padL, x2: W - padR, y1: by(p.daily_avg), y2: by(p.daily_avg), class: 'avgline' }, svg);
+
+  // 시작·종료 선 (막대 위에 겹침, 공부 안 한 날은 끊김)
   ['first', 'last'].forEach(k => {
     let dpath = '', pen = false;
     items.forEach((d, i) => {
       if (d[k] == null) { pen = false; return; }
       dpath += `${pen ? 'L' : 'M'}${cx(i)},${ty(d[k])} `; pen = true;
     });
+    el('path', { d: dpath, class: 'tline halo' }, svg);
     el('path', { d: dpath, class: 'tline ' + (k === 'first' ? 's' : 'e') }, svg);
   });
   pts.forEach(d => {
@@ -415,54 +490,6 @@ function dailyCombo(wrap, tip, p, every) {
     el('circle', { cx: cx(i), cy: ty(d.first), r: 5.5, class: 'tpt s' }, svg);
     el('circle', { cx: cx(i), cy: ty(d.last), r: 5.5, class: 'tpt e' }, svg);
   });
-  // 직접 라벨 (마지막으로 공부한 날 오른쪽)
-  const dl = el('g', {}, svg);
-  let lastIdx = -1;
-  if (pts.length) {
-    const lastD = pts[pts.length - 1], li = items.indexOf(lastD);
-    lastIdx = li;
-    const lx = Math.min(cx(li) + 10, W - padR + 6);
-    el('text', { x: lx, y: ty(lastD.last) + 6 }, dl).textContent = '종료';
-    el('text', { x: lx, y: ty(lastD.first) + 6 }, dl).textContent = '시작';
-  }
-
-  // --- 아래: 과목별 쌓은 막대
-  const max = Math.max(60, ...items.map(d => d.minutes));
-  const stepH = max > 480 ? 180 : max > 240 ? 120 : 60, top = Math.ceil(max / stepH) * stepH;
-  const by = v => bTop + bH * (1 - v / top);
-  el('text', { x: 0, y: bTop - 26, class: 'panel-label' }, svg).textContent = '과목별 공부시간';
-  for (let g = 0; g <= top; g += stepH) {
-    el('line', { x1: padL, x2: W - padR, y1: by(g), y2: by(g), class: 'gridline' }, svg);
-    el('text', { x: padL - 8, y: by(g) + 6, 'text-anchor': 'end' }, svg).textContent = g ? `${g / 60}h` : '0';
-  }
-  const order = p.subjects.map(s => s.subject);
-  items.forEach((d, i) => {
-    const x = cx(i) - bw / 2;
-    // 과목별 합이 열품타 합계와 조금 다를 수 있어 비율대로 맞춤
-    const segs = Object.entries(d.bySubject).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
-    const segSum = segs.reduce((a, s) => a + s[1], 0) || 1, scale = d.minutes / segSum;
-    let yb = by(0);
-    if (!d.minutes) { el('rect', { x, y: yb - 1.5, width: bw, height: 1.5, class: 'bar zero' }, svg); }
-    segs.forEach(([sub, m], k) => {
-      const h = (by(0) - by(m * scale));
-      if (h <= 0) return;
-      const isTop = k === segs.length - 1, yt = yb - h, g = isTop ? 0 : 2, r = isTop ? Math.min(4, bw / 2, h) : 0;
-      const hh = Math.max(1, h - g);
-      el('path', {
-        d: r ? `M${x},${yb} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + bw - r} Q${x + bw},${yt} ${x + bw},${yt + r} V${yb} Z`
-             : `M${x},${yb} V${yb - hh} H${x + bw} V${yb} Z`,
-        fill: subjectColor(sub),
-      }, svg);
-      yb = yt;
-    });
-    if (i % every === 0 || i === n - 1) el('text', { x: cx(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = d.label;
-
-    d._segs = segs; d._scale = scale;
-  });
-  if (p.daily_avg) {
-    el('line', { x1: padL, x2: W - padR, y1: by(p.daily_avg), y2: by(p.daily_avg), class: 'avgline' }, svg);
-    el('text', { x: W - padR + 4, y: by(p.daily_avg) + 6 }, svg).textContent = '평균';
-  }
 
   // 선택한 날: 점 옆에 정확한 시각 + 아래 상세 칸
   const selG = el('g', {}, svg);
@@ -471,14 +498,12 @@ function dailyCombo(wrap, tip, p, every) {
     const t = el('text', { x, y: y + fs * 0.35, 'text-anchor': anchor, class: 'seltag', style: `font-size:${fs}px` }, selG);
     t.textContent = text;
     const b = t.getBBox();
-    const r = el('rect', { x: b.x - 4 * k, y: b.y - 2 * k, width: b.width + 8 * k, height: b.height + 4 * k, rx: 4 * k, class: 'seltagbg' });
-    selG.insertBefore(r, t);
+    selG.insertBefore(el('rect', { x: b.x - 4 * k, y: b.y - 2 * k, width: b.width + 8 * k, height: b.height + 4 * k, rx: 4 * k, class: 'seltagbg' }), t);
   };
   const select = i => {
     const d = items[i];
     hl.setAttribute('x', cx(i) - slot / 2); hl.setAttribute('opacity', 1);
     selG.innerHTML = '';
-    dl.setAttribute('opacity', i === lastIdx ? 0 : 1);
     if (d.first != null) {
       const right = i < n / 2, ax = cx(i) + (right ? 12 : -12), anc = right ? 'start' : 'end';
       el('circle', { cx: cx(i), cy: ty(d.first), r: 8, class: 'tpt s' }, selG);
@@ -548,7 +573,7 @@ function render(d) {
   // 일별
   const every = p.days > 14 ? 5 : p.days > 7 ? 2 : 1;
   dailyCombo($('dailyWrap'), $('dailyTip'), p, every);
-  $('dailyLegend').innerHTML = p.subjects.map(x => `<span><i class="dot" style="background:${subjectColor(x.subject)}"></i>${x.subject}</span>`).join('');
+  $('dailyLegend').innerHTML = p.subjects.map(x => `<span><i class="dot" style="background:${subjectColor(x.subject)}"></i>${x.subject}</span>`).join('') + '<span><i class="lg-line e"></i>종료 시각</span><span><i class="lg-line s"></i>시작 시각</span>';
   $('dailySub').textContent = `${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')}`;
   $('dailyInsight').innerHTML = p.best_day
     ? `가장 많이 한 날은 <b>${p.best_day.label}(${p.best_day.weekday}) ${hm(p.best_day.minutes)}</b>, 공부한 날 평균은 <b>${hm(p.studied_avg)}</b>이에요.`
@@ -621,12 +646,12 @@ function render(d) {
   $('rCatK').textContent = r.category_name ? `${r.category_name} 순위` : '분야 순위';
   $('rCat').textContent = r.category ? `${r.category.rank.toLocaleString()}위` : '-';
   $('rCatSub').textContent = pct(r.category);
-  if (d.ddays && d.ddays.length) {
-    $('ddayCard').hidden = false;
-    $('dday').innerHTML = d.ddays.map(x => `${x.title || ''} D-${x.left} <span class="k">(${x.date})</span>`).join('<br>');
-  }
-
   renderGoals(d);
+  renderReport(d);
+  renderSubjGoals(d);
+  renderRest(d);
+  renderDday(d);
+  loadTodos(d);
   renderCompare(d);
   renderCalendar(d);
   loadGroups(d);
@@ -668,6 +693,137 @@ $('goalSave').onclick = () => {
   if (data) render(data);
 };
 
+// ---- 주간 리포트
+function renderReport(d) {
+  const w = d.week, g = goals(), md = x => `${+x.slice(5, 7)}/${+x.slice(8)}`;
+  $('reportSub').textContent = `${md(w.start)} ~ ${md(d.period.end)}`;
+  const lines = [];
+  const diff = w.total - w.lastWeekSame;
+  lines.push(`이번 주 <b>${w.days}일 동안 ${hm(w.total)}</b> 공부했어요. ` +
+    (w.lastWeekSame ? `지난주 같은 요일까지(${hm(w.lastWeekSame)})보다 ${diff >= 0 ? `<b class="up">${hm(diff)} 더</b>` : `<b class="down">${hm(-diff)} 덜</b>`} 했어요.` : ''));
+  const best = w.daily.slice().sort((a, b) => b.minutes - a.minutes)[0];
+  if (best && best.minutes) lines.push(`가장 많이 한 날은 <b>${best.weekday}요일(${best.label}) ${hm(best.minutes)}</b>이에요.`);
+  const subj = Object.entries(w.subjects).sort((a, b) => b[1] - a[1]);
+  if (subj.length) lines.push(`이번 주는 <b>${esc(subj[0][0])}</b>에 가장 많은 시간(${hm(subj[0][1])})을 썼어요.` +
+    (subj.length > 1 ? ` 가장 적게 한 과목은 <b>${esc(subj[subj.length - 1][0])}</b>(${hm(subj[subj.length - 1][1])})예요.` : ''));
+  const f = d.focus;
+  if (f && f.avg_first != null) lines.push(`평균적으로 <b>${tclock(f.avg_first)}</b>에 시작해서 <b>${tclock(f.avg_last)}</b>에 끝내고, 한 번 앉으면 평균 <b>${hm(f.avg_session)}</b> 집중했어요.`);
+  // 다음 주 추천: 이번 주 공부한 날 평균 x 6일, 최근 2주 평균 x 7 중 큰 값에 5% 더, 30분 단위
+  const studiedDays = w.daily.filter(x => x.minutes).length;
+  const pace = Math.max(studiedDays ? w.total / studiedDays * 6 : 0, d.week.recent14 * 7);
+  const rec = Math.ceil(pace * 1.05 / 30) * 30;
+  if (rec) lines.push(`다음 주 목표로 <b>${hm(rec)}</b>(하루 약 ${hm(Math.round(rec / 7))})을 추천해요.` +
+    (g.weekly !== rec ? ` <button class="btn" id="recApply">주간 목표로 설정</button>` : ' <span style="color:var(--mute)">(지금 주간 목표와 같아요)</span>'));
+  $('reportBody').innerHTML = lines.map(l => `<p>${l}</p>`).join('');
+  if ($('recApply')) $('recApply').onclick = () => {
+    localStorage.setItem('yp-goals', JSON.stringify(Object.assign(goals(), { weekly: rec })));
+    render(data);
+  };
+}
+
+// ---- 과목별 주간 목표
+function subjGoals() { return JSON.parse(localStorage.getItem('yp-subj-goals') || '{}'); }
+function subjList(d) { return [...new Set([...d.profileSubjects, ...d.period.subjects.map(s => s.subject), ...Object.keys(subjGoals())])]; }
+function renderSubjGoals(d) {
+  const sg = subjGoals(), list = subjList(d), w = d.week;
+  const set = list.filter(n => sg[n]);
+  if (!set.length) {
+    $('sgBody').innerHTML = '<div class="empty">아직 과목별 목표가 없어요. "목표 바꾸기"에서 과목마다 이번 주 목표 시간을 정해 보세요.</div>';
+    return;
+  }
+  const leftDays = 7 - w.days;
+  $('sgBody').innerHTML = set.map(n => {
+    const now = w.subjects[n] || 0, goal = sg[n], r = now / goal, done = r >= 1;
+    return `<div class="goalrow"><div class="gr-top"><span><i class="dot" style="background:${subjectColor(n)}"></i> ${esc(n)} <b>${hm(now)}</b> / ${hm(goal)}</span>
+      <span>${done ? '<b class="up">달성 ✓</b>' : `${Math.round(r * 100)}%${leftDays ? ` · 하루 ${hm(Math.ceil((goal - now) / leftDays))}씩` : ''}`}</span></div>
+      <div class="gb-track"><i style="width:${Math.min(100, r * 100)}%;background:${subjectColor(n)}"></i></div></div>`;
+  }).join('');
+}
+$('sgEdit').onclick = e => {
+  e.preventDefault();
+  if (!data) return;
+  const f = $('sgForm'), sg = subjGoals();
+  f.innerHTML = subjList(data).map(n => `<label><i class="dot" style="background:${subjectColor(n)}"></i> ${esc(n)} <input type="number" min="0" max="168" inputmode="numeric" data-s="${esc(n)}" value="${sg[n] ? Math.round(sg[n] / 60) : ''}" placeholder="0">시간 / 주</label>`).join('') +
+    '<button class="btn primary" id="sgSave">저장</button>';
+  f.hidden = !f.hidden;
+  $('sgSave').onclick = () => {
+    const out = {};
+    f.querySelectorAll('input').forEach(i => { const v = Number(i.value) || 0; if (v > 0) out[i.dataset.s] = v * 60; });
+    localStorage.setItem('yp-subj-goals', JSON.stringify(out));
+    f.hidden = true;
+    render(data);
+  };
+};
+
+// ---- 쉬는 시간 분석
+function renderRest(d) {
+  const r = d.rest, ft = (k, v, sub) => `<div><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  if (!r || !r.count) { $('restBody').innerHTML = '<div class="empty" style="grid-column:1/-1">공부 사이 빈 시간이 없어요.</div>'; $('restInsight').textContent = ''; $('restWrap').querySelectorAll('svg').forEach(x => x.remove()); return; }
+  const L = r.longest, ld = L ? d.period.daily.find(x => x.date === L.date) : null;
+  $('restBody').innerHTML = [
+    ft('하루 평균 빈 시간', hm(r.per_day), '첫 공부 ~ 마지막 공부 사이'),
+    ft('한 번 쉴 때 평균', hm(r.avg), `총 ${r.count}번 끊김`),
+    ft('30분 넘게 쉰 횟수', `${r.long}번`, `빈 시간 합계 ${hm(r.total)}`),
+    ft('가장 길게 쉰 구간', hm(L.minutes), ld ? `${ld.label} ${tclock(L.from)} ~ ${tclock(L.to)}` : ''),
+  ].join('');
+  const order = [...Array(24)].map((_, i) => (i + 5) % 24), mx = Math.max(...r.hours);
+  barChart($('restWrap'), $('restTip'), order.map(h => ({
+    v: r.hours[h] * 60, dim: r.hours[h] < mx, tick: h % 6 === 5 ? ampm(h) : '',
+    tip: `${ampm(h)}대에 <b>${r.hours[h]}번</b> 끊김`,
+  })), { h: 170, label: '시간대별 공부가 끊긴 횟수', count: true });
+  const topH = order.reduce((a, h) => r.hours[h] > r.hours[a] ? h : a, order[0]);
+  $('restInsight').innerHTML = `공부가 가장 자주 끊기는 때는 <b>${ampm(topH)} ~ ${ampm((topH + 1) % 24)}</b>예요 (${r.hours[topH]}번). 빈 시간은 열품타에 기록되지 않은 시간이라 꼭 쉰 시간은 아닐 수 있어요.`;
+}
+
+// ---- 디데이 플래너
+function renderDday(d) {
+  const dd = (d.ddays || [])[0];
+  $('ddayCard').hidden = !dd;
+  if (!dd) return;
+  const target = Number(localStorage.getItem('yp-dday-target') || 0), left = Math.max(1, dd.left);
+  const pace = d.week.recent14, proj = pace * left;
+  let html = `<div class="cmp-big"><span class="now">${esc(dd.title || '')} D-${dd.left}</span><span class="was">${dd.date}</span></div>`;
+  html += `<div class="gb-text" style="font-size:13px"><span>최근 2주 하루 평균</span><b style="color:var(--ink)">${hm(pace)}</b></div>`;
+  html += `<div class="gb-text" style="font-size:13px"><span>이 속도면 디데이까지</span><b style="color:var(--ink)">약 ${Math.round(proj / 60).toLocaleString()}시간</b></div>`;
+  if (target) {
+    const need = Math.ceil(target / left), r = proj / target;
+    html += `<div class="gb-text" style="font-size:13px"><span>목표 ${target / 60}시간을 채우려면 하루</span><b style="color:var(--ink)">${hm(need)}</b></div>`;
+    html += `<div class="goalrow" style="margin-top:10px"><div class="gr-top"><span>지금 속도로 목표의</span><span>${Math.round(r * 100)}%</span></div><div class="gb-track"><i class="${r >= 1 ? 'done' : ''}" style="width:${Math.min(100, r * 100)}%"></i></div>
+      <div class="gb-text"><span>${r >= 1 ? '지금처럼만 하면 목표를 채워요!' : `하루 ${hm(need - pace)}씩 더 하면 목표를 채워요.`}</span></div></div>`;
+  } else html += '<p class="insight">"목표 바꾸기"에서 디데이까지 채울 공부시간을 정하면 하루에 필요한 시간을 계산해 드려요.</p>';
+  $('ddayBody').innerHTML = html;
+}
+$('ddEdit').onclick = e => { e.preventDefault(); $('ddH').value = Math.round(Number(localStorage.getItem('yp-dday-target') || 0) / 60) || ''; $('ddForm').hidden = !$('ddForm').hidden; };
+$('ddSave').onclick = () => { localStorage.setItem('yp-dday-target', String((Number($('ddH').value) || 0) * 60)); $('ddForm').hidden = true; if (data) render(data); };
+
+// ---- 열품타 할 일 (선택한 기간)
+async function loadTodos(d) {
+  const t = d.todos, p = d.period;
+  if (!t) { $('todoBody').innerHTML = '<div class="empty">할 일을 못 받아왔어요.</div>'; return; }
+  renderTodos(d, { items: (t.items || []).filter(x => { const dt = String(x.date || '').slice(0, 10); return !dt || (dt >= p.start && dt <= p.end); }) });
+}
+function renderTodos(d, t) {
+  const items = (t && t.items) || [];
+  $('todoSub').textContent = `${d.period.days}일`;
+  if (!items.length) { $('todoBody').innerHTML = '<div class="empty">이 기간에 열품타에 적은 할 일이 없어요.</div>'; return; }
+  const isDone = x => /^(done|completed|complete)$/i.test(x.status || '');
+  const done = items.filter(isDone).length, r = done / items.length;
+  const bySub = {};
+  items.forEach(x => { const k = x.subject || '기타'; (bySub[k] = bySub[k] || { n: 0, done: 0, plan: 0 }); bySub[k].n++; if (isDone(x)) bySub[k].done++; bySub[k].plan += x.duration || 0; });
+  const actual = {}; d.period.subjects.forEach(s => actual[s.subject] = s.minutes);
+  let html = `<div class="goalrow"><div class="gr-top"><span>완료 <b>${done}</b> / ${items.length}개</span><span>${Math.round(r * 100)}%</span></div>
+    <div class="gb-track"><i class="${r >= 1 ? 'done' : ''}" style="width:${r * 100}%"></i></div></div>`;
+  html += '<div class="subhead">과목별 (할 일 완료 · 계획 시간 → 실제 공부시간)</div>' + Object.entries(bySub).sort((a, b) => b[1].n - a[1].n).map(([k, v]) =>
+    `<div class="cmp-row"><i class="dot" style="background:${subjectColor(k)}"></i><span>${esc(k)} <span style="color:var(--mute);font-size:12px">${v.done}/${v.n}개</span></span>
+      <span style="color:var(--mute)">${v.plan ? '계획 ' + hm(v.plan) : ''}</span><span>${hm(actual[k] || 0)}</span></div>`).join('');
+  const sorted = items.slice().sort((a, b) => isDone(a) - isDone(b));
+  html += '<div class="subhead">할 일 목록</div>' + sorted.slice(0, 12).map(x => `<div class="todo-item${isDone(x) ? ' done' : ''}">
+      <span class="ck">${isDone(x) ? '✓' : '○'}</span><span class="tt"><i class="dot" style="background:${subjectColor(x.subject || '기타')};margin-right:5px"></i>${esc(x.title)}</span>
+      <span class="dt">${String(x.date || '').slice(5, 10).replace('-', '/')}${x.plan_start_at ? ' ' + x.plan_start_at : ''}</span></div>`).join('') +
+    (items.length > 12 ? `<div class="subhead">외 ${items.length - 12}개</div>` : '');
+  $('todoBody').innerHTML = html;
+}
+
 // ---- 1) 지난 기간 대비
 function deltaHtml(now, prev, noPct) {
   const diff = now - prev;
@@ -690,43 +846,59 @@ function renderCompare(d) {
 // ---- 3) 월간 달력
 let calMonth = null, calSel = null;
 function level(m) { return !m ? 0 : m < 120 ? 1 : m < 240 ? 2 : m < 360 ? 3 : m < 480 ? 4 : 5; }
-async function renderCalendar(d) {
+// 달력: 받아 둔 기록 안에 있는 달은 바로 그리고, 없는 달은 먼저 빈 칸을 그린 뒤 받아 오면 채움.
+// 여러 번 빠르게 넘겨도 마지막으로 고른 달만 그려지도록 순번(calToken)으로 확인.
+let calToken = 0;
+function renderCalendar(d) {
   const today = d.period.end;
   if (!calMonth) calMonth = today.slice(0, 7);
-  const ym = calMonth, first = ym + '-01';
-  let map = d.wide;
-  if (ym !== today.slice(0, 7) && !Object.keys(d.wide).some(k => k.startsWith(ym) && d.wide[k])) {
-    try { map = Object.assign({}, d.wide, await fetchMonth(ym)); } catch { /* 못 받으면 있는 것만 */ }
+  const ym = calMonth, first = ym + '-01', token = ++calToken;
+  const covered = d.wideStart && d.wideStart <= first;
+  if (covered || monthCache[ym] || DEMO) {
+    drawCal(d, ym, Object.assign({}, d.wide, monthCache[ym] || {}), false);
+  } else {
+    drawCal(d, ym, d.wide, true);
+    fetchMonth(ym).then(m => { if (token === calToken) drawCal(d, ym, Object.assign({}, d.wide, m), false); })
+      .catch(() => { if (token === calToken) $('calSum').textContent = '이 달 기록을 못 받아왔어요.'; });
   }
+  // 한 달 전도 미리 받아 둠 (넘길 때 기다리지 않게)
+  const prevYm = addDays(first, -1).slice(0, 7);
+  if (!DEMO && !(d.wideStart && d.wideStart <= prevYm + '-01') && !monthCache[prevYm]) fetchMonth(prevYm).catch(() => {});
+}
+function drawCal(d, ym, map, pending) {
+  const today = d.period.end, first = ym + '-01';
   const g = goals(), lead = WD.indexOf(wdOf(first));
   const nextMonth = addDays(first, 32).slice(0, 8) + '01', ndays = (Date.parse(nextMonth) - Date.parse(first)) / 86400e3;
   let html = '<span></span>'.repeat(lead), total = 0, studied = 0, hit = 0;
   for (let i = 0; i < ndays; i++) {
-    const day = addDays(first, i), m = map[day] || 0, fut = day > today;
+    const day = addDays(first, i), m = pending ? 0 : (map[day] || 0), fut = day > today;
     total += m; if (m) studied++; if (g.daily && m >= g.daily) hit++;
     html += `<button class="l${level(m)}${fut ? ' future' : ''}${calSel === day ? ' sel' : ''}" data-d="${day}" ${fut ? 'disabled' : ''} style="background:var(--c${level(m)})" aria-label="${i + 1}일 ${hm(m)}">${i + 1}${g.daily && m >= g.daily ? '<span class="ok">✓</span>' : ''}</button>`;
   }
   $('calTitle').textContent = `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`;
-  $('calSum').textContent = `총 ${hm(total)} · ${studied}일 공부 · 목표 ${hit}일`;
+  $('calSum').textContent = pending ? '기록 불러오는 중…' : `총 ${hm(total)} · ${studied}일 공부 · 목표 ${hit}일`;
   $('calGrid').innerHTML = html;
+  $('calGrid').style.opacity = pending ? 0.5 : 1;
   $('calNext').disabled = ym >= today.slice(0, 7);
-  $('calGrid').querySelectorAll('button').forEach(b => b.onclick = () => {
+  $('calGrid').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled || pending) return;
     calSel = b.dataset.d;
     $('calGrid').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
     const m = map[calSel] || 0;
     $('calDetail').innerHTML = `<div class="dd-head"><b>${+calSel.slice(5, 7)}/${+calSel.slice(8)} (${wdOf(calSel)})</b><b>${hm(m)}</b></div>` +
       (g.daily ? `<div class="dd-time">${m >= g.daily ? '하루 목표 달성 ✓' : `목표까지 ${hm(g.daily - m)} 부족`}</div>` : '');
-  });
+  };
 }
-$('calPrev').onclick = () => { const f = calMonth + '-01'; calMonth = addDays(f, -1).slice(0, 7); if (data) renderCalendar(data); };
-$('calNext').onclick = () => { const f = calMonth + '-01'; calMonth = addDays(f, 32).slice(0, 7); if (data) renderCalendar(data); };
+$('calPrev').onclick = () => { calMonth = addDays(calMonth + '-01', -1).slice(0, 7); if (data) renderCalendar(data); };
+$('calNext').onclick = () => { calMonth = addDays(calMonth + '-01', 32).slice(0, 7); if (data) renderCalendar(data); };
 
 // ---- 열품타에서 직접 받아오기 (키는 이 기기에만 저장)
 const MCP = 'https://yeolpumta.com/ai/mcp/';
 const KST = 9 * 3600e3, DAY_START = 5;
 const WD = '월화수목금토일';
 const DEMO = new URLSearchParams(location.search).has('demo');
-const memo = {};
+['7', '14', '30'].forEach(n => localStorage.removeItem(`yp-cache-${n}`));   // 예전 버전 캐시 정리
 
 function getKey() { return localStorage.getItem('yp-key') || ''; }
 
@@ -778,13 +950,18 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
   const subjects = (trend.subjects || []).map(s => ({ subject: s.subject || '기타', minutes: s.study_minutes || 0, days: s.days_studied || 0 }))
     .sort((a, b) => b.minutes - a.minutes);
 
-  const hours = Array(24).fill(0), blocks = [], dayInfo = {};
+  const hours = Array(24).fill(0), blocks = [], dayInfo = {}, gaps = [];
   (tls.days || []).forEach(d => {
     const bs = cleanBlocks(d.timeline);
     blocks.push(...bs);
     if (!bs.length) return;
     const base = Date.parse(d.date + 'T05:00:00+09:00'), sub = {};
     bs.forEach(b => sub[b.subject] = (sub[b.subject] || 0) + b.minutes);
+    const sorted = bs.slice().sort((x, y) => Date.parse(x.start) - Date.parse(y.start));
+    for (let j = 1; j < sorted.length; j++) {
+      const from = Date.parse(sorted[j - 1].end), to = Date.parse(sorted[j].start), m = Math.round((to - from) / 60e3);
+      if (m >= 1) gaps.push({ date: d.date, from: Math.floor((from - base) / 60e3), to: Math.floor((to - base) / 60e3), minutes: m, hour: kstHour(from) });
+    }
     dayInfo[d.date] = {
       bySubject: sub,
       first: Math.floor((Math.min(...bs.map(b => Date.parse(b.start))) - base) / 60e3),
@@ -838,6 +1015,26 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
   const weekStart = addDays(endDay, -WD.indexOf(wdOf(endDay)));
   const week = { start: weekStart, total: sumWide(weekStart, endDay), days: WD.indexOf(wdOf(endDay)) + 1 };
 
+  week.subjects = {};
+  daily.filter(x => x.date >= weekStart).forEach(x => Object.entries(x.bySubject).forEach(([k, v]) => week.subjects[k] = (week.subjects[k] || 0) + v));
+  week.lastWeekSame = sumWide(addDays(weekStart, -7), addDays(endDay, -7));
+  week.daily = daily.filter(x => x.date >= weekStart);
+  week.recent14 = Math.round(sumWide(addDays(endDay, -13), endDay) / 14);
+
+  // 쉬는 시간 (공부 블록 사이 빈 시간)
+  const gh = Array(24).fill(0);
+  gaps.forEach(g => gh[g.hour]++);
+  const gapDays = new Set(gaps.map(g => g.date)).size;
+  const rest = {
+    count: gaps.length,
+    total: gaps.reduce((a, g) => a + g.minutes, 0),
+    long: gaps.filter(g => g.minutes >= 30).length,
+    longest: gaps.slice().sort((a, b) => b.minutes - a.minutes)[0] || null,
+    avg: gaps.length ? Math.round(gaps.reduce((a, g) => a + g.minutes, 0) / gaps.length) : 0,
+    per_day: daily.filter(x => x.first != null).length ? Math.round(gaps.reduce((a, g) => a + g.minutes, 0) / daily.filter(x => x.first != null).length) : 0,
+    hours: gh,
+  };
+
   // 5) 집중 패턴
   const studiedDays = daily.filter(d => d.first != null);
   const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
@@ -878,43 +1075,85 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
       daily, subjects, hours, weekday_avg,
     },
     ranking: { overall: rp(rk.overall), category: rp(rk.category_ranking), category_name: rk.category },
-    compare, week, focus, wide,
+    compare, week, focus, wide, rest, wideStart: (extra.wide || {}).start_date || null,
+    profileSubjects: ((me.profile || {}).subjects || []).filter(x => !x.archived).map(x => x.name),
+    todos: me.todos || null,
     groups: (me.groups || []).filter(g => g.group_id).map(g => ({ id: g.group_id, name: g.group_name, nick: g.my_nickname_in_group, members: g.member_count })),
     ddays: (me.d_days || []).filter(d => !d.is_past).map(d => ({ title: d.title, date: d.target_date, left: d.days_remaining })),
   };
 }
 
-async function fetchStats(nDays) {
+// 한 번에 30일(+그 이전 기간)을 받아 두고, 7일/14일/30일은 여기서 잘라서 계산 → 탭을 바꿔도 다시 받지 않음
+const MAXD = 30;
+let raw = null;   // { at, me, tls, wide, prev30, end, todos, groupsDemo }
+
+async function fetchRaw() {
   if (DEMO) {
     const r = await (await fetch('demo.json')).json();
-    const me = { profile: r.profile, realtime: r.realtime, full_timeline_of_the_day: r.full_timeline_today, study: r.study_summary,
-      ranking: r.ranking, d_days: r.d_days, premium_status: r.premium_status, groups: (r.groups || []).map(g => g.group_info) };
-    const end = (r.full_timeline_today || {}).date || r.date_range.end;
-    const s = buildStats(me, r.study_trend || {}, r.timelines || {}, nDays, end, { prev: nDays === 7 ? r.prev_trend : null, wide: r.wide_trend });
-    s.demo = true;
     demoGroups = r.groups || [];
-    return s;
+    return {
+      at: Date.now(), end: (r.full_timeline_today || {}).date || r.date_range.end,
+      me: { profile: r.profile, realtime: r.realtime, full_timeline_of_the_day: r.full_timeline_today, study: r.study_summary,
+        ranking: r.ranking, d_days: r.d_days, premium_status: r.premium_status, groups: (r.groups || []).map(g => g.group_info) },
+      tls: r.timelines || {}, wide: r.wide_trend || {}, prev30: null, todos: r.todos, demo: true,
+    };
   }
   const key = getKey();
   if (!key) { const e = new Error('키 필요'); e.badKey = true; throw e; }
-  const end = studyToday(), start = addDays(end, -(nDays - 1));
-  const prevStart = addDays(start, -nDays), prevEnd = addDays(start, -1);
-  const weekStart = addDays(end, -WD.indexOf(wdOf(end))), monthStart = end.slice(0, 8) + '01';
-  const wideStart = [prevStart, weekStart, monthStart].sort()[0];
-  const [me, trend, tls, prev, wideT] = await Promise.all([
+  const end = studyToday(), start = addDays(end, -(MAXD - 1));
+  const prevStart = addDays(start, -MAXD), prevEnd = addDays(start, -1);
+  const wideStart = [prevStart, end.slice(0, 8) + '01'].sort()[0];
+  const [me, tls, wide, prev30, meRange] = await Promise.all([
     tool(key, 'me_all', {}),
-    tool(key, 'study_trend', { start_date: start, end_date: end }),
     tool(key, 'study_full_timelines', { start_date: start, end_date: end }),
-    tool(key, 'study_trend', { start_date: prevStart, end_date: prevEnd }),
     tool(key, 'study_trend', { start_date: wideStart, end_date: end }),
+    tool(key, 'study_trend', { start_date: prevStart, end_date: prevEnd }),
+    tool(key, 'me_all', { start_date: start, end_date: end }).catch(() => ({})),   // 30일치 할 일
   ]);
-  return buildStats(me, trend, tls, nDays, end, { prev, wide: wideT });
+  return { at: Date.now(), end, me, tls, wide, prev30, todos: meRange.todos || null };
+}
+
+function subjectsFrom(dayList) {
+  const m = {}, dcount = {};
+  dayList.forEach(day => {
+    const seen = new Set();
+    cleanBlocks(day.timeline).forEach(b => { m[b.subject] = (m[b.subject] || 0) + b.minutes; seen.add(b.subject); });
+    seen.forEach(k => dcount[k] = (dcount[k] || 0) + 1);
+  });
+  return Object.keys(m).map(k => ({ subject: k, study_minutes: m[k], days_studied: dcount[k] }));
+}
+
+function statsFor(nDays) {
+  const r = raw, end = r.end, start = addDays(end, -(nDays - 1));
+  const prevStart = addDays(start, -nDays), prevEnd = addDays(start, -1);
+  const allDays = r.tls.days || [];
+  const inRange = (d, a, b) => d >= a && d <= b;
+  const tdays = allDays.filter(d => inRange(d.date, start, end));
+  const wideDaily = (r.wide.daily || []);
+  const trend = {
+    daily: wideDaily.filter(d => inRange(String(d.date).slice(0, 10), start, end)),
+    subjects: subjectsFrom(tdays),
+  };
+  let prev = null;
+  const prevTotal = wideDaily.filter(d => inRange(String(d.date).slice(0, 10), prevStart, prevEnd)).reduce((a, d) => a + (d.study_minutes || 0), 0);
+  if (nDays < MAXD) prev = { subjects: subjectsFrom(allDays.filter(d => inRange(d.date, prevStart, prevEnd))), total_study_minutes: prevTotal };
+  else if (r.prev30) prev = { subjects: r.prev30.subjects || [], total_study_minutes: r.prev30.total_study_minutes };
+  if (r.demo && nDays >= MAXD) prev = null;   // 데모 파일엔 이전 30일 과목 기록이 없음
+  const me = Object.assign({}, r.me, { todos: r.todos });
+  const st = buildStats(me, trend, { days: tdays }, nDays, end, { prev, wide: r.wide });
+  st.updated_at = new Date(r.at).toISOString();
+  if (r.demo) st.demo = true;
+  return st;
 }
 
 // 달력: 다른 달은 필요할 때만 받아옴
 const monthCache = {};
-async function fetchMonth(ym) {
-  if (monthCache[ym]) return monthCache[ym];
+const monthPending = {};
+function fetchMonth(ym) {
+  if (monthCache[ym]) return Promise.resolve(monthCache[ym]);
+  return monthPending[ym] || (monthPending[ym] = fetchMonthNow(ym).finally(() => delete monthPending[ym]));
+}
+async function fetchMonthNow(ym) {
   if (DEMO) return {};
   const first = ym + '-01', last = addDays(addDays(first, 32).slice(0, 8) + '01', -1);
   const t = await tool(getKey(), 'study_trend', { start_date: first, end_date: last < studyToday() ? last : studyToday() });
@@ -982,26 +1221,26 @@ $('keySave').onclick = () => {
 $('changeKey').onclick = e => { e.preventDefault(); askKey(''); };
 
 // ---- 불러오기
+function show() {
+  data = statsFor(days);
+  render(data);
+}
 async function load(force) {
   if (loading) return;
-  const hit = memo[days];
-  if (!force && hit && Date.now() - hit.at < 60e3) return render(hit.data);
+  if (!force && raw && Date.now() - raw.at < 60e3) return show();
   loading = true;
   $('refresh').classList.add('spin');
   try {
-    const body = await fetchStats(days);
-    memo[days] = { at: Date.now(), data: body };
-    data = body;
-    localStorage.setItem(`yp-cache-${days}`, JSON.stringify(body));
+    raw = await fetchRaw();
+    groupCache = { at: 0, list: null };
+    if (!DEMO) localStorage.setItem('yp-raw', JSON.stringify(raw));
     $('notice').hidden = true;
-    render(body);
+    show();
   } catch (e) {
     if (e.badKey) { askKey(getKey() ? e.message : ''); return; }
-    const cached = localStorage.getItem(`yp-cache-${days}`);
     $('notice').hidden = false;
-    $('notice').textContent = (e.message.includes('열품타') ? e.message : '인터넷 연결을 확인해 주세요.')
-      + (cached ? ' (마지막으로 받은 기록을 보여 주는 중)' : '');
-    if (cached && !data) render(JSON.parse(cached));
+    $('notice').textContent = (e.message.includes('열품타') ? e.message : '인터넷 연결을 확인해 주세요.') + (raw ? ' (마지막으로 받은 기록을 보여 주는 중)' : '');
+    if (raw && !data) show();
   } finally {
     loading = false;
     $('refresh').classList.remove('spin');
@@ -1015,18 +1254,15 @@ document.querySelectorAll('#seg button').forEach(b => {
     days = Number(b.dataset.d);
     localStorage.setItem('yp-range', days);
     document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
-    data = null;
-    const cached = localStorage.getItem(`yp-cache-${days}`);
-    if (cached) render(JSON.parse(cached));
-    load(false);
+    if (raw) show(); else load(false);
   };
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
 document.addEventListener('click', e => { if (!e.target.classList.contains('hit')) document.querySelectorAll('.tip').forEach(t => t.classList.remove('show')); });
 setInterval(() => { if (!document.hidden) load(true); }, 60e3);
 
-const first = localStorage.getItem(`yp-cache-${days}`);
-if (first && !DEMO) render(JSON.parse(first));
+// 앱을 열면 마지막으로 받은 기록을 바로 보여 주고, 새 기록을 받아 오면 바꿔 그림
+try { const saved = JSON.parse(localStorage.getItem('yp-raw') || 'null'); if (saved && !DEMO) { raw = saved; show(); raw.at = 0; } } catch {}
 load(false);
 </script>
 </body>
