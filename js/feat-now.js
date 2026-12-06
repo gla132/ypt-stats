@@ -1,4 +1,9 @@
-// 기능: 열품타로 공부 중일 때, 그 과목 오늘 할 일을 홈 맨 위에 (바로 체크)
+// 기능: 홈 맨 위 '지금' 카드
+//  - 열품타로 공부 중이면 그 과목 오늘 할 일 (바로 체크·빨리 넣기)
+//  - 그 과목 할 일이 없으면 교재 다음 분량·할 일 제안 바로 담기
+//  - 그 과목 할 일을 다 끝내면 다음에 할 과목 안내
+//  - 할 일 하나를 '📌 지금 할 것'으로 고정 (yp-now-pin {date, key, title})
+Object.assign(BK_NAMES, { 'yp-now-pin': '지금 할 것' });
 const nowNorm = s => String(s || '').replace(/\s+/g, '').toLowerCase();
 function nowSubMatch(a, b) { a = nowNorm(a); b = nowNorm(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); }
 function nowElapsed(t) {   // 지금 이어지는 공부가 몇 분째인지 (기록에 아직 안 들어간 시간)
@@ -9,37 +14,119 @@ function nowTodoCard() {
   let box = $('nowTodo');
   if (!box) {
     const hero = document.querySelector('section.hero'); if (!hero) return null;
-    hero.insertAdjacentHTML('beforebegin', '<section class="card now-todo" id="nowTodo" data-hk="공부 중 할 일" hidden></section>');
+    hero.insertAdjacentHTML('beforebegin', '<section class="card now-todo" id="nowTodo" data-hk="지금 카드" hidden></section>');
     box = $('nowTodo');
   }
   return box;
 }
+
+// ---- 📌 지금 할 것
+function nowPinGet(d, items) {
+  const P = xGet('yp-now-pin', null); if (!P || P.date !== d.period.end) return null;
+  const it = items.find(x => x.key === P.key && x.title === P.title) || items.find(x => x.title === P.title);
+  if (!it || it.done) { xSet('yp-now-pin', null); return null; }   // 끝냈거나 없어지면 고정 풀기
+  return it;
+}
+function nowPinSet(d, it) {
+  const P = xGet('yp-now-pin', null), same = P && P.date === d.period.end && P.title === it.title;
+  xSet('yp-now-pin', same ? null : { date: d.period.end, key: it.key, title: it.title });
+  if (data) render(data);
+  if (!same) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function addPinButtons(box, d, items, pinned) {   // 오늘 할 일 줄마다 📌 버튼 붙이기
+  if (!box) return;
+  box.querySelectorAll('label.ti-row:not(.done) input[data-tk]:not([disabled])').forEach(c => {
+    const row = c.closest('label'); if (row.querySelector('.tpin')) return;
+    const it = items.find(x => x.key === c.dataset.tk); if (!it) return;
+    const on = pinned && pinned.key === it.key;
+    const b = document.createElement('button');
+    b.className = 'q tpin' + (on ? ' on' : ''); b.type = 'button'; b.textContent = '📌';
+    b.setAttribute('aria-label', on ? '지금 할 것 풀기' : '지금 할 것으로 고정');
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); nowPinSet(d, it); };
+    const src = row.querySelector('.src'); src ? src.after(b) : row.appendChild(b);
+  });
+}
+
+// ---- 3) 그 과목 할 일이 없을 때: 교재 다음 분량 + 할 일 제안
+function nowBookOffers(d, cur) {
+  const end = d.period.end;
+  return books().filter(b => nowSubMatch(b.sub, cur) && b.done < b.total).map(b => {
+    const P = bookPace(d, b), n = Math.min(P.left, P.per || Math.max(1, Math.ceil(P.left / 14)));
+    return { b, n, span: bkSpan(b, b.done + 1, b.done + n), extra: P.per && P.todayN >= P.per };
+  }).slice(0, 2);
+}
+function nowSuggOffers(d, cur, items) {
+  let S = null; try { S = buildSuggestions(d); } catch { return []; }
+  const have = new Set(items.map(x => x.title));
+  return (S.out[d.period.end] || []).filter(x => x.kind !== 'rep' && x.why !== '진도표' && !have.has(x.title) && nowSubMatch(x.subject, cur)).slice(0, 2);
+}
+
+// ---- 5) 다음에 할 과목: 남은 할 일 중 맨 앞(직접 바꾼 순서 그대로)의 과목
+function nowNextSub(d, items, cur) {
+  const left = items.filter(x => !x.done && x.sub && !nowSubMatch(x.sub, cur) && x.src !== 'ypt');
+  const first = left[0] || items.find(x => !x.done && x.sub && !nowSubMatch(x.sub, cur)); if (!first) return null;
+  const same = items.filter(x => !x.done && x.sub === first.sub);
+  return { sub: first.sub, n: same.length, first, mins: same.reduce((a, x) => a + (x.est || 0), 0) };
+}
+
 function renderNowTodo(d) {
   const box = nowTodoCard(); if (!box) return;
-  const t = d.today, cur = t.current_subject;
-  if (!t.is_studying || !cur || t.date !== d.period.end) { box.hidden = true; box.innerHTML = ''; return; }
-  const all = todayItems(d).filter(x => nowSubMatch(x.sub, cur)), left = all.filter(x => !x.done), done = all.length - left.length;
-  const el = nowElapsed(t), col = subjectColor(cur);
-  const head = `<div class="nt-head"><span class="live">${esc(cur)} 공부 중</span>${el ? `<small>${hm(el)}째</small>` : ''}<a class="nt-all" href="#todo">할 일 전체 ›</a></div>`;
-  let body;
-  if (left.length) {
-    body = `<div class="nt-sub"><i class="dot" style="background:${col}"></i> 지금 할 ${esc(cur)} 할 일 <b>${left.length}개</b>${done ? ` <small>· ${done}개 끝</small>` : ''}</div>` +
-      left.slice(0, 4).map(it => itemRow(it, false)).join('') +
-      (left.length > 4 ? `<div class="nt-more">그리고 ${left.length - 4}개 더 · <a href="#todo">할 일에서 보기</a></div>` : '');
-  } else if (done) {
-    body = `<div class="nt-sub">✓ 오늘 ${esc(cur)} 할 일 ${done}개를 다 했어요. 지금 하는 공부도 기록되고 있어요.</div>`;
-  } else {
-    body = `<div class="nt-sub">오늘 ${esc(cur)} 할 일이 아직 없어요. 지금 하는 걸 적어 두면 바로 체크할 수 있어요.</div>`;
+  const t = d.today, end = d.period.end, items = todayItems(d), pinned = nowPinGet(d, items);
+  const cur = t.is_studying && t.current_subject && t.date === end ? t.current_subject : null;
+  addPinButtons($('todayBody'), d, items, pinned);
+  if (!cur && !pinned) { box.hidden = true; box.innerHTML = ''; return; }
+  let html = '', bindList = [];
+  if (pinned) {
+    html += `<div class="nt-pin"><div class="nt-pin-h">📌 지금 할 것</div>${itemRow(pinned, false)}</div>`;
+    bindList.push(pinned);
   }
-  body += `<form class="nt-add" id="ntAdd"><input id="ntIn" placeholder="${esc(cur)} 할 일 빨리 넣기 (예: 기출 10문제)" maxlength="60" enterkeyhint="done"><button class="btn" type="submit">넣기</button></form>`;
-  box.innerHTML = head + body;
-  box.style.setProperty('--nt', col);
-  box.hidden = false;
-  bindItems(box, d, all);
-  $('ntAdd').onsubmit = e => {
+  if (cur) {
+    const all = items.filter(x => nowSubMatch(x.sub, cur) && (!pinned || x.key !== pinned.key)), left = all.filter(x => !x.done), done = all.length - left.length;
+    const el = nowElapsed(t), col = subjectColor(cur);
+    box.style.setProperty('--nt', col);
+    html += `<div class="nt-head"><span class="live">${esc(cur)} 공부 중</span>${el ? `<small>${hm(el)}째</small>` : ''}<a class="nt-all" href="#todo">할 일 전체 ›</a></div>`;
+    if (left.length) {
+      html += `<div class="nt-sub"><i class="dot" style="background:${col}"></i> 지금 할 ${esc(cur)} 할 일 <b>${left.length}개</b>${done ? ` <small>· ${done}개 끝</small>` : ''}</div>` +
+        left.slice(0, 4).map(it => itemRow(it, false)).join('') +
+        (left.length > 4 ? `<div class="nt-more">그리고 ${left.length - 4}개 더 · <a href="#todo">할 일에서 보기</a></div>` : '');
+      bindList.push(...all);
+    } else {
+      const BD = books().filter(b => nowSubMatch(b.sub, cur) && !all.some(x => x.src === 'book' && x.id === b.id)).map(b => ({ b, n: bookPace(d, b).todayN })).filter(x => x.n > 0);
+      if (done) html += `<div class="nt-sub">✓ 오늘 ${esc(cur)} 할 일 ${done}개를 다 했어요.</div>`;
+      BD.forEach(x => { html += `<div class="nt-sub">✓ 오늘 ${esc(x.b.name)} ${unitN(x.b.unit, x.n)} 했어요. <button class="lnk" data-nundo="${esc(x.b.id)}">되돌리기</button></div>`; });
+      const N = done && !pinned ? nowNextSub(d, items, cur) : null;
+      if (N) html += `<div class="nt-next"><div>👉 다음은 <b style="color:${subjectColor(N.sub)}">${esc(N.sub)}</b> 차례예요 <small>· 할 일 ${N.n}개${N.mins ? `, 약 ${hm(N.mins)}` : ''}</small></div>
+        <div class="nt-next-t"><i class="dot" style="background:${subjectColor(N.sub)}"></i> ${esc(N.first.title)}</div>
+        <button class="btn" data-npin="${esc(N.first.key)}">📌 이걸 지금 할 것으로</button></div>`;
+      else if (done && !items.some(x => !x.done)) html += `<div class="nt-next">🎉 오늘 할 일을 모두 끝냈어요. 지금 하는 공부는 덤이에요.</div>`;
+      const BO = nowBookOffers(d, cur), SO = nowSuggOffers(d, cur, items);
+      if (!done && !BD.length && !BO.length && !SO.length) html += `<div class="nt-sub">오늘 ${esc(cur)} 할 일이 아직 없어요. 지금 하는 걸 적어 두면 바로 체크할 수 있어요.</div>`;
+      if (BO.length || SO.length) {
+        html += `<div class="nt-sub">${done || BD.length ? `${esc(cur)}${jo(cur, "을/를")} 더 한다면` : `오늘 ${esc(cur)} 할 일이 없어요. 이건 어때요?`}</div>` +
+          BO.map(o => `<div class="sug nt-offer"><span class="pri p1">교재</span><span><i class="dot" style="background:${subjectColor(o.b.sub || cur)};margin-right:5px"></i>${esc(o.b.name)} ${esc(o.span)}</span>
+            <span class="why">${o.extra ? '오늘 분량 넘어 더' : '다음 분량'}</span><button class="btn" data-nbook="${esc(o.b.id)}" data-n="${o.n}" aria-label="끝냈어요">✓ 했어요</button></div>`).join('') +
+          SO.map(s => `<div class="sug nt-offer"><span class="pri p${s.pri}">${PRI[s.pri]}</span><span>${esc(s.title)}</span>
+            <span class="why ${s.kind}">${esc(s.why)}</span><button data-nadd="${esc(s.title)}" data-s="${esc(s.subject || cur)}" aria-label="오늘 할 일에 담기">＋</button></div>`).join('');
+      }
+    }
+    html += `<form class="nt-add" id="ntAdd"><input id="ntIn" placeholder="${esc(cur)} 할 일 빨리 넣기 (예: 기출 10문제)" maxlength="60" enterkeyhint="done"><button class="btn" type="submit">넣기</button></form>`;
+  } else box.style.setProperty('--nt', 'var(--warn)');
+  box.innerHTML = html; box.hidden = false;
+  bindItems(box, d, bindList);
+  addPinButtons(box, d, items, pinned);
+  const pinRow = box.querySelector('.nt-pin .tpin'); if (pinRow) { pinRow.textContent = '풀기'; pinRow.classList.add('tmv'); }
+  box.querySelectorAll('[data-npin]').forEach(b => b.onclick = () => { const it = items.find(x => x.key === b.dataset.npin); if (it) nowPinSet(d, it); });
+  box.querySelectorAll('[data-nbook]').forEach(b => b.onclick = () => { bookAdd(b.dataset.nbook, +b.dataset.n, end); if (data) render(data); });
+  box.querySelectorAll('[data-nundo]').forEach(b => b.onclick = () => { bookUndo(b.dataset.nundo, end); if (data) render(data); });
+  box.querySelectorAll('[data-nadd]').forEach(b => b.onclick = () => {
+    const p = myPlan(); p[end] = p[end] || [];
+    if (!p[end].some(x => x.title === b.dataset.nadd)) p[end].push({ title: b.dataset.nadd, subject: b.dataset.s, done: false });
+    savePlan(p); if (data) render(data);
+  });
+  const f = $('ntAdd'); if (f) f.onsubmit = e => {
     e.preventDefault();
     const v = $('ntIn').value.trim(); if (!v) return;
-    const p = myPlan(), end = d.period.end; p[end] = p[end] || [];
+    const p = myPlan(); p[end] = p[end] || [];
     if (!p[end].some(x => x.title === v)) p[end].push({ title: v, subject: cur, done: false });
     savePlan(p); if (data) render(data);
   };

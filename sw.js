@@ -1,6 +1,6 @@
 // 오프라인용 서비스 워커: 인터넷이 없어도 앱 화면이 열리게 해 줌
 // VERSION 은 tools/build.py 가 파일이 바뀔 때마다 새로 적어 넣음 → 새 버전이 자동으로 깔림
-const VERSION = '52cbf5d8ad';
+const VERSION = '52b6456482';
 const CORE = `ypt-core-${VERSION}`, FONTS = 'ypt-fonts-v1';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon.svg', './icon.png', './icons/icon-192.png', './icons/icon-512.png',
