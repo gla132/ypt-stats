@@ -1,15 +1,15 @@
 // 가독성: 홈 응원 자동 넘김 · 라이벌 따라잡기 문구 색 강조 · 밤 '하루 마무리' ↔ 낮 '오늘 한눈에' 전환
 // 다른 파일은 고치지 않고, 기존 함수(renderNight·renderHomeCard·renderRival)를 감싸서 덧붙임
 
-// ---- 1) 응원 문구 자동 넘김 (오늘 상황에 맞는 말부터 차례로, 7초마다)
-const CHEER_EVERY = 7000;
+// ---- 1) 응원 문구 자동 넘김 (오늘 상황에 맞는 말부터 차례로, 설정한 초마다 · 0 = 끄기)
+const cheerSec = () => { const v = SET.cheerSec == null ? 7 : +SET.cheerSec; return [0, 4, 7, 12].includes(v) ? v : 7; };
 let cheerStep = 0, cheerTimer = null;
 function cheerShow(el, animate) {
   if (!data || typeof cheerPick !== 'function') return;
   let c; try { c = cheerPick(data, cheerStep); } catch { return; }
   if (!c || !c.text) return;
   const put = () => {
-    el.innerHTML = `<span class="ch-txt">“${esc(c.text)}”</span>${c.label ? `<small class="ch-tag">${esc(c.label)}</small>` : ''}<i class="ch-bar" aria-hidden="true"></i>`;
+    el.innerHTML = `<span class="ch-txt">“${esc(c.text)}”</span>${c.label ? `<small class="ch-tag">${esc(c.label)}</small>` : ''}${cheerSec() ? '<i class="ch-bar" aria-hidden="true"></i>' : ''}`;
     el.classList.remove('ch-out');
   };
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.add('ch-out'); setTimeout(put, 260); } else put();
@@ -22,8 +22,22 @@ function cheerTick() {
   els.forEach(x => cheerShow(x, true));
 }
 function cheerAuto() {
-  document.querySelectorAll('.hc-cheer').forEach(x => { x.classList.add('ch-auto'); cheerShow(x, false); });
-  clearInterval(cheerTimer); cheerTimer = setInterval(cheerTick, CHEER_EVERY);   // 다시 그릴 때마다 7초를 새로 셈
+  const sec = cheerSec();
+  document.querySelectorAll('.hc-cheer').forEach(x => { x.classList.add('ch-auto'); x.classList.toggle('ch-still', !sec); x.style.setProperty('--ch-dur', sec + 's'); cheerShow(x, false); });
+  clearInterval(cheerTimer); cheerTimer = sec ? setInterval(cheerTick, sec * 1000) : null;   // 다시 그릴 때마다 처음부터 셈
+}
+// 설정 › 화면 에 '응원 문구 넘김' 줄
+function cheerSettingRow() {
+  const sb = $('setBody'); if (!sb || $('sCheer')) return;
+  const grp = [...sb.querySelectorAll('.set-group')].find(g => /화면/.test((g.querySelector('h3') || {}).textContent || '')); if (!grp) return;
+  const cur = cheerSec(), opts = [[4, '빠르게'], [7, '보통'], [12, '느리게'], [0, '끄기']];
+  grp.insertAdjacentHTML('beforeend', `<div class="set-row" id="sCheer"><div><div>응원 문구 넘김</div><div class="d">홈 응원 문구가 ${cur ? `${cur}초마다 바뀌어요` : '바뀌지 않고 하루 한 문구만 보여요'}</div></div>
+    <div class="pills">${opts.map(([v, t]) => `<button data-cs="${v}" class="${cur === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`);
+  grp.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { saveSet({ cheerSec: +b.dataset.cs }); $('sCheer').remove(); cheerSettingRow(); if (data) render(data); });
+}
+if (typeof settingsExtra === 'function') {
+  const _settingsExtraUi = settingsExtra;
+  settingsExtra = function () { _settingsExtraUi(); try { cheerSettingRow(); } catch (e) { console.error(e); } };
 }
 
 // ---- 2) 라이벌: 따라잡으려면 얼마나 더 해야 하는지 색으로 강조
@@ -45,30 +59,36 @@ function rivalDecor() {
   els.forEach(el => { el.className = `hc-rv rv-hl ${cls}`; el.innerHTML = html; const row = el.closest('.hc-row'); if (row) row.classList.add('hc-rival'); });
 }
 
-// ---- 3) 밤에 '하루 마무리' ↔ '오늘 한눈에' 바꾸기 (그날 밤 동안만 기억, 다음 날은 다시 자동)
+// ---- 3) 밤에 '하루 마무리' ↔ '오늘 한눈에' 바꾸기 (그날만 기억, 다음 날은 다시 자동)
+// ---- 12) 낮에도 '하루 마무리' 미리 보기
 const homeView = () => { const v = xGet('yp-home-view', {}); return data && v.day === data.period.end ? v.v : ''; };
-let nightTime = false;
+let nightTime = false, nightPreview = false;
 function setHomeView(v) { xSet('yp-home-view', { day: data.period.end, v }); if (data) render(data); window.scrollTo({ top: 0 }); }
 function viewSwitch() {
   document.querySelectorAll('.hv-sw').forEach(x => x.remove());
-  if (!nightTime) return;
-  const nc = $('nightCard'), hc = $('homeCard');
-  if (homeView() === 'day') {
-    const h2 = hc && hc.querySelector('h2');
-    if (h2) h2.insertAdjacentHTML('afterend', '<button class="hv-sw" data-v="night">🌙 하루 마무리로 돌아가기</button>');
-  } else if (nc && !nc.hidden) {
+  const nc = $('nightCard'), hc = $('homeCard'), ncOn = nc && !nc.hidden;
+  if (ncOn) {   // 하루 마무리가 보일 때: 낮 화면으로
     const h3 = nc.querySelector('h3');
-    if (h3) h3.insertAdjacentHTML('beforeend', '<button class="hv-sw" data-v="day">☀️ 오늘 한눈에</button>');
+    if (h3) h3.insertAdjacentHTML('beforeend', `<button class="hv-sw" data-v="${nightTime ? 'day' : ''}">☀️ 오늘 한눈에</button>${nightPreview ? '<small class="hv-pre">미리 보기</small>' : ''}`);
+  } else if (hc && !hc.hidden) {
+    if (nightTime) { const h2 = hc.querySelector('h2'); if (h2) h2.insertAdjacentHTML('afterend', '<button class="hv-sw hv-big" data-v="">🌙 하루 마무리로 돌아가기</button>'); }
+    else hc.insertAdjacentHTML('beforeend', '<button class="hv-sw hv-pv" data-v="night">🌙 하루 마무리 미리 보기</button>');
   }
-  document.querySelectorAll('.hv-sw').forEach(b => b.onclick = e => { e.preventDefault(); setHomeView(b.dataset.v === 'day' ? 'day' : ''); });
+  document.querySelectorAll('.hv-sw').forEach(b => b.onclick = e => { e.preventDefault(); setHomeView(b.dataset.v); });
 }
 
 if (typeof renderNight === 'function') {
   const _renderNightUi = renderNight;
   renderNight = function (d) {
     _renderNightUi(d);
-    const box = $('nightCard'); nightTime = !!(box && !box.hidden);
-    if (nightTime && homeView() === 'day') box.hidden = true;   // 낮 화면으로 보기 → 마무리 카드 숨김, 홈 카드가 그대로 나옴
+    const box = $('nightCard'), want = homeView(); if (!box) return;
+    nightTime = !box.hidden; nightPreview = false;
+    if (nightTime && want === 'day') box.hidden = true;   // 낮 화면으로 보기 → 마무리 카드 숨김, 홈 카드가 그대로 나옴
+    if (!nightTime && want === 'night') {   // 낮에 미리 보기: 잠깐 주소에 ?night 를 붙여 그린 뒤 바로 되돌림
+      const before = location.href, u = new URL(before); u.searchParams.set('night', '');
+      history.replaceState(history.state, '', u);
+      try { _renderNightUi(d); nightPreview = !box.hidden; } finally { history.replaceState(history.state, '', before); }
+    }
   };
 }
 if (typeof renderHomeCard === 'function') {
@@ -83,3 +103,42 @@ if (typeof renderRival === 'function') {
   renderRival = function (list, d) { _renderRivalUi(list, d); try { rivalDecor(); } catch (e) { console.error(e); } };
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cheerTick(); });
+
+// ---- 13) 숫자 색 통일: 목표를 채운 숫자는 초록, 모자란 숫자는 주황
+function numColor() {
+  const mark = (el, ok) => { if (!el) return; el.classList.remove('n-ok', 'n-short'); el.classList.add(ok ? 'n-ok' : 'n-short'); };
+  const pct = el => { const m = /(\d+)%/.exec(el.textContent); return m ? +m[1] : null; };
+  const g = $('goalTodayText'); if (g && g.lastElementChild) mark(g.lastElementChild, /달성/.test(g.textContent));
+  document.querySelectorAll('.ch .ch-top span:last-child').forEach(el => mark(el, !!el.closest('.ch.done')));
+  document.querySelectorAll('.hc-ch-t span:last-child').forEach(el => mark(el, pct(el) >= 100));
+  document.querySelectorAll('.goalrow .gr-top span:last-child').forEach(el => mark(el, /달성/.test(el.textContent) || pct(el) >= 100));
+  document.querySelectorAll('.wk-row:not(.future) .wk-v, .wk-sub .wk-v').forEach(el => { if (!/🌿/.test(el.textContent)) mark(el, /✓/.test(el.textContent)); });
+  const p = document.querySelector('#nightCard > p'); if (p && !p.querySelector('.n-ok, .n-short'))
+    p.innerHTML = p.innerHTML.replace(/(목표의 |시간표는 )(\d+)%/g, (m, a, n) => `${a}<span class="${+n >= 100 ? 'n-ok' : 'n-short'}">${n}%</span>`);
+}
+
+// ---- 14) 하루 마무리 카드를 '오늘 정리' · '내일 준비' 탭으로 (내일 칸이 있을 때만)
+let nightTab = 'today';
+function nightTabs() {
+  const nc = $('nightCard'); if (!nc || nc.hidden) return;
+  nc.querySelectorAll('.nt-tabs').forEach(x => x.remove());
+  const kids = [...nc.children], h3s = kids.filter(x => x.tagName === 'H3');
+  const tomH = h3s.find(x => /^\s*내일은/.test(x.textContent)); if (!tomH) { nc.classList.remove('nt-on'); return; }
+  let inTom = false, nTom = 0;
+  kids.forEach(x => {
+    x.classList.remove('nt-today', 'nt-tom');
+    if (x === h3s[0] || x.classList.contains('hc-cheer')) return;   // 제목과 응원은 두 탭 다
+    if (x.tagName === 'H3') inTom = x === tomH;
+    x.classList.add(inTom ? 'nt-tom' : 'nt-today'); if (inTom && x.classList.contains('sug')) nTom++;
+  });
+  tomH.classList.add('nt-h');
+  h3s[0].insertAdjacentHTML('afterend', `<div class="nt-tabs seg2" role="tablist"><button data-nt="today">오늘 정리</button><button data-nt="tom">내일 준비${nTom ? ` <small>${nTom}</small>` : ''}</button></div>`);
+  const set = t => { nightTab = t; nc.classList.toggle('show-tom', t === 'tom'); nc.querySelectorAll('[data-nt]').forEach(b => { b.classList.toggle('on', b.dataset.nt === t); b.setAttribute('aria-selected', b.dataset.nt === t); }); };
+  nc.classList.add('nt-on'); set(nightTab);
+  nc.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => set(b.dataset.nt));
+}
+
+if (typeof render === 'function') {
+  const _renderUi = render;
+  render = function (d) { _renderUi(d); try { nightTabs(); numColor(); } catch (e) { console.error(e); } };
+}

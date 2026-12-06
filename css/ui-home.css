@@ -28,3 +28,24 @@
 .hv-sw { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink2); background: var(--track); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
 .night h3 .hv-sw { float: right; margin-top: -3px; }
 .home-card .hv-sw { display: block; width: 100%; margin: 2px 0 8px; padding: 8px 11px; }
+
+/* 11) 응원 넘김 빠르기 */
+.hc-cheer .ch-bar::after { animation-duration: var(--ch-dur, 7s); }
+.hc-cheer.ch-still { padding-bottom: 0; min-height: 0; }
+
+/* 12) 미리 보기 */
+.hv-pre { margin-left: 6px; font-size: 11px; font-weight: 600; color: var(--mute); }
+.home-card .hv-sw.hv-pv { display: block; width: 100%; margin: 12px 0 0; padding: 7px 11px; color: var(--mute); background: none; border-style: dashed; }
+
+/* 13) 숫자 색: 채우면 초록, 모자라면 주황 */
+.n-ok, .n-ok b { color: var(--good) !important; font-weight: 700; }
+.n-short, .n-short b { color: var(--rv-chase) !important; font-weight: 700; }
+.wk-v.n-short small, .wk-v.n-ok small { font-weight: 400; }
+
+/* 14) 하루 마무리 탭 */
+.nt-tabs { display: flex; gap: 4px; margin: 8px 0 10px; padding: 3px; background: var(--track); border-radius: 10px; }
+.nt-tabs button { flex: 1; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--mute); background: none; border: 0; border-radius: 8px; padding: 7px 0; cursor: pointer; }
+.nt-tabs button.on { color: var(--ink); background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.nt-tabs small { font-size: 11px; color: var(--blue); margin-left: 2px; }
+.night.nt-on:not(.show-tom) .nt-tom, .night.nt-on.show-tom .nt-today { display: none !important; }
+.night.nt-on .nt-h { margin-top: 0 !important; }
