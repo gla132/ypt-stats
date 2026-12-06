@@ -1,0 +1,12 @@
+/* 공부 중 과목 할 일 (홈 맨 위) */
+.now-todo { border-color: color-mix(in srgb, var(--nt, var(--good)) 45%, var(--line)); background: color-mix(in srgb, var(--nt, var(--good)) 8%, var(--card)); }
+body.in-page .now-todo { display: none !important; }
+.now-todo .nt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.now-todo .nt-head small { color: var(--ink3); font-size: 12px; }
+.now-todo .nt-all { margin-left: auto; font-size: 13px; color: var(--ink3); text-decoration: none; }
+.now-todo .nt-sub { font-size: 14px; color: var(--ink2, var(--ink)); padding: 2px 0 4px; }
+.now-todo .nt-sub small { color: var(--mute); }
+.now-todo .nt-more { font-size: 12px; color: var(--mute); padding-top: 4px; }
+.now-todo .nt-more a { color: inherit; }
+.now-todo .nt-add { display: flex; gap: 6px; margin-top: 8px; }
+.now-todo .nt-add input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
