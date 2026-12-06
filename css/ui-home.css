@@ -1,0 +1,30 @@
+/* 가독성: 홈 응원 자동 넘김 · 라이벌 강조 · 밤/낮 전환 */
+:root { --rv-chase: #ff9b42; --rv-near: #ff6b5e; --rv-ahead: var(--good); }
+:root[data-theme=light] { --rv-chase: #c2500a; --rv-near: #c92a2a; }
+
+/* 1) 응원 */
+.hc-cheer.ch-auto { position: relative; padding-bottom: 8px; min-height: 3.2em; transition: opacity .25s ease, transform .25s ease; }
+.hc-cheer.ch-out { opacity: 0; transform: translateY(4px); }
+.hc-cheer .ch-tag { display: inline-block; margin-left: 6px; font-size: 10.5px; color: var(--mute); background: var(--track); border-radius: 999px; padding: 1px 7px; vertical-align: 1px; white-space: nowrap; }
+.hc-cheer .ch-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; border-radius: 2px; background: var(--line); overflow: hidden; }
+.hc-cheer .ch-bar::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--blue) 55%, transparent); transform-origin: left; animation: chFill 7s linear forwards; }
+@keyframes chFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .hc-cheer .ch-bar::after { animation: none; transform: scaleX(1); } }
+
+/* 2) 라이벌 따라잡기 */
+.hc-row.hc-rival > span:nth-child(2) { display: flex; flex-direction: column; gap: 4px; }
+.hc-rv.rv-hl { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; border-left: 4px solid var(--rv); background: color-mix(in srgb, var(--rv) 12%, transparent); }
+.hc-rv.rv-chase { --rv: var(--rv-chase); } .hc-rv.rv-near { --rv: var(--rv-near); } .hc-rv.rv-ahead { --rv: var(--rv-ahead); }
+.hc-rv .rv-main { font-size: 14.5px; color: var(--ink); }
+.hc-rv .rv-main em, .hc-rv .rv-tip em { font-style: normal; font-weight: 800; color: var(--rv); font-variant-numeric: tabular-nums; }
+.hc-rv .rv-tip { font-size: 12.5px; font-weight: 600; color: var(--rv); }
+.hc-rv.rv-near .rv-tip { animation: rvPulse 1.8s ease-in-out infinite; }
+@keyframes rvPulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .hc-rv.rv-near .rv-tip { animation: none; } }
+.hc-rival .hc-rv.rv-hl + .hc-st::before { content: none; }
+.hc-rival .hc-st { font-size: 12px; color: var(--mute); }
+
+/* 3) 밤/낮 전환 버튼 */
+.hv-sw { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink2); background: var(--track); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.night h3 .hv-sw { float: right; margin-top: -3px; }
+.home-card .hv-sw { display: block; width: 100%; margin: 2px 0 8px; padding: 8px 11px; }
