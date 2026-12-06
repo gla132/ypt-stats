@@ -94,17 +94,18 @@ function drawCal(d, ym, map, pending) {
   const g = goals(), lead = WD.indexOf(wdOf(first));
   const nextMonth = addDays(first, 32).slice(0, 8) + '01', ndays = (Date.parse(nextMonth) - Date.parse(first)) / 86400e3;
   let html = '<span></span>'.repeat(lead), total = 0, studied = 0, hit = 0;
+  const MK = typeof calMarks === 'function' ? calMarks(d) : {}, dd = (d.ddays || [])[0], ddM = dd && dd.date ? String(dd.date).slice(0, 7) : '';
   for (let i = 0; i < ndays; i++) {
     const day = addDays(first, i), m = pending ? 0 : (map[day] || 0), fut = day > today;
     const dg = dayGoal(d, day), rest = isRest(day);
     total += m; if (m) studied++; if (dg && m >= dg) hit++;
-    html += `<button class="l${level(m)}${fut ? ' future' : ''}${calSel === day ? ' sel' : ''}" data-d="${day}" ${fut ? 'disabled' : ''} style="background:var(--c${level(m)})" aria-label="${i + 1}일 ${hm(m)}${rest ? ' 쉬는 날' : ''}">${i + 1}${dg && m >= dg ? '<span class="ok">✓</span>' : rest && !m ? '<span class="ok">🌿</span>' : ''}</button>`;
+    html += `<button class="l${level(m)}${fut ? ' future' : ''}${calSel === day ? ' sel' : ''}" data-d="${day}" ${fut ? 'disabled' : ''} style="background:var(--c${level(m)})" aria-label="${i + 1}일 ${hm(m)}${rest ? ' 쉬는 날' : ''}">${i + 1}${dg && m >= dg ? '<span class="ok">✓</span>' : rest && !m ? '<span class="ok">🌿</span>' : ''}${MK[day] ? `<span class="mk">${MK[day].dday ? '🎯' : ''}${MK[day].score ? '📝' : ''}</span>` : ''}</button>`;
   }
   $('calTitle').textContent = `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`;
-  $('calSum').textContent = pending ? '기록 불러오는 중…' : `총 ${hm(total)} · ${studied}일 공부 · 목표 ${hit}일`;
+  $('calSum').textContent = pending ? '기록 불러오는 중…' : ym > today.slice(0, 7) ? (dd && ddM === ym ? `🎯 ${dd.title || '디데이'} ${+String(dd.date).slice(8, 10)}일 · D-${dd.left}` : `앞으로 올 달 · 디데이까지 D-${dd ? dd.left : ''}`) : `총 ${hm(total)} · ${studied}일 공부 · 목표 ${hit}일${dd ? ` · D-${dd.left}` : ''}`;
   $('calGrid').innerHTML = html;
   $('calGrid').style.opacity = pending ? 0.5 : 1;
-  $('calNext').disabled = ym >= today.slice(0, 7);
+  $('calNext').disabled = ym >= (ddM > today.slice(0, 7) ? ddM : today.slice(0, 7));   // 디데이가 있으면 그 달까지 넘겨 볼 수 있음
   $('calGrid').onclick = e => {
     const b = e.target.closest('button');
     if (!b || b.disabled || pending) return;
@@ -112,7 +113,8 @@ function drawCal(d, ym, map, pending) {
     $('calGrid').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
     const m = map[calSel] || 0;
     $('calDetail').innerHTML = `<div class="dd-head"><b>${+calSel.slice(5, 7)}/${+calSel.slice(8)} (${wdOf(calSel)})</b><b>${hm(m)}</b></div>` +
-      (isRest(calSel) ? '<div class="dd-time">쉬는 날 🌿</div>' : dayGoal(d, calSel) ? `<div class="dd-time">${m >= dayGoal(d, calSel) ? '하루 목표 달성 ✓' : `목표까지 ${hm(dayGoal(d, calSel) - m)} 부족`}</div>` : '');
+      (isRest(calSel) ? '<div class="dd-time">쉬는 날 🌿</div>' : dayGoal(d, calSel) ? `<div class="dd-time">${m >= dayGoal(d, calSel) ? '하루 목표 달성 ✓' : `목표까지 ${hm(dayGoal(d, calSel) - m)} 부족`}</div>` : '') +
+      (typeof calDetailMore === 'function' ? calDetailMore(d, calSel) : '');
   };
 }
 $('calPrev').onclick = () => { calMonth = addDays(calMonth + '-01', -1).slice(0, 7); if (data) renderCalendar(data); };

@@ -88,6 +88,7 @@ function renderSettings() {
   <div class="set-group"><h3>🎯 목표</h3>
     ${row('하루 목표', '홈 오늘 막대 · 목표·과목', `<span><input type="number" id="sDayH" min="0" max="20" value="${Math.floor(g.daily / 60)}"> 시간 <input type="number" id="sDayM" min="0" max="59" step="10" value="${g.daily % 60}"> 분</span>`)}
     ${row('주간 목표', '이번 주 리포트 · 통계 도전과제', `<span><input type="number" id="sWeekH" min="0" max="140" value="${Math.round(g.weekly / 60)}"> 시간</span>`)}
+    ${typeof wdGoalRow === 'function' ? wdGoalRow() : ''}
   </div>
   <div class="set-group"><h3>🏁 도전과제</h3>
     ${row('목표 집중 길이', H ? `자동 = 내 기록으로 추천 (지금 ${hm(H.autoFocus)})` : '자동 = 내 기록으로 추천', sel('focusGoal', [[0, '자동'], [30, '30분'], [40, '40분'], [50, '50분'], [60, '60분'], [70, '70분'], [80, '80분'], [90, '90분']]))}
@@ -149,6 +150,7 @@ function renderSettings() {
   $('sKey').onclick = () => askKey('');
   $('sReset').onclick = () => { localStorage.removeItem('yp-raw'); raw = null; location.hash = ''; load(true); };
   $('sDefault').onclick = () => { SET = Object.assign({}, SET_DEFAULT, { hidden: [], order: [], chOff: [] }); localStorage.removeItem('yp-settings'); applySet(); redraw(); };
+  if (typeof wdGoalBind === 'function') wdGoalBind();
   if (typeof settingsExtra === 'function') settingsExtra();   // 백업 · 앱 아이콘 숫자
 }
 function route() {

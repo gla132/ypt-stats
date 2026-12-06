@@ -91,7 +91,7 @@ function reviewBlock(d) {
     const sWas = Object.assign({}, (H && H.byDay[y]) || {}), was = (d.wide || {})[y] || 0;
     C = { now: d.today.minutes, was, sNow, sWas, canCmp: Object.values(sWas).reduce((a, b) => a + b, 0) >= was * 0.6, cur: '오늘', prev: '어제' };
   }
-  return `<div class="rv-head"><span class="subhead" style="margin:0">${T}</span><div class="pills" id="rvSeg">${[['day', '오늘'], ['week', '이번 주'], ['month', '이번 달']].map(([k, t]) => `<button data-rv="${k}" class="${k === mode ? 'on' : ''}">${t}</button>`).join('')}</div></div>${reviewHtml(R)}${cmpBarsHtml(C)}`;
+  return `<div class="rv-head"><span class="subhead" style="margin:0">${T}</span><div class="pills" id="rvSeg">${[['day', '오늘'], ['week', '이번 주'], ['month', '이번 달']].map(([k, t]) => `<button data-rv="${k}" class="${k === mode ? 'on' : ''}">${t}</button>`).join('')}</div></div>${reviewHtml(R)}${cmpBarsHtml(C)}${typeof moodRangeHtml === 'function' ? moodRangeHtml(d, mode) : ''}`;
 }
 // 이번 기간 vs 지난 기간(같은 날수) 과목별 막대: 진한 막대 = 이번, 옅은 막대 = 지난
 function cmpBarsHtml(C) {
@@ -278,6 +278,7 @@ function dayGoal(d, day) {
   if (SET.lightDay && SET.lightDay === day && SET.lightGoal) return SET.lightGoal;
   if (isRest(day)) return 0;
   if (SET.weekFollow && d && d.week && typeof weekPerDay === 'function') { const v = weekPerDay(d, day); if (v != null) return v; }   // 주간 계획판: 남은 양에 맞춤
+  const wg = (SET.dayGoals || {})[wdOf(day)]; if (wg != null) return wg;   // 요일별 하루 목표
   const n = (SET.restDays || []).length, g = goals().daily;
   return n && n < 7 ? Math.round(g * 7 / (7 - n) / 10) * 10 : g;
 }

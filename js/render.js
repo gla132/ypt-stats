@@ -197,7 +197,7 @@ function renderGoalsMain(d) {
   }
   $('goalBody').innerHTML =
     (isRest(p.end) ? '<div class="gb-text"><span>오늘은 쉬는 날 🌿</span></div>' : goalRow('오늘', t.minutes, dg)) +
-    goalRow('이번 주', w.total, g.weekly, need > 0 ? (weekLeft ? `남은 ${weekLeft}일 동안 하루 ${hm(Math.ceil(need / weekLeft))}씩 하면 달성` : `${hm(need)} 부족`) : '이번 주 목표 달성!') +
+    goalRow('이번 주', w.total, g.weekly, need > 0 ? `${hm(need)} 남음 · <a href="#timetable">남은 날 나누기는 이번 주 계획에서 ›</a>` : '이번 주 목표 달성!') +
     `<div class="gb-text"><span>${p.days === 1 ? '오늘' : `선택한 ${p.days}일 중`} 하루 목표 달성</span><span><b style="color:var(--ink)">${hit}일</b></span></div>`;
 }
 $('goalEdit').onclick = null;

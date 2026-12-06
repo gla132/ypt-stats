@@ -201,9 +201,9 @@ function renderTimetable(d) {
     (!T.isToday && T.earlier > 0 ? `<p class="insight" style="margin:0 0 8px">평소엔 ${tclock(T.usual)}쯤 시작해요. 하루 목표 ${hm(dayGoal(d, T.day))}을 채우려면 <b>${hm(T.earlier)} 일찍</b> 시작하는 걸로 짰어요.</p>` : '') +
     `<div class="gb-text" style="margin:-2px 0 8px"><span>⏰ 기상 ${tclock(T.wakeM)} · ${T.meals.map(m => `🍚 ${m.name} ${tclock(m.s)}${m.auto ? '(내 기록)' : ''}`).join(' · ')} · 🌙 취침 ${tclock(T.sleepM)} · <a href="#settings">바꾸기</a></span></div>` +
     (T.studied < T.target ? `<p class="insight" style="margin:0 0 8px">기상·취침·식사 시간을 빼면 ${hm(T.studied)}까지만 넣을 수 있어요.</p>` : '') +
-    T.rows.map(r => r.rest
+    (() => { const TD = T.isToday && typeof ttTodoMap === 'function' ? ttTodoMap(d, T.rows) : []; return T.rows.map((r, i) => r.rest
       ? `<div class="tt-row rest${r.meal ? ' meal' : ''}${r.sleep ? ' sleep' : ''}"><span class="tm"><b>${tclock(r.s)}</b>${r.sleep ? '' : `<br><small>~ ${tclock(r.e)}</small>`}</span><span>${r.icon || '☕'} ${r.label}${r.why ? ` <span class="rs">· ${r.why}</span>` : ''}</span></div>`
-      : `<div class="tt-row"><span class="tm"><b>${tclock(r.s)}</b><br><small>~ ${tclock(r.e)}</small></span><span><div class="sub"><i class="dot" style="background:${subjectColor(r.sub)}"></i>${esc(r.sub)} ${hm(r.e - r.s)}</div>${r.why ? `<div class="rs">${esc(r.why)}</div>` : ''}</span></div>`).join('');
+      : `<div class="tt-row"><span class="tm"><b>${tclock(r.s)}</b><br><small>~ ${tclock(r.e)}</small></span><span><div class="sub"><i class="dot" style="background:${subjectColor(r.sub)}"></i>${esc(r.sub)} ${hm(r.e - r.s)}</div>${TD[i] ? `<div class="tt-todo">→ ${esc(TD[i])}</div>` : ''}${r.why ? `<div class="rs">${esc(r.why)}</div>` : ''}</span></div>`).join(''); })();
   const saved = ttSaved()[T.day];
   $('ttSave').textContent = saved ? '내 시간표에 다시 넣기' : '내 시간표에 넣기';
   $('ttSave').onclick = () => { fillMyTt(d, T); window.scrollTo({ top: $('myTtBody').closest('section').offsetTop - 10, behavior: 'smooth' }); };
@@ -258,12 +258,13 @@ function renderMyTt(d) {
   const subs = subjList(d);
   const opts = cur => subs.map(k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`).join('');
   let html = '';
+  const TDm = ttOffset === 0 && typeof ttTodoMap === 'function' ? ttTodoMap(d, rows) : [];
   rows.forEach((r, i) => {
     if (i > 0 && r.s > rows[i - 1].e) { const ml = mealsFor(d.habits).find(m => m.s < r.s && m.e > rows[i - 1].e); html += `<div class="mt-gap">${ml ? '🍚' : '☕'} 쉬기 ${hm(r.s - rows[i - 1].e)}${ml ? ` · ${ml.name}` : ''}</div>`; }
     if (i > 0 && r.s < rows[i - 1].e) html += `<div class="mt-gap warn">⚠️ 앞 칸과 ${hm(rows[i - 1].e - r.s)} 겹쳐요</div>`;
     html += `<div class="mt-row" style="border-left-color:${subjectColor(r.sub)}" data-i="${i}">
       <input type="time" step="600" value="${toHHMM(r.s)}" data-f="s" aria-label="시작"><span class="tl">~</span><input type="time" step="600" value="${toHHMM(r.e)}" data-f="e" aria-label="끝">
-      <select data-f="sub" aria-label="과목">${opts(r.sub)}</select><button data-del="${i}" aria-label="칸 지우기">✕</button></div>`;
+      <select data-f="sub" aria-label="과목">${opts(r.sub)}</select><button data-del="${i}" aria-label="칸 지우기">✕</button></div>${TDm[i] ? `<div class="mt-todo" style="border-left-color:${subjectColor(r.sub)}">→ ${esc(TDm[i])}</div>` : ''}`;
   });
   $('myTtBody').innerHTML = html || `<div class="empty">아직 ${md(day)} 시간표가 없어요.<br>"추천 시간표 넣기"로 채우거나 "＋ 칸 추가"로 직접 만들어 보세요.</div>`;
   const upd = (i, f, v) => {

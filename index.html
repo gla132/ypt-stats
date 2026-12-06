@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css?v=bb69c4c4">
 <link rel="stylesheet" href="css/tokens.css?v=d96abc06">
-<link rel="stylesheet" href="css/app.css?v=5a7b28c0">
+<link rel="stylesheet" href="css/app.css?v=2fe61377">
 <link rel="stylesheet" href="css/theme-light.css?v=fd3c65e1">
 <link rel="stylesheet" href="css/premium.css?v=6af964ba">
 </head>
@@ -69,7 +69,7 @@
   </section>
 
   <section data-page="todo" data-ord="0.5" class="card" id="secToday">
-    <h2>오늘 할 일 <small>계획 · 복습 · 진도 · 열품타</small></h2>
+    <h2>오늘 할 일 <small>계획 · 반복 · 복습 · 진도</small></h2>
     <div id="todayBody"></div>
   </section>
   <section data-page="todo" data-ord="1" class="card" data-col="plan">
@@ -158,7 +158,7 @@
     <div class="gb-text" style="margin:-4px 0 8px"><span id="calSum"></span></div>
     <div class="cal-head"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
     <div class="cal" id="calGrid"></div>
-    <div class="cal-legend"><span>적음</span><i style="background:var(--c0)"></i><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i><i style="background:var(--c4)"></i><i style="background:var(--c5)"></i><span>많음</span><span class="cal-goal-l">✓ 목표 달성</span></div>
+    <div class="cal-legend"><span>적음</span><i style="background:var(--c0)"></i><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i><i style="background:var(--c4)"></i><i style="background:var(--c5)"></i><span>많음</span><span class="cal-goal-l">✓ 목표 달성</span><span class="cal-mk-l">📝 모의고사 · 🎯 디데이</span></div>
     <div class="daydetail" id="calDetail">날짜를 누르면 그날 공부시간이 보여요.</div>
   </section>
 
@@ -204,11 +204,9 @@
   </section>
 
   <section data-page="rank" data-ord="1.5" class="card" id="secRival">
-    <h2>라이벌 <small>이번 주 · 그룹 기록</small></h2>
+    <h2>그룹 순위·라이벌 <small>이번 주 · 4주 흐름</small></h2>
     <div id="rivalBody"><div class="empty">불러오는 중…</div></div>
-  </section>
-  <section data-page="rank" data-ord="1.7" class="card" id="secHist">
-    <h2>그룹 순위 4주 추이 <small>내 시간은 개인 기록</small></h2>
+    <div class="subhead" style="margin-top:14px">4주 순위 흐름 <small style="color:var(--mute);font-weight:400">내 시간은 개인 기록</small></div>
     <div id="histBody"><div class="empty">불러오는 중…</div></div>
   </section>
   <div class="two" data-page="rank" data-ord="2">
@@ -257,14 +255,16 @@
 
 <script src="js/core.js?v=0c59fd79"></script>
 <script src="js/format.js?v=da1a142b"></script>
-<script src="js/render.js?v=7b37b7d8"></script>
-<script src="js/plan.js?v=c96498a1"></script>
-<script src="js/timetable.js?v=6e6c2867"></script>
-<script src="js/insights.js?v=492459af"></script>
+<script src="js/render.js?v=5f62935d"></script>
+<script src="js/plan.js?v=7989a474"></script>
+<script src="js/timetable.js?v=e5f0a12e"></script>
+<script src="js/insights.js?v=699cbbf2"></script>
 <script src="js/ypt-api.js?v=b0fb1607"></script>
 <script src="js/cheers.js?v=1e24a842"></script>
-<script src="js/extras.js?v=c60b4f5e"></script>
-<script src="js/today.js?v=1311fff7"></script>
-<script src="js/app.js?v=49a41fac"></script>
+<script src="js/booktoc.js?v=4995b4ff"></script>
+<script src="js/extras.js?v=73f794b1"></script>
+<script src="js/today.js?v=68806c33"></script>
+<script src="js/more5.js?v=53bfe502"></script>
+<script src="js/app.js?v=838e8e20"></script>
 </body>
 </html>

@@ -8,10 +8,11 @@ function renderMore(d) {
   renderMood(d);
   renderExam(d);
   renderGoalLevel(d);
+  if (typeof applyHidden === 'function') applyHidden();
 }
 
 // ---- 2) 오늘 할 일: 내 계획 + 복습 + 교재 진도 + 열품타 할 일
-const SRC = { plan: '내 계획', book: '진도', test: '테스트', rev: '복습', ypt: '열품타' };
+const SRC = { plan: '내 계획', book: '진도', test: '테스트', rev: '복습', ypt: '열품타', rpt: '반복' };
 function todayItems(d) {
   const end = d.period.end, out = [];
   (myPlan()[end] || []).forEach((x, i) => out.push({ src: 'plan', key: 'p:' + i, i, title: x.title, sub: x.subject || '', done: !!x.done }));
@@ -19,25 +20,27 @@ function todayItems(d) {
     const P = bookPace(d, b);
     if (!P.per || (b.done >= b.total && !P.todayN) || (isRest(end) && !P.todayN)) return;
     const done = P.todayN >= P.per || b.done >= b.total, n = Math.max(0, P.per - P.todayN);
-    const title = done ? `${b.name} 오늘 ${unitN(b.unit, P.todayN)}` : `${b.name} ${unitTxt(b.unit, b.done + 1, Math.min(b.total, b.done + n))}`;
+    const title = done ? `${b.name} 오늘 ${unitN(b.unit, P.todayN)}` : `${b.name} ${bkRange(b, b.done + 1, Math.min(b.total, b.done + n))}${bkTopic(b, b.done + 1, Math.min(b.total, b.done + n))}`;
     out.push({ src: 'book', key: 'b:' + b.id, id: b.id, n, title, sub: b.sub, done });
-    const t = b.done < b.total || P.todayN ? bookTestToday(d, b) : null;
-    if (t && !isRest(end)) out.push({ src: 'test', key: 't:' + b.id, tk: `${b.id}|${end}`, title: `${b.name} ${unitTxt(b.unit, t.a, t.b)} 테스트`, sub: b.sub, done: !!xGet('yp-test-done', {})[`${b.id}|${end}`], note: t.why.split(' · ')[1] });
+    const t = b.done < b.total || P.todayN ? bookTestToday(d, b) : null, TD = xGet('yp-test-done', {});
+    const tItem = (key, tk, a, z, extra) => { const v = TD[tk], rng = bkRange(b, a, z); return Object.assign({ src: 'test', key, tk, bid: b.id, ta: a, tb: z, round: b.round || 1, rng, title: `${b.name} ${rng} 테스트`, sub: b.sub, done: !!v }, extra(v)); };
+    if (t && !isRest(end)) out.push(tItem('t:' + b.id, `${b.id}|${end}`, t.a, t.b, v => ({ note: v > 1 ? `${v}%` : t.why.split(' · ')[1] })));
+    const re = typeof retestFor === 'function' && !isRest(end) ? retestFor(d, b) : null;
+    if (re) out.push(tItem('rt:' + b.id, `${b.id}|${end}|re`, re.a, re.b, v => ({ re: true, title: `${b.name} ${bkRange(b, re.a, re.b)} 다시 테스트`, note: v > 1 ? `${v}%` : `지난번 ${re.p}%` })));
   });
+  if (typeof repeatItems === 'function') out.push(...repeatItems(d));
   reviewsDue(d, end, true).forEach(r => out.push({ src: 'rev', key: 'r:' + r.key, rk: r.key, title: `${r.label} 복습`, sub: r.sub, done: r.done, note: `${r.step}번째${r.late ? ` · ${r.late}일 밀림` : ''}` }));
   ((d.todos && d.todos.items) || []).filter(x => String(x.date || '').slice(0, 10) === end)
     .forEach((x, i) => out.push({ src: 'ypt', key: 'y:' + i, title: x.title || '', sub: x.subject || '', done: isDoneTodo(x) }));
-  const ord = { rev: 0, book: 1, test: 2, plan: 3, ypt: 4 };
+  const ord = { rev: 0, book: 1, test: 2, rpt: 3, plan: 4, ypt: 5 };
   return out.sort((a, b) => a.done - b.done || ord[a.src] - ord[b.src]);
 }
-function toggleToday(d, it, on) {
+function toggleToday(d, it, on, p) {
   const end = d.period.end;
   if (it.src === 'plan') { const p = myPlan(); if (p[end] && p[end][it.i]) { p[end][it.i].done = on; savePlan(p); } }
   else if (it.src === 'book') { if (on) bookAdd(it.id, it.n, end); else bookUndo(it.id, end); }
-  else if (it.src === 'test') {
-    const D = xGet('yp-test-done', {}); if (on) D[it.tk] = 1; else delete D[it.tk];
-    const lim = addDays(end, -14); Object.keys(D).forEach(k => { if (k.split('|')[1] < lim) delete D[k]; }); xSet('yp-test-done', D);
-  }
+  else if (it.src === 'test') { if (on) testSave(d, it, p); else testUndo(d, it); }
+  else if (it.src === 'rpt') repeatToggle(d, it, on);
   else if (it.src === 'rev') {
     const D = xGet('yp-rev-done', {});
     it.rk.split(',').forEach(k => { if (on) D[k] = D[k] || end; else if (D[k] === end) delete D[k]; });
@@ -48,10 +51,15 @@ function toggleToday(d, it, on) {
 function itemRow(it, del) {
   return `<label class="ti-row${it.done ? ' done' : ''}"><input type="checkbox" data-tk="${esc(it.key)}" ${it.done ? 'checked' : ''} ${it.src === 'ypt' ? 'disabled' : ''}>
     <span class="t"><i class="dot" style="background:${subjectColor(it.sub || '기타')}"></i> ${esc(it.title)}</span>
-    <span class="src s-${it.src}">${SRC[it.src]}${it.note ? ' · ' + it.note : ''}</span>${del && it.src === 'plan' ? `<button class="q" data-tdel="${it.i}" aria-label="빼기">✕</button>` : ''}</label>`;
+    <span class="src s-${it.src}">${SRC[it.src]}${it.note ? ' · ' + it.note : ''}</span>${del && it.src === 'plan' ? `<button class="q" data-tdel="${it.i}" aria-label="빼기">✕</button>` : ''}</label>${it.src === 'test' && !it.done && scoreAsk === it.key ? scoreAskHtml(it) : ''}`;
 }
 function bindItems(box, d, items) {
-  box.querySelectorAll('[data-tk]').forEach(c => c.onchange = () => { const it = items.find(x => x.key === c.dataset.tk); if (it) toggleToday(d, it, c.checked); });
+  box.querySelectorAll('[data-tk]').forEach(c => c.onchange = () => {
+    const it = items.find(x => x.key === c.dataset.tk); if (!it) return;
+    if (it.src === 'test' && c.checked) { scoreAsk = scoreAsk === it.key ? null : it.key; c.checked = false; if (data) render(data); return; }   // 테스트는 점수부터 물어봄
+    toggleToday(d, it, c.checked);
+  });
+  bindScoreAsk(box, d, items);
   box.querySelectorAll('[data-tdel]').forEach(b => b.onclick = e => {
     e.preventDefault(); const p = myPlan(), end = d.period.end; if (!p[end]) return;
     p[end].splice(+b.dataset.tdel, 1); if (!p[end].length) delete p[end]; savePlan(p); if (data) render(data);
@@ -71,11 +79,14 @@ function renderTodayList(d) {
       <div class="gb-track" style="margin-bottom:6px"><i class="${!left ? 'done' : ''}" style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>` + items.map(it => itemRow(it, true)).join('')
     : `<div class="empty">${isRest(end) ? '🌿 쉬는 날이에요. 오늘 할 일이 없어요.' : '오늘 할 일이 아직 없어요. 아래 "더 넣기"에서 골라 담아 보세요.'}</div>`) +
     `<div class="gb-text" style="margin-top:8px"><span>복습 예정: 내일 ${nx[0]}개 · 모레 ${nx[1]}개</span></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
+    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn" id="tdRpt">${repeatOpen ? '닫기' : `🔁 반복 할 일${repeats().length ? ` ${repeats().length}개` : ''}`}</button><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
+    ${repeatPanelHtml(d)}
     <div id="tdSugg" ${todayMoreOpen ? '' : 'hidden'}>${sugg.map(sg => `<div class="sug"><span class="pri p${sg.pri}">${PRI[sg.pri]}</span><span><i class="dot" style="background:${subjectColor(sg.subject || '기타')};margin-right:5px"></i>${esc(sg.title)}</span>
       <span class="why ${sg.kind}">${esc(sg.why)}</span><button data-add="${esc(sg.title)}" data-s="${esc(sg.subject || '')}" aria-label="오늘 할 일에 담기">＋</button></div>`).join('') || '<div class="empty">더 제안할 게 없어요.</div>'}</div>`;
   bindItems(box, d, items);
   $('tdMore').onclick = () => { todayMoreOpen = !todayMoreOpen; renderTodayList(d); };
+  $('tdRpt').onclick = () => { repeatOpen = !repeatOpen; renderTodayList(d); };
+  bindRepeat(d);
   box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
     const p = myPlan(); p[end] = p[end] || [];
     if (!p[end].some(x => x.title === b.dataset.add)) p[end].push({ title: b.dataset.add, subject: b.dataset.s, done: false });
@@ -90,15 +101,16 @@ function nextClass(d) {
   const mine = (ttSaved()[end] || []).slice().sort((a, b) => a.s - b.s);
   let rows = mine.map(r => ({ s: r.s, e: r.e, sub: r.sub })), from = '내 시간표';
   if (!rows.length) { const T = (() => { try { return buildTimetable(d, 0); } catch { return null; } })(); rows = T ? T.rows.filter(r => !r.rest) : []; from = '추천 시간표'; }
-  const r = rows.find(x => x.e > now);
-  return r ? { r, now: r.s <= now, from } : null;
+  const r = rows.find(x => x.e > now), TD = r && typeof ttTodoMap === 'function' ? ttTodoMap(d, rows) : [];
+  return r ? { r, now: r.s <= now, from, todo: TD[rows.indexOf(r)] } : null;
 }
 function renderHomeCard(d) {
   const box = $('homeBody'); if (!box) return;
+  if (typeof nightMerge === 'function' && nightMerge(d)) return;   // 밤에는 '하루 마무리' 한 카드로
   const end = d.period.end, items = todayItems(d), left = items.filter(x => !x.done);
   $('homeNow').textContent = `${tclock(nowMin5())} 기준`;
   const N = nextClass(d);
-  const nextTxt = isRest(end) ? '🌿 오늘은 쉬는 날이에요' : N ? `${N.now ? '지금' : tclock(N.r.s)} · <b>${esc(N.r.sub)}</b> ${hm(N.r.e - Math.max(N.r.s, N.now ? nowMin5() : N.r.s))}${N.now ? ` (${tclock(N.r.e)}까지)` : ''}` : '오늘 남은 교시가 없어요';
+  const nextTxt = isRest(end) ? '🌿 오늘은 쉬는 날이에요' : N ? `${N.now ? '지금' : tclock(N.r.s)} · <b>${esc(N.r.sub)}</b> ${hm(N.r.e - Math.max(N.r.s, N.now ? nowMin5() : N.r.s))}${N.now ? ` (${tclock(N.r.e)}까지)` : ''}${N.todo ? `<span class="hc-todo">→ ${esc(N.todo)}</span>` : ''}` : '오늘 남은 교시가 없어요';
   const chRow = c => { const r = Math.min(1, c.cur / c.goal); return `<div class="hc-ch"><div class="hc-ch-t"><span>${esc(c.k)}</span><span>${Math.round(r * 100)}%</span></div><div class="ch-track"><i style="width:${Math.max(r * 100, r > 0 ? 3 : 0)}%"></i></div></div>`; };
   const C = (() => { try { return challengesFor(d); } catch { return {}; } })();
   const ch = Object.values(C).filter(c => c.goal && c.cur < c.goal).sort((a, b) => b.cur / b.goal - a.cur / a.goal).slice(0, 2);
@@ -108,7 +120,7 @@ function renderHomeCard(d) {
     <div class="hc-sec"><a class="hc-row" href="#todo"><span class="hc-k">✅ 오늘 할 일</span><span>${items.length ? `<b>${left.length}개</b> 남음 · ${items.length - left.length}/${items.length}` : '아직 없어요'}</span><span class="hc-go">›</span></a>
       <div id="hcTodo">${left.slice(0, 3).map(it => itemRow(it, false)).join('')}</div></div>
     ${ch.length ? `<div class="hc-sec"><a class="hc-row" href="#goals"><span class="hc-k">🏁 도전과제</span><span>${Object.values(C).filter(c => c.cur >= c.goal).length}/${Object.keys(C).length} 달성</span><span class="hc-go">›</span></a>${ch.map(chRow).join('')}</div>` : ''}
-    <a class="hc-row" href="#rank"><span class="hc-k">🔥 흐름</span><span><span id="hcRival">${rivalLine()}</span>${st && st.cur ? `${rivalNow ? ' · ' : ''}${esc(st.sub)} ${st.cur}일 연속` : ''}</span><span class="hc-go">›</span></a>
+    <a class="hc-row" href="#rank"><span class="hc-k">🔥 흐름</span><span><span id="hcRival" class="hc-rv">${rivalLine()}</span>${st && st.cur ? `<span class="hc-st">${esc(st.sub)} ${st.cur}일 연속</span>` : ''}</span><span class="hc-go">›</span></a>
     <div class="hc-row hc-mood"><span class="hc-k">오늘 컨디션</span>${moodButtons(end)}</div>
     ${cheer ? `<a class="hc-cheer" href="#cheer">“${esc(cheer)}”</a>` : ''}`;
   bindItems($('hcTodo'), d, items);
@@ -217,9 +229,11 @@ function renderGoalLevel(d) {
       : `<div class="gb-text"><span>주 5일 넘게 채운 주가 3주 이어지면 30분 올리자고 할게요. 지금 ${G.run}주째예요.</span></div>`}
     ${log ? `<div class="gb-text" style="margin-top:4px"><span>${xMd(log.at)}에 ${hm(log.from)} → ${hm(log.to)}으로 바꿨어요</span></div>` : ''}</div>`;
   box.insertAdjacentHTML('beforeend', html);
+  const G0 = G.g;
   box.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => {
     if (b.dataset.gl === 'yes') {
       const gs = goals(); localStorage.setItem('yp-goals', JSON.stringify(Object.assign({}, gs, { daily: to })));
+      if (SET.dayGoals) { const G = {}; Object.entries(SET.dayGoals).forEach(([k, v]) => G[k] = Math.max(0, v + to - G0)); saveSet({ dayGoals: G }); }   // 요일별 목표도 같이
       saveSet({ goalAskAt: d.period.end, goalLog: (SET.goalLog || []).concat({ at: d.period.end, from: G.g, to }).slice(-20) });
     } else saveSet({ goalAskAt: d.period.end });
     if (data) render(data);
@@ -273,6 +287,7 @@ function settingsExtra() {
     saveSet({ badge: true }); if (data) renderTodayList(data);
     $('badgeMsg').innerHTML = '<div class="step"><span>✓ 켰어요. 앱을 열 때마다 숫자가 바뀌어요.</span></div>';
   };
+  if (typeof settingsMore === 'function') settingsMore();   // 숨긴 카드
 }
 function updateBadge(n) {
   if (!SET.badge || !('setAppBadge' in navigator)) return;
@@ -295,13 +310,14 @@ function renderGroupHist(groups, R, d) {
         return { ws: p.ws, now: !!p.now, mine, rank: others.filter(m => m[2] > mine).length + 1, n: p.mem.length, rv: rv ? rv[2] : null };
       });
     const first = pts[0], last = pts[pts.length - 1], dr = first && last && first !== last ? first.rank - last.rank : 0;
-    box.innerHTML = `<div class="gb-text" style="margin-bottom:6px"><span>${esc(g.group_name || '그룹')}</span><span>${histBusy ? '지난 주 기록 받는 중…' : ''}</span></div>
+    box.innerHTML = `${histBusy ? '<div class="gb-text" style="margin-bottom:6px"><span>지난 주 기록 받는 중…</span></div>' : ''}
       ${pts.length >= 2 ? '<div class="chartwrap" id="histWrap"><div class="tip" id="histTip"></div></div>' : ''}
       <table class="hist-t"><tr><th>주</th><th>순위 (${last ? last.n : ''}명)</th><th>나</th><th>라이벌과 차이</th></tr>${pts.slice().reverse().map(p => `<tr><td>${xMd(p.ws).replace(/ \(.\)/, '')}${p.now ? '<small class="wk">이번 주</small>' : ''}</td><td><b>${p.rank}위</b></td><td>${hm(p.mine)}</td><td>${p.rv == null ? '-' : `<small class="${p.mine >= p.rv ? 'up' : 'down'}">${p.mine >= p.rv ? '▲' : '▼'}${hm(Math.abs(p.mine - p.rv))}</small>`}</td></tr>`).join('')}</table>
       ${pts.length < 2 ? `<p class="insight" style="color:var(--mute)">${DEMO ? '데모 데이터엔 이번 주 기록만 있어요.' : '지난 주 그룹 기록을 아직 못 받았어요.'}</p>` : ''}`;
     if (pts.length >= 2) lineChart($('histWrap'), $('histTip'), pts.map(p => ({ lbl: xMd(p.ws).replace(/ \(.\)/, ''), v: p.rank, tip: `${xMd(p.ws).replace(/ \(.\)/, '')}주 <b>${p.rank}위</b> / ${p.n}명 · 나 ${hm(p.mine)}`, end: `${p.rank}위` })),
       { lo: Math.max(1, Math.min(...pts.map(p => p.rank)) - 5), hi: Math.min(Math.max(...pts.map(p => p.n)), Math.max(...pts.map(p => p.rank)) + 5), invert: true, yfmt: v => v + '위', label: '주별 그룹 순위 선 그래프 (위로 갈수록 높은 순위)' });
-    setTLDR('histBody', pts.length >= 2 ? (dr > 0 ? `${pts.length}주 사이 ${dr}계단 올랐어요 (${first.rank}위 → ${last.rank}위).` : dr < 0 ? `${pts.length}주 사이 ${-dr}계단 내려갔어요 (${first.rank}위 → ${last.rank}위).` : `${pts.length}주째 ${last.rank}위 근처예요.`) : '');
+    const tl = pts.length >= 2 ? (dr > 0 ? `${pts.length}주 사이 <b>${dr}계단 올랐어요</b> (${first.rank}위 → ${last.rank}위).` : dr < 0 ? `${pts.length}주 사이 <b>${-dr}계단 내려갔어요</b> (${first.rank}위 → ${last.rank}위).` : `${pts.length}주째 <b>${last.rank}위</b> 근처예요.`) : '';
+    if (tl) box.insertAdjacentHTML('afterbegin', `<p class="insight" style="margin:0 0 6px">${tl}</p>`);
   };
   draw();
   const H = xGet('yp-grp-hist', {}), need = weeks.filter(ws => !H[gid + ':' + ws]);
@@ -324,10 +340,11 @@ function lineChart(wrap, tip, pts, opt) {
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opt.label || '' });
   const ticks = [lo, Math.round((lo + hi) / 2), hi];
   ticks.forEach(t => { el('line', { x1: padL, x2: W - padR, y1: y(t), y2: y(t), class: 'gridline' }, svg); el('text', { x: padL - 8, y: y(t) + 6, 'text-anchor': 'end' }, svg).textContent = opt.yfmt ? opt.yfmt(t) : t; });
+  if (opt.ref != null) { el('line', { x1: padL, x2: W - padR, y1: y(opt.ref), y2: y(opt.ref), class: 'avgline' }, svg); el('text', { x: padL - 8, y: y(opt.ref) + 6, 'text-anchor': 'end', class: 'ref-l' }, svg).textContent = opt.yfmt ? opt.yfmt(opt.ref) : opt.ref; }
   el('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.v)}`).join(' '), class: 'sc-line' }, svg);
   pts.forEach((p, i) => {
     el('circle', { cx: x(i), cy: y(p.v), r: 7, class: 'sc-dot' }, svg);
-    el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = p.lbl;
+    if (pts.length <= 7 || i % 2 === (pts.length - 1) % 2) el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = p.lbl;
     if (i === pts.length - 1) el('text', { x: x(i), y: y(p.v) - 13, 'text-anchor': 'middle', class: 'sc-lbl' }, svg).textContent = p.end;
     const slot = (W - padL - padR) / pts.length, hit = el('rect', { x: x(i) - slot / 2, y: 0, width: slot, height: H, class: 'hit' }, svg);
     const show = () => { tip.innerHTML = p.tip; tip.style.left = `${x(i) / W * 100}%`; tip.style.top = `${y(p.v) / H * 100}%`; tip.classList.add('show'); fitTip(tip); };
