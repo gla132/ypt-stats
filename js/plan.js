@@ -1,6 +1,6 @@
 // 할 일 제안·슬럼프·회고·추이선·핵심 숫자
 // ---- 할 일 제안: 열품타 할 일(완료·미완)과 최근 공부 기록으로 내일·모레·일주일 계획 만들기
-let planRange = 1, todoSubj = localStorage.getItem('yp-todo-subj') || '', lastTodos = null;
+let planRange = 0, todoSubj = localStorage.getItem('yp-todo-subj') || '', lastTodos = null;
 const PRI = { 3: '높음', 2: '보통', 1: '낮음' };
 // 할 일 페이지 위 과목 버튼: 고른 과목의 할 일·제안만 보기
 
@@ -236,7 +236,7 @@ function renderTLDRs(d) {
   setTLDR('ttBody', T && T.rows.length ? `${['오늘', '내일', '모레'][ttOffset]} ${tclock(T.rows[0].s)}에 시작해서 ${T.rows.filter(x => !x.rest).length}교시예요.` : '');
   const ym = p.end.slice(0, 7), mt = Object.entries(d.wide).filter(([k]) => k.startsWith(ym)).reduce((a, [, v]) => a + v, 0);
   setTLDR('calGrid', `${+ym.slice(5)}월에 지금까지 ${hm(mt)}, 하루 평균 ${hm(Math.round(mt / +p.end.slice(8)))} 했어요.`);
-  try { const S = buildSuggestions(d), day = planRange === 7 ? null : S.days[planRange]; if (day) { const L = S.out[day].filter(x => !todoSubj || x.subject === todoSubj); setTLDR('planBody', L.length ? `${['오늘', '내일', '모레'][planRange]} 제안 ${L.length}개 중 중요도 높음 ${L.filter(x => x.pri === 3).length}개예요.` : ''); } else setTLDR('planBody', ''); } catch {}
+  planTLDR(d);
 }
 
 // ---- 긴 목록은 5개만, 나머지는 '더 보기'
@@ -383,9 +383,16 @@ function buildSuggestions(d) {
   return { days, out, alloc, weak, counts: { done: done.length, undone: undone.length, series: Object.keys(series).length } };
 }
 
+// 할 일 카드 탭: 0 = 오늘(오늘 할 일 목록), 1·2·7 = 앞으로 제안
+function planTLDR(d) {
+  if (!planRange) return;   // 오늘 탭은 renderTodayList가 씀
+  try { const S = buildSuggestions(d), day = planRange === 7 ? null : S.days[planRange]; if (day) { const L = S.out[day].filter(x => !todoSubj || x.subject === todoSubj); setTLDR('planBody', L.length ? `${['오늘', '내일', '모레'][planRange]} 제안 ${L.length}개 중 중요도 높음 ${L.filter(x => x.pri === 3).length}개예요.` : ''); } else setTLDR('planBody', '일주일 제안을 날짜별로 모았어요.'); } catch {}
+}
 function renderPlan(d) {
   const S = buildSuggestions(d), plan = myPlan();
   document.querySelectorAll('#planSeg button').forEach(b => b.classList.toggle('on', +b.dataset.p === planRange));
+  if ($('tdNow')) { $('tdNow').hidden = planRange !== 0; $('tdFuture').hidden = planRange === 0; }
+  if (typeof renderQuickAdd === 'function') renderQuickAdd(d);
   const showDays = planRange === 7 ? S.days.slice(1) : [S.days[planRange]];
   const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
   const allocTxt = Object.entries(S.alloc).filter(([k, v]) => v > 0 && (!todoSubj || k === todoSubj)).sort((a, b) => b[1] - a[1])
@@ -423,7 +430,7 @@ function renderPlan(d) {
   $('myPlan').querySelectorAll('input').forEach(c => c.onchange = () => { const p = myPlan(); p[c.dataset.day][+c.dataset.i].done = c.checked; savePlan(p); renderPlan(d); });
   $('myPlan').querySelectorAll('button[data-del]').forEach(b => b.onclick = () => { const p = myPlan(); p[b.dataset.del].splice(+b.dataset.i, 1); if (!p[b.dataset.del].length) delete p[b.dataset.del]; savePlan(p); renderPlan(d); });
 }
-document.querySelectorAll('#planSeg button').forEach(b => b.onclick = () => { planRange = +b.dataset.p; if (data) renderPlan(data); });
+document.querySelectorAll('#planSeg button').forEach(b => b.onclick = () => { planRange = +b.dataset.p; if (!data) return; renderPlan(data); if (planRange) planTLDR(data); else renderTodayList(data); });
 $('planCopy').onclick = async () => {
   const p = myPlan(), days = Object.keys(p).filter(x => !data || x >= data.period.end).sort();
   const text = days.map(day => `[${+day.slice(5, 7)}/${+day.slice(8)} ${wdOf(day)}]\n` + p[day].map(x => `- ${x.title}`).join('\n')).join('\n\n');

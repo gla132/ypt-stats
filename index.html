@@ -43,7 +43,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css?v=bb69c4c4">
 <link rel="stylesheet" href="css/tokens.css?v=d96abc06">
-<link rel="stylesheet" href="css/app.css?v=df68a22d">
+<link rel="stylesheet" href="css/app.css?v=56512cbe">
 <link rel="stylesheet" href="css/theme-light.css?v=fd3c65e1">
 <link rel="stylesheet" href="css/premium.css?v=6af964ba">
 </head>
@@ -98,19 +98,16 @@
   </section>
 
   <section data-page="todo" data-ord="0.5" class="card" id="secToday">
-    <h2>오늘 할 일 <small>계획 · 반복 · 복습 · 진도</small></h2>
-    <div id="todayBody"></div>
-    <div id="todoBody"></div>
-  </section>
-  <section data-page="todo" data-ord="1" class="card" data-col="plan">
-    <h2>앞으로 할 일 제안 <small>내일부터</small></h2>
-    <div class="seg small" id="planSeg">
-      <button data-p="1" class="on">내일</button><button data-p="2">모레</button><button data-p="7">일주일</button>
+    <h2>할 일 <small>오늘 · 앞으로 계획</small></h2>
+    <div class="seg small" id="planSeg"><button data-p="0" class="on">오늘</button><button data-p="1">내일</button><button data-p="2">모레</button><button data-p="7">일주일</button></div>
+    <div class="qa" id="qaRow"></div>
+    <div id="tdNow"><div id="todayBody"></div><div id="todoBody"></div></div>
+    <div id="tdFuture" hidden>
+      <div id="planBody"></div>
+      <p class="insight" style="color:var(--mute)">＋를 누르면 그날 계획에 담겨요. 그날이 되면 "오늘" 탭에 나와요.</p>
+      <div class="subhead" style="display:flex;justify-content:space-between;align-items:center">담은 계획 <button class="btn" id="planCopy">복사</button></div>
+      <div id="myPlan"></div>
     </div>
-    <div id="planBody"></div>
-    <p class="insight" style="color:var(--mute)">＋를 누르면 "내 계획"에 담겨요. 그날이 되면 맨 위 "오늘 할 일"에 나와요. 복사해서 열품타 할 일에 붙여 넣을 수도 있어요.</p>
-    <div class="subhead" style="display:flex;justify-content:space-between;align-items:center">내 계획 <button class="btn" id="planCopy">복사</button></div>
-    <div id="myPlan"></div>
   </section>
 
   <section data-page="goals" data-ord="1" class="card" id="goalCard">
@@ -187,10 +184,6 @@
     <div class="daydetail" id="calDetail">날짜를 누르면 그날 공부시간이 보여요.</div>
   </section>
 
-  <section data-page="rank" data-ord="1" class="card">
-    <h2>그룹 비교 <small>이번 주 · 내 시간은 개인 기록</small></h2>
-    <div id="groupBody"><div class="empty">불러오는 중…</div></div>
-  </section>
 
   <section data-page="todo" data-ord="1.5" class="card" id="secBook">
     <h2>교재 진도표 <small>마감일까지 하루 분량</small></h2>
@@ -223,6 +216,8 @@
 
   <section data-page="rank" data-ord="1.5" class="card" id="secRival">
     <h2>그룹 순위·라이벌 <small>이번 주 · 4주 흐름</small></h2>
+    <div id="groupBody"><div class="empty">불러오는 중…</div></div>
+    <div class="subhead" style="margin-top:14px">라이벌</div>
     <div id="rivalBody"><div class="empty">불러오는 중…</div></div>
     <div class="subhead" style="margin-top:14px">4주 순위 흐름 <small style="color:var(--mute);font-weight:400">내 시간은 개인 기록</small></div>
     <div id="histBody"><div class="empty">불러오는 중…</div></div>
@@ -274,16 +269,17 @@
 <script src="js/core.js?v=0c59fd79"></script>
 <script src="js/format.js?v=da1a142b"></script>
 <script src="js/render.js?v=8c3a92f4"></script>
-<script src="js/plan.js?v=7989a474"></script>
-<script src="js/timetable.js?v=6c427de9"></script>
+<script src="js/plan.js?v=db68560f"></script>
+<script src="js/timetable.js?v=9ecd37bd"></script>
 <script src="js/insights.js?v=699cbbf2"></script>
 <script src="js/ypt-api.js?v=b0fb1607"></script>
 <script src="js/cheers.js?v=1e24a842"></script>
 <script src="js/booktoc.js?v=4995b4ff"></script>
-<script src="js/extras.js?v=f82c32f2"></script>
-<script src="js/today.js?v=40448397"></script>
+<script src="js/extras.js?v=e09394bb"></script>
+<script src="js/today.js?v=cd42cec5"></script>
 <script src="js/more5.js?v=53bfe502"></script>
 <script src="js/more6.js?v=6857da17"></script>
+<script src="js/more7.js?v=14029598"></script>
 <script src="js/app.js?v=838e8e20"></script>
 </body>
 </html>

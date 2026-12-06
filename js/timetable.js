@@ -262,10 +262,12 @@ function renderMyTt(d) {
     const lo = Math.max(0, Math.floor((Math.min(...rows.map(r => r.s), ...act.map(b => b.s)) - 30) / 60) * 60);
     const hi = Math.min(1440, Math.ceil((Math.max(...rows.map(r => r.e), ...act.map(b => b.e)) + 30) / 60) * 60);
     const X = m => ((m - lo) / (hi - lo) * 100).toFixed(2) + '%', W = (a, b) => ((b - a) / (hi - lo) * 100).toFixed(2) + '%';
-    const bar = (list, k) => `<div class="tt-strip"><span>${k}</span><div>${list.map(b => `<i style="left:${X(b.s)};width:${W(b.s, b.e)};background:${subjectColor(b.sub || b.subject)}"></i>`).join('')}</div></div>`;
+    const bar = (list, k, pl) => `<div class="tt-strip${pl ? ' plan' : ''}"><span>${k}</span><div>${list.map((b, i) => `<i ${pl ? `data-i="${i}" ` : ''}style="left:${X(b.s)};width:${W(b.s, b.e)};background:${subjectColor(b.sub || b.subject)}"></i>`).join('')}</div></div>`;
     const ticks = []; for (let m = lo; m <= hi; m += (hi - lo > 720 ? 180 : 120)) ticks.push(m);
-    $('myTtStrip').innerHTML = bar(rows, '계획') + (ttOffset === 0 ? bar(act, '실제') : '') +
-      `<div class="tt-strip ax"><span></span><div>${ticks.map(m => `<em style="left:${X(m)}">${tclock(m).replace(':00', '')}</em>`).join('')}</div></div>`;
+    $('myTtStrip').innerHTML = bar(rows, '계획', true) + (ttOffset === 0 ? bar(act, '실제') : '') +
+      `<div class="tt-strip ax"><span></span><div>${ticks.map(m => `<em style="left:${X(m)}">${tclock(m).replace(':00', '')}</em>`).join('')}</div></div>` +
+      (typeof bindTtDrag === 'function' ? '<div class="tt-hint">계획 막대를 끌면 옮겨지고, 양 끝을 끌면 길이가 바뀌어요</div>' : '');
+    if (typeof bindTtDrag === 'function') bindTtDrag(d, day, rows, lo, hi);
   } else $('myTtStrip').innerHTML = '';
   const subs = subjList(d);
   const opts = cur => subs.map(k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`).join('');

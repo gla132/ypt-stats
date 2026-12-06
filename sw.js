@@ -1,11 +1,11 @@
 // 오프라인용 서비스 워커: 인터넷이 없어도 앱 화면이 열리게 해 줌
 // VERSION 은 tools/build.py 가 파일이 바뀔 때마다 새로 적어 넣음 → 새 버전이 자동으로 깔림
-const VERSION = '9b07f9f7b7';
+const VERSION = 'bd964a0cfd';
 const CORE = `ypt-core-${VERSION}`, FONTS = 'ypt-fonts-v1';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon.svg', './icon.png', './icons/icon-192.png', './icons/icon-512.png',
   './css/tokens.css', './css/app.css', './css/theme-light.css', './css/premium.css', './fonts/pretendard/pretendard.css',
-  './js/core.js', './js/format.js', './js/render.js', './js/plan.js', './js/timetable.js', './js/insights.js', './js/ypt-api.js', './js/cheers.js', './js/booktoc.js', './js/extras.js', './js/today.js', './js/more5.js', './js/more6.js', './js/app.js',
+  './js/core.js', './js/format.js', './js/render.js', './js/plan.js', './js/timetable.js', './js/insights.js', './js/ypt-api.js', './js/cheers.js', './js/booktoc.js', './js/extras.js', './js/today.js', './js/more5.js', './js/more6.js', './js/more7.js', './js/app.js',
 ];
 
 self.addEventListener('install', e => {
