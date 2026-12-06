@@ -123,7 +123,6 @@ function render(d) {
   $('rCatSub').textContent = pct(r.category);
   renderGoals(d);
   renderReport(d);
-  renderSubjGoals(d);
   renderRest(d);
   renderDday(d);
   loadTodos(d);
@@ -260,36 +259,8 @@ function renderReport(d) {
 // ---- 과목별 주간 목표
 function subjGoals() { return JSON.parse(localStorage.getItem('yp-subj-goals') || '{}'); }
 function subjList(d) { return [...new Set([...d.profileSubjects, ...d.period.subjects.map(s => s.subject), ...Object.keys(subjGoals())])]; }
-function renderSubjGoals(d) {
-  const sg = subjGoals(), list = subjList(d), w = d.week;
-  if (d.period.days === 1) {   // '오늘'을 고르면 하루 목표로 (주간 목표 ÷ 7, 없으면 추천 배분)
-    const { alloc } = allocFor(d), ts = {}; (d.today.subjects || []).forEach(x => ts[x.subject] = x.minutes);
-    const rows = list.map(n => ({ n, goal: sg[n] ? Math.round(sg[n] / 7 / 10) * 10 : alloc[n] || 0, from: sg[n] ? '주간 목표 ÷ 7' : '추천 배분' })).filter(x => x.goal > 0);
-    $('sgTitle').textContent = '과목별 오늘 목표';
-    $('sgBody').innerHTML = rows.length ? rows.map(({ n, goal, from }) => {
-      const now = ts[n] || 0, r = now / goal, done = r >= 1;
-      return `<div class="goalrow"><div class="gr-top"><span><i class="dot" style="background:${subjectColor(n)}"></i> ${esc(n)} <b>${hm(now)}</b> / ${hm(goal)} <span style="color:var(--mute);font-size:11px">${from}</span></span>
-        <span>${done ? '<b class="up">달성 ✓</b>' : `${hm(goal - now)} 남음`}</span></div>
-        <div class="gb-track"><i style="width:${Math.min(100, r * 100)}%;background:${subjectColor(n)}"></i></div></div>`;
-    }).join('') : '<div class="empty">오늘 목표를 정할 기록이 없어요.</div>';
-    return;
-  }
-  $('sgTitle').textContent = '과목별 주간 목표';
-  const set = list.filter(n => sg[n]);
-  if (!set.length) {
-    $('sgBody').innerHTML = '<div class="empty">아직 과목별 목표가 없어요. "목표 바꾸기"에서 과목마다 이번 주 목표 시간을 정해 보세요.</div>';
-    return;
-  }
-  const leftDays = 7 - w.days;
-  $('sgBody').innerHTML = set.map(n => {
-    const now = w.subjects[n] || 0, goal = sg[n], r = now / goal, done = r >= 1;
-    return `<div class="goalrow"><div class="gr-top"><span><i class="dot" style="background:${subjectColor(n)}"></i> ${esc(n)} <b>${hm(now)}</b> / ${hm(goal)}</span>
-      <span>${done ? '<b class="up">달성 ✓</b>' : `${Math.round(r * 100)}%${leftDays ? ` · 하루 ${hm(Math.ceil((goal - now) / leftDays))}씩` : ''}`}</span></div>
-      <div class="gb-track"><i style="width:${Math.min(100, r * 100)}%;background:${subjectColor(n)}"></i></div></div>`;
-  }).join('');
-}
-$('sgEdit').onclick = e => {
-  e.preventDefault();
+// 과목별 주간 목표 고치기 (이번 주 계획판 안)
+function sgEditOpen() {
   if (!data) return;
   const f = $('sgForm'), sg = subjGoals();
   f.innerHTML = subjList(data).map(n => `<label><i class="dot" style="background:${subjectColor(n)}"></i> ${esc(n)} <input type="number" min="0" max="168" inputmode="numeric" data-s="${esc(n)}" value="${sg[n] ? Math.round(sg[n] / 60) : ''}" placeholder="0">시간 / 주</label>`).join('') +
@@ -302,7 +273,7 @@ $('sgEdit').onclick = e => {
     f.hidden = true;
     render(data);
   };
-};
+}
 
 // ---- 쉬는 시간 분석
 function renderRest(d) {
@@ -347,34 +318,39 @@ function renderDday(d) {
 $('ddEdit').onclick = e => { e.preventDefault(); $('ddH').value = Math.round(Number(localStorage.getItem('yp-dday-target') || 0) / 60) || ''; $('ddForm').hidden = !$('ddForm').hidden; };
 $('ddSave').onclick = () => { localStorage.setItem('yp-dday-target', String((Number($('ddH').value) || 0) * 60)); $('ddForm').hidden = true; if (data) render(data); };
 
-// ---- 열품타 할 일 (선택한 기간)
-async function loadTodos(d) {
-  const t = d.todos, p = d.period;
-  if (!t) { $('todoBody').innerHTML = '<div class="empty">할 일을 못 받아왔어요.</div>'; return; }
-  renderTodos(d, { items: (t.items || []).filter(x => { const dt = String(x.date || '').slice(0, 10); return !dt || (dt >= p.start && dt <= p.end); }) });
+// ---- 열품타 할 일: 오늘 할 일 아래 '지난 7일' 접는 칸 (오늘 것은 이미 오늘 할 일 목록에 있음)
+let yptOpen = false;
+function loadTodos(d) {
+  const t = d.todos, end = d.period.end, from = addDays(end, -6);
+  if (!t) { $('todoBody').innerHTML = ''; return; }
+  renderTodos(d, { items: (t.items || []).filter(x => { const dt = String(x.date || '').slice(0, 10); return dt && dt >= from && dt <= end; }) });
 }
 function renderTodos(d, t) {
   lastTodos = t;
-  const items = ((t && t.items) || []).filter(x => !todoSubj || (x.subject || '기타') === todoSubj);
-  $('todoSub').textContent = d.period.days === 1 ? '오늘' : `${d.period.days}일`;
-  if (!items.length) { $('todoBody').innerHTML = `<div class="empty">이 기간에 열품타에 적은 ${todoSubj ? esc(todoSubj) + ' ' : ''}할 일이 없어요.</div>`; return; }
+  const box = $('todoBody'); if (!box) return;
+  const items = (t && t.items) || [];
+  if (!items.length) { box.innerHTML = ''; return; }
   const isDone = x => /^(done|completed|complete)$/i.test(x.status || '');
   const done = items.filter(isDone).length, r = done / items.length;
-  const bySub = {};
-  items.forEach(x => { const k = x.subject || '기타'; (bySub[k] = bySub[k] || { n: 0, done: 0, plan: 0 }); bySub[k].n++; if (isDone(x)) bySub[k].done++; bySub[k].plan += x.duration || 0; });
-  const actual = {}; d.period.subjects.forEach(s => actual[s.subject] = s.minutes);
-  let html = `<div class="goalrow"><div class="gr-top"><span>완료 <b>${done}</b> / ${items.length}개</span><span>${Math.round(r * 100)}%</span></div>
-    <div class="gb-track"><i class="${r >= 1 ? 'done' : ''}" style="width:${r * 100}%"></i></div></div>`;
-  html += '<div class="subhead">과목별 (할 일 완료 · 계획 시간 → 실제 공부시간)</div>' + Object.entries(bySub).sort((a, b) => b[1].n - a[1].n).map(([k, v]) =>
-    `<div class="cmp-row"><i class="dot" style="background:${subjectColor(k)}"></i><span>${esc(k)} <span style="color:var(--mute);font-size:12px">${v.done}/${v.n}개</span></span>
-      <span style="color:var(--mute)">${v.plan ? '계획 ' + hm(v.plan) : ''}</span><span>${hm(actual[k] || 0)}</span></div>`).join('');
-  const sorted = items.slice().sort((a, b) => isDone(a) - isDone(b));
-  html += '<div class="subhead">할 일 목록</div>' + sorted.map(x => `<div class="todo-item${isDone(x) ? ' done' : ''}">
-      <span class="ck">${isDone(x) ? '✓' : '○'}</span><span class="tt"><i class="dot" style="background:${subjectColor(x.subject || '기타')};margin-right:5px"></i>${esc(x.title)}</span>
-      <span class="dt">${String(x.date || '').slice(5, 10).replace('-', '/')}${x.plan_start_at ? ' ' + x.plan_start_at : ''}</span></div>`).join('') +
-    '';
-  $('todoBody').innerHTML = html;
-  moreify($('todoBody'), '.todo-item', 'todos');
+  let html = `<button class="ypt-fold${yptOpen ? ' on' : ''}" id="yptFold"><span>📋 지난 7일 열품타 할 일</span><span>완료 <b>${done}</b>/${items.length} · ${Math.round(r * 100)}% <i>▾</i></span></button>`;
+  if (yptOpen) {
+    const bySub = {}, end = d.period.end, from = addDays(end, -6), actual = {};
+    items.forEach(x => { const k = x.subject || '기타'; (bySub[k] = bySub[k] || { n: 0, done: 0, plan: 0 }); bySub[k].n++; if (isDone(x)) bySub[k].done++; bySub[k].plan += x.duration || 0; });
+    for (let x = from; x < end; x = addDays(x, 1)) Object.entries((d.habits && d.habits.byDay[x]) || {}).forEach(([k, v]) => actual[k] = (actual[k] || 0) + v);
+    const tb = Object.assign({}, (d.habits && d.habits.byDay[end]) || {}); (d.today.subjects || []).forEach(x => tb[x.subject] = Math.max(tb[x.subject] || 0, x.minutes));
+    Object.entries(tb).forEach(([k, v]) => actual[k] = (actual[k] || 0) + v);
+    html += `<div class="ypt-box"><div class="gb-track" style="margin:2px 0 8px"><i class="${r >= 1 ? 'done' : ''}" style="width:${r * 100}%"></i></div>
+      <div class="subhead" style="margin-top:0">과목별 <small>할 일 완료 · 계획 시간 → 실제 공부시간</small></div>` + Object.entries(bySub).sort((a, b) => b[1].n - a[1].n).map(([k, v]) =>
+      `<div class="cmp-row"><i class="dot" style="background:${subjectColor(k)}"></i><span>${esc(k)} <span style="color:var(--mute);font-size:12px">${v.done}/${v.n}개</span></span>
+        <span style="color:var(--mute)">${v.plan ? '계획 ' + hm(v.plan) : ''}</span><span>${hm(actual[k] || 0)}</span></div>`).join('');
+    const sorted = items.slice().sort((a, b) => isDone(a) - isDone(b) || String(b.date).localeCompare(String(a.date)));
+    html += '<div class="subhead">할 일 목록 <small>열품타 앱에서만 체크할 수 있어요</small></div>' + sorted.map(x => `<div class="todo-item${isDone(x) ? ' done' : ''}">
+        <span class="ck">${isDone(x) ? '✓' : '○'}</span><span class="tt"><i class="dot" style="background:${subjectColor(x.subject || '기타')};margin-right:5px"></i>${esc(x.title)}</span>
+        <span class="dt">${String(x.date || '').slice(5, 10).replace('-', '/')}${x.plan_start_at ? ' ' + x.plan_start_at : ''}</span></div>`).join('') + '</div>';
+  }
+  box.innerHTML = html;
+  $('yptFold').onclick = () => { yptOpen = !yptOpen; renderTodos(d, t); };
+  if (yptOpen) moreify(box.querySelector('.ypt-box'), '.todo-item', 'todos');
 }
 
 // ---- 접기/펼치기 (상태는 기기에 저장)

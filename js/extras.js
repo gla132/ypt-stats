@@ -47,21 +47,30 @@ function renderWeekPlan(d) {
     return `<div class="wk-row${cls}"><span class="wk-d">${wdOf(x)}<small>${+x.slice(8)}</small></span>
       <div class="gb-track"><i class="${ok ? 'done' : ''}" style="width:${pct}%"></i></div><span class="wk-v">${right}</span></div>`;
   }).join('');
-  const sg = subjGoals(), subs = Object.keys(sg).filter(k => sg[k] > 0);
+  // 과목별: 과목마다 이번 주 목표 vs 한 시간, 남은 날 하루 몇 분 (목표가 없으면 최근 비율로 나눈 하루 분량)
+  const sg = subjGoals(), subs = Object.keys(sg).filter(k => sg[k] > 0), nL = W.L.length;
   let split = '';
-  if (W.per && W.L.length) {
-    const parts = subs.length
-      ? subs.map(k => [k, Math.round(Math.max(0, sg[k] - (d.week.subjects[k] || 0)) / W.L.length / 10) * 10]).filter(x => x[1] > 0)
-      : Object.entries(allocFor(d, W.per).alloc).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
-    if (parts.length) split = `<div class="alloc" style="margin-top:6px">하루 과목 나누기${subs.length ? ' (과목별 주간 목표)' : ' (최근 기록 비율)'}: ${parts.map(([k, v]) => `<span><i class="dot" style="background:${subjectColor(k)}"></i> ${esc(k)} ${hm(v)}</span>`).join(' · ')}</div>`;
+  if (subs.length) split = `<div class="subhead">과목별 목표 <small><a href="#" id="sgEdit">목표 바꾸기</a></small></div>` + subs.map(k => {
+    const now = d.week.subjects[k] || 0, goal = sg[k], r = now / goal, per = nL ? Math.ceil(Math.max(0, goal - now) / nL / 10) * 10 : 0;
+    return `<div class="wk-sub"><span class="wk-sn"><i class="dot" style="background:${subjectColor(k)}"></i>${esc(k)}</span><div class="gb-track"><i style="width:${Math.min(100, r * 100)}%;background:${subjectColor(k)}"></i></div>
+      <span class="wk-v">${hm(now)} / ${hm(goal)}${r >= 1 ? ' <b class="up">✓</b>' : per ? `<small>하루 ${hm(per)}</small>` : ''}</span></div>`;
+  }).join('');
+  else {
+    const parts = W.per && nL ? Object.entries(allocFor(d, W.per).alloc).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]) : [];
+    split = `<div class="subhead">과목별 <small><a href="#" id="sgEdit">과목별 목표 정하기</a></small></div>` +
+      (parts.length ? `<div class="alloc">하루 나누기 (최근 기록 비율): ${parts.map(([k, v]) => `<span><i class="dot" style="background:${subjectColor(k)}"></i> ${esc(k)} ${hm(v)}</span>`).join(' · ')}</div>` : '') +
+      '<p class="insight" style="color:var(--mute);margin-top:4px">과목마다 이번 주 목표를 정하면, 한 시간과 남은 날 하루 몇 분씩인지 보여 줘요.</p>';
   }
+  split += '<div class="goalform" id="sgForm" hidden></div>';
   const msg = done >= g.weekly ? '이번 주 목표를 채웠어요! 🎉 남은 날은 복습 위주로 가볍게 가도 돼요.'
     : W.per != null ? `${(SET.restDays || []).length ? '쉬는 날을 빼고 ' : ''}남은 <b>${W.L.length}일</b>에 똑같이 나눴어요.${SET.weekFollow ? ' 하루 목표도 이 숫자를 따라가요.' : ''}` : '';
   box.innerHTML = `<div class="gb-text" style="margin-bottom:8px"><span>이번 주 <b>${hm(done)}</b> / ${hm(g.weekly)}</span><span>${rest ? `남은 ${hm(rest)}` : '달성 ✓'}</span></div>
-    ${rows}<p class="insight" style="margin-top:10px">${msg}</p>${split}
+    ${rows}<p class="insight" style="margin-top:10px">${msg}</p>
     <label class="set-row" style="border:0;padding-bottom:0"><span>하루 목표를 이번 주 남은 양에 맞추기<div class="d">켜면 오늘·남은 날의 하루 목표가 위 숫자로 바뀌어요</div></span>
     <input type="checkbox" class="sw" id="wkFollow" ${SET.weekFollow ? 'checked' : ''} aria-label="하루 목표를 주간 계획에 맞추기"></label>`;
+  box.insertAdjacentHTML('beforeend', split);
   $('wkFollow').onchange = e => { saveSet({ weekFollow: e.target.checked }); if (data) render(data); };
+  $('sgEdit').onclick = e => { e.preventDefault(); sgEditOpen(); };
   setTLDR('weekBody', W.per != null && done < g.weekly ? `남은 ${W.L.length}일 동안 하루 ${hm(W.per)}씩 하면 주간 목표 ${hm(g.weekly)}을 채워요.` : done >= g.weekly ? '이번 주 목표를 채웠어요.' : '');
 }
 
@@ -82,16 +91,18 @@ function bookPace(d, b) {
 function bookAdd(id, n, end) {
   const B = books(), b = B.find(x => x.id === id); if (!b) return;
   n = Math.min(n, b.total - b.done); if (n <= 0) return;
-  const from = b.done + 1, to = b.done + n; b.done = to;
+  const U = bkUnitsAt(b, b.done + 1, b.done + n), label = bkSpan(b, b.done + 1, b.done + n, true);   // 목차 체크표를 쓰면 안 한 단원부터
+  const S = bkMarked(b); U.forEach(u => S.add(u)); bkSetMarks(b, S);
   const lid = b.rev ? xUid() : null;
-  if (lid) { const L = xGet('yp-learn', []); L.push({ id: lid, label: `${b.name} ${bkRange(b, from, to)}`, sub: b.sub, date: end }); xSet('yp-learn', L.filter(x => x.date >= addDays(end, -30))); }
-  b.log = (b.log || []).concat({ date: end, n, lid }).slice(-80);
+  if (lid) { const L = xGet('yp-learn', []); L.push({ id: lid, label: `${b.name} ${label}`, sub: b.sub, date: end }); xSet('yp-learn', L.filter(x => x.date >= addDays(end, -30))); }
+  b.log = (b.log || []).concat({ date: end, n: U.length, lid, u: U }).slice(-80);
   saveBooks(B);
 }
 function bookUndo(id, end) {
   const B = books(), b = B.find(x => x.id === id); if (!b) return;
   const i = (b.log || []).map(l => l.date).lastIndexOf(end); if (i < 0) return;
-  const l = b.log.splice(i, 1)[0]; b.done = Math.max(0, b.done - l.n);
+  const l = b.log.splice(i, 1)[0];
+  if (l.u) { const S = bkMarked(b); l.u.forEach(u => S.delete(u)); bkSetMarks(b, S); } else { b.done = Math.max(0, b.done - l.n); delete b.marks; }
   if (l.lid) xSet('yp-learn', xGet('yp-learn', []).filter(x => x.id !== l.lid));
   saveBooks(B);
 }
@@ -120,7 +131,7 @@ function bookTestToday(d, b) {
 let bookFormOpen = false, bookEdit = null;
 function renderBooks(d) {
   const box = $('bookBody'); if (!box) return;
-  const end = d.period.end, B = books();
+  const end = d.period.end; bookPlanInit(end); const B = books();
   const dd = (d.ddays || [])[0], defDue = dd && dd.date > end ? String(dd.date).slice(0, 10) : addDays(end, 30);
   const subs = subjList(d), rOpts = cur => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(r => `<option value="${r}" ${r === cur ? 'selected' : ''}>${r}회독</option>`).join('');
   box.innerHTML = (B.length ? B.map(b => {
@@ -132,14 +143,16 @@ function renderBooks(d) {
       <div class="bk-top"><span><i class="dot" style="background:${subjectColor(b.sub)}"></i> <b>${esc(b.name)}</b> <span class="bk-round">${r}회독</span></span><span>${b.done}/${b.total} · ${pct}%</span></div>
       <div class="gb-track"><i class="${fin ? 'done' : ''}" style="width:${pct}%"></i></div>
       <div class="bk-sub">${status}${P.todayN ? ` · 오늘 +${P.todayN}${P.per && P.todayN >= P.per ? ' ✓' : ''}` : ''}${b.rev ? ' · 복습 알림' : ''}</div>
-      ${tocOf(b) && !fin && tocOf(b)[b.done] ? `<div class="bk-sub">다음: <b>${esc(tocOf(b)[b.done][0])}</b> ${esc(tocOf(b)[b.done][1])}</div>` : ''}
+      ${(() => { const T = tocOf(b), u = fin ? null : bkNextUnit(b); return T && u && T[u - 1] ? `<div class="bk-sub">다음: <b>${esc(T[u - 1][0])}</b> ${esc(T[u - 1][1])}</div>` : ''; })()}
+      ${fin ? '' : bookLateHtml(d, b)}
       ${tt ? (() => { const v = xGet('yp-test-done', {})[`${b.id}|${end}`]; return `<div class="bk-test"><span>📝 오늘 테스트: <b>${bkRange(b, tt.a, tt.b)}</b> <small>${tt.why}</small></span>${v ? `<b class="bk-ok">✓${v > 1 ? ` ${v}%` : ''}</b>` : `<button class="btn" data-bscore>결과 넣기</button>`}</div>${!v && scoreAsk === 't:' + b.id ? scoreAskHtml({ key: 't:' + b.id }) : ''}`; })() : ''}
       ${testStatsHtml(b)}
+      ${bookTocHtml(b)}
       ${done ? `<div class="bk-sub">끝낸 회독: ${done}</div>` : ''}
       ${bookEdit === b.id ? `<div class="goalform" style="margin:8px 0 0"><label>목차 <select data-be="toc"><option value="">없음</option>${Object.entries(BOOK_TOC).filter(([, v]) => v.items).map(([k, v]) => `<option value="${k}" ${b.toc === k ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label><label>회독 <select data-be="round">${rOpts(r)}</select> 전체 <input type="number" data-be="total" min="1" value="${b.total}"> 한 것 <input type="number" data-be="done" min="0" value="${b.done}"></label>
         <label>마감일 <input type="date" data-be="due" value="${b.due || defDue}" style="width:150px"></label><button class="btn primary" data-bsave>저장</button></div>` : ''}
       <div class="bk-btns">${fin ? `<button class="btn" data-bround>${r + 1}회독 시작</button>` : `<button class="btn" data-bn="1">+1</button>${P.per && P.per - P.todayN > 1 ? `<button class="btn" data-bn="${P.per - P.todayN}">+${P.per - P.todayN} (오늘 남은 분량)</button>` : ''}
-        ${P.todayN ? '<button class="btn" data-bundo>되돌리기</button>' : ''}`}<button class="btn" data-bedit>${bookEdit === b.id ? '닫기' : '수정'}</button><button class="btn" data-bdel>삭제</button></div>
+        ${P.todayN ? '<button class="btn" data-bundo>되돌리기</button>' : ''}`}${tocOf(b) ? `<button class="btn" data-btoc>${bookToc === b.id ? '목차 닫기' : '📑 목차 체크'}</button>` : ''}<button class="btn" data-bedit>${bookEdit === b.id ? '닫기' : '수정'}</button><button class="btn" data-bdel>삭제</button></div>
     </div>`;
   }).join('') : '<div class="empty">교재를 넣으면 마감일까지 하루 분량을 계산해 할 일 제안에 넣어 줘요.</div>') +
     `<div class="goalform bk-form" id="bookForm" ${bookFormOpen ? '' : 'hidden'}>
@@ -169,7 +182,7 @@ function renderBooks(d) {
     const name = $('bkName').value.trim(), total = Math.max(1, +$('bkTotal').value || 0), done = Math.min(total, Math.max(0, +$('bkDone').value || 0));
     if (!name) { $('bkName').focus(); return; }
     if (!$('bkTotal').value) { $('bkTotal').focus(); return; }
-    const B2 = books(); B2.push({ id: xUid(), name: name.slice(0, 30), sub: $('bkSub').value, unit: $('bkUnit').value, total, done, due: $('bkDue').value || defDue, rev: $('bkRev').checked, round: +$('bkRound').value || 1, rounds: [], start: end, log: [], toc: ($('bkPreset') && BOOK_TOC[$('bkPreset').value] && BOOK_TOC[$('bkPreset').value].items) ? $('bkPreset').value : undefined });
+    const B2 = books(); B2.push({ id: xUid(), name: name.slice(0, 30), sub: $('bkSub').value, unit: $('bkUnit').value, total, done, due: $('bkDue').value || defDue, rev: $('bkRev').checked, round: +$('bkRound').value || 1, rounds: [], start: end, log: [], plan: { from: end, done, due: $('bkDue').value || defDue }, toc: ($('bkPreset') && BOOK_TOC[$('bkPreset').value] && BOOK_TOC[$('bkPreset').value].items) ? $('bkPreset').value : undefined });
     saveBooks(B2); bookFormOpen = false; if (data) render(data);
   };
   box.querySelectorAll('[data-bscore]').forEach(btn => btn.onclick = () => { const id = btn.closest('.book').dataset.id; scoreAsk = scoreAsk === 't:' + id ? null : 't:' + id; renderBooks(d); });
@@ -182,11 +195,16 @@ function renderBooks(d) {
     const rd = el.querySelector('[data-bround]'); if (rd) rd.onclick = () => upd(b => {
       // 다음 회독: 처음부터, 마감일은 지난 회독 걸린 날의 60% 뒤 (최소 7일)
       const r = b.round || 1, from = (b.rounds || []).slice(-1)[0], took = Math.max(7, Math.round((Date.parse(end) - Date.parse((from && from.at) || b.start || addDays(end, -30))) / 86400e3));
-      b.rounds = (b.rounds || []).concat({ r, at: end }); b.round = r + 1; b.done = 0; b.due = addDays(end, Math.max(7, Math.ceil(took * 0.6)));
+      b.rounds = (b.rounds || []).concat({ r, at: end }); b.round = r + 1; b.done = 0; delete b.marks; b.due = addDays(end, Math.max(7, Math.ceil(took * 0.6)));
+      b.plan = { from: end, done: 0, due: b.due };
     });
     el.querySelector('[data-bedit]').onclick = () => { bookEdit = bookEdit === id ? null : id; renderBooks(d); };
     const sv = el.querySelector('[data-bsave]'); if (sv) sv.onclick = () => { const v = k => el.querySelector(`[data-be="${k}"]`).value; bookEdit = null; upd(b => {
-      b.total = Math.max(1, +v('total') || b.total); b.done = Math.min(b.total, Math.max(0, +v('done') || 0)); b.round = +v('round') || 1; b.due = v('due') || b.due; b.toc = v('toc') || undefined; }); };
+      const nd = Math.max(0, +v('done') || 0), nt = Math.max(1, +v('total') || b.total);
+      if (nd !== b.done || nt !== b.total) { delete b.marks; b.total = nt; b.done = Math.min(nt, nd); }
+      b.round = +v('round') || 1; b.due = v('due') || b.due; b.toc = v('toc') || undefined; bkReplan(b, end); }); };
+    const tc = el.querySelector('[data-btoc]'); if (tc) tc.onclick = () => { bookToc = bookToc === id ? null : id; renderBooks(d); };
+    const bk = B.find(x => x.id === id); if (bk) { bindBookToc(el, bk, end); bindBookLate(el, d, bk); }
     el.querySelector('[data-bdel]').onclick = e => armDelete(e.target, () => { saveBooks(books().filter(x => x.id !== id)); if (data) render(data); });
   });
   const act = B.filter(b => b.done < b.total), today = act.map(b => [b, bookPace(d, b)]).filter(([, P]) => P.per && P.todayN < P.per);
@@ -248,7 +266,7 @@ function extraSuggest(d, days, push) {
       if (isRest(day) || cur >= b.total) return;
       const n = di === 0 ? Math.max(0, P.per - P.todayN) : P.per; if (!n) return;
       const from = cur + 1, to = Math.min(b.total, cur + n); cur = to;
-      push(day, `${b.name} ${bkRange(b, from, to)}${bkTopic(b, from, to)}`, b.sub, '진도표', 'next', 3);
+      push(day, `${b.name} ${bkSpan(b, from, to)}`, b.sub, '진도표', 'next', 3);
       if (di > 0) { const t = bookTest(b, cur, day, P.per); if (t) push(day, `${b.name} ${bkRange(b, t.a, t.b)} 테스트`, b.sub, '단어 테스트', 'rep', 2); }
     });
   });
@@ -389,7 +407,6 @@ const GLOSS = {
   '리포트': '고른 기간의 공부시간·목표 달성·과목 비율을 정리해요. 회고 탭에서 오늘·이번 주·이번 달을 골라 지난 기간과 비교해요.',
   '할 일 제안': '최근 할 일, 과목별 공부 비율, 교재 진도표, 복습 일정으로 날짜별 할 일을 만들어요. 중요도 높음 = 적게 했거나 밀린 과목, 보통 = 이어서 할 것, 낮음 = 여유 있을 때.',
   '목표·도전과제': '하루·주간 목표를 얼마나 채웠는지, 칸마다 정한 도전과제(집중·할 일·시간표·이번 달·순위)를 얼마나 했는지 막대로 보여요.',
-  '과목별 주간 목표': '과목마다 이번 주 목표 시간을 정하면, 지금까지 한 시간과 비교해 보여요. 할 일 제안과 주간 계획판의 과목 나누기에도 쓰여요.',
   '일별 공부시간': '날마다 과목별로 쌓은 막대가 공부시간이에요. 위쪽 선은 그날 처음 시작한 시각과 마지막으로 끝낸 시각(열품타 기준)이에요.',
   '과목별 비율': '고른 기간에 과목마다 공부한 시간과 비율이에요. 과목을 누르면 그 과목만의 일별 그래프가 열려요.',
   '공부 패턴 진단': '최근 30일 기록으로 공부 시간대, 잘 되는 시간, 집중 길이, 쉬는 시간, 요일 습관을 진단해요. 줄을 누르면 자세한 카드로 가요.',
@@ -400,17 +417,15 @@ const GLOSS = {
   '달력': '날마다 공부한 시간을 색 진하기로 보여 줘요. 진할수록 많이 했고, ✓는 하루 목표 달성, 🌿는 쉬는 날, 📝는 모의고사 본 날, 🎯는 디데이예요. 날짜를 누르면 그날 기록과 컨디션이 보여요.',
   '그룹 비교': '열품타 그룹에서 이번 주 내 순위예요. 내 시간은 개인 기록, 다른 사람은 그룹 기록 기준이라 열품타 앱 숫자와 조금 다를 수 있어요.',
   '그룹 순위·라이벌': '위쪽은 그룹에서 나보다 바로 위에 있는 사람(또는 직접 고른 사람)과 오늘·이번 주 공부시간, 요일별 승부예요. 아래쪽은 지난 3주와 이번 주의 그룹 순위 흐름이에요. 내 시간은 개인 기록, 다른 사람은 그룹 기록으로 다시 계산하고, 지난 주 기록은 한 번 받으면 폰에 저장해 둬요.',
-  '열품타 할 일': '열품타 앱에 적은 할 일이에요. 앱에서는 읽기만 할 수 있어서, 고치려면 열품타 앱에서 바꿔야 해요.',
-  '내 시간표': '직접 만드는 하루 시간표예요. 칸을 누르면 바꿀 수 있고, 평일·주말 틀을 저장해 두면 다음 날에 자동으로 넣어요. 실제 기록과 비교해 실행률을 계산해요.',
+  '내 시간표': '직접 만드는 하루 시간표예요. 칸을 누르면 바꿀 수 있고, 평일·주말 틀을 저장해 두면 다음 날에 자동으로 넣어요. 오늘은 지난 칸마다 그 시간에 그 과목을 실제로 한 시간과 실행률(%)이 붙고, 아래에서 지난 날 실행률을 볼 수 있어요.',
   '추천 시간표': '최근 30일 습관(잘 되는 시간, 집중 길이, 식사 시간)과 과목 배분으로 만든 시간표예요. "내 시간표에 넣기"로 옮겨서 고칠 수 있어요.',
-  '시간표 실행률': '내 시간표의 칸마다 실제로 그 과목을 공부한 시간이 얼마나 겹치는지 계산해요.',
-  '이번 주 계획': '이번 주 목표에서 이미 한 시간을 빼고, 남은 날(쉬는 날 제외)에 똑같이 나눠요. 켜 두면 하루 목표가 매일 자동으로 바뀌어요.',
-  '교재 진도표': '교재의 전체 분량과 마감일을 넣으면 하루 분량을 계산해요. 오늘 한 만큼 ＋를 누르면 진도가 오르고, 할 일 제안에도 다음 범위가 들어가요. 단어책은 회독 수에 따라 테스트 범위를 제안해요: 1회독은 어제·오늘 범위, 2회독은 최근 5일치, 3회독부터는 책 전체를 돌아가며, 일요일엔 누적 테스트. 테스트를 체크할 때 맞힌 비율을 고르면, 80%가 안 된 범위는 다음 날 다시 테스트에 나와요. "목록에서 고르기"로 넣은 교재는 진도 제안에 목차 제목이 같이 나와요.',
+  '이번 주 계획': '이번 주 목표에서 이미 한 시간을 빼고, 남은 날(쉬는 날 제외)에 똑같이 나눠요. 켜 두면 하루 목표가 매일 자동으로 바뀌어요. 아래 "과목별 목표"에서 과목마다 이번 주 목표를 정하면, 지금까지 한 시간과 남은 날 하루 몇 분씩 해야 하는지 보여 줘요. 할 일 제안의 과목 나누기에도 쓰여요.',
+  '교재 진도표': '교재의 전체 분량과 마감일을 넣으면 하루 분량을 계산해요. 오늘 한 만큼 ＋를 누르면 진도가 오르고, 할 일 제안에도 다음 범위가 들어가요. 단어책은 회독 수에 따라 테스트 범위를 제안해요: 1회독은 어제·오늘 범위, 2회독은 최근 5일치, 3회독부터는 책 전체를 돌아가며, 일요일엔 누적 테스트. 테스트를 체크할 때 맞힌 비율을 고르면, 80%가 안 된 범위는 다음 날 다시 테스트에 나와요. "목록에서 고르기"로 넣은 교재는 진도 제안에 목차 제목이 같이 나와요. "📑 목차 체크"를 누르면 단원 목록이 펼쳐져서, 순서대로 안 푸는 책도 한 단원씩 체크할 수 있어요. 처음 계획보다 2일치 넘게 밀리면 "마감일 미루기"와 "하루 분량 늘리기" 중에서 고를 수 있어요.',
   '오늘 복습': '한 번 공부한 범위를 1일·3일·7일 뒤에 다시 보면 오래 기억해요. 교재 진도표나 열품타 할 일(Day 12~13처럼 적은 것)에서 자동으로 만들어요.',
   '모의고사 점수': '시험을 볼 때마다 점수를 넣으면 점수 변화와 그 사이 공부한 시간을 보여 줘요. 이 폰에만 저장돼요.',
   '내 성장 기록': '지금까지 쌓은 시간, 공부한 날, 최고 기록과 과목별 연속 공부일이에요. 쉬는 날로 정한 요일은 연속일이 끊기지 않아요.',
   '오늘 한눈에': '다음 교시, 오늘 할 일, 아직 못 채운 도전과제, 라이벌, 컨디션을 한 장에 모았어요. 줄을 누르면 그 페이지로 가요.',
-  '오늘 할 일': '내 계획, 반복 할 일, 오늘 복습, 교재 진도·테스트, 열품타 할 일을 한 목록에 모았어요. "반복 할 일"에 한 번 만들어 두면 고른 요일마다 알아서 들어가요. 체크하면 진도·복습 기록도 같이 바뀌어요. 열품타 할 일은 열품타 앱에서만 체크할 수 있어요.',
+  '오늘 할 일': '내 계획, 반복 할 일, 오늘 복습, 교재 진도·테스트, 열품타 할 일을 한 목록에 모았어요. "반복 할 일"에 한 번 만들어 두면 고른 요일마다 알아서 들어가요. 체크하면 진도·복습 기록도 같이 바뀌어요. 줄을 길게 누르고 끌면 순서를 바꿀 수 있고, 바꾼 순서대로 시간표 칸에 할 일이 붙어요. "복사"를 누르면 남은 할 일을 열품타에 붙여 넣기 좋게 한 번에 복사해요. 열품타 할 일은 열품타 앱에서만 체크할 수 있고, 맨 아래 "지난 7일 열품타 할 일"을 펼치면 과목별 완료와 실제 공부시간을 볼 수 있어요.',
   '앞으로 할 일 제안': '내일부터 일주일 동안 할 일을 제안해요. ＋로 담으면 그날 "오늘 할 일"에 나와요. 중요도 높음 = 적게 했거나 밀린 과목, 보통 = 이어서 할 것, 낮음 = 여유 있을 때.',
   '시험 시간 적응': '편입 시험이 열리는 시간에 공부하는 습관이 있는지 봐요. 켜 두면 추천 시간표의 시작 시각을 매주 30분씩 당겨서 시험 시간에 맞춰요.',
   '컨디션과 공부': '하루 마무리나 홈에서 고른 컨디션과 그날 공부시간을 비교해요. 3일 이상 기록하면 보여요.',

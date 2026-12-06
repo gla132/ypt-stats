@@ -8,6 +8,7 @@ function renderMore(d) {
   renderMood(d);
   renderExam(d);
   renderGoalLevel(d);
+  if (typeof renderMore6 === 'function') renderMore6(d);
   if (typeof applyHidden === 'function') applyHidden();
 }
 
@@ -20,8 +21,9 @@ function todayItems(d) {
     const P = bookPace(d, b);
     if (!P.per || (b.done >= b.total && !P.todayN) || (isRest(end) && !P.todayN)) return;
     const done = P.todayN >= P.per || b.done >= b.total, n = Math.max(0, P.per - P.todayN);
-    const title = done ? `${b.name} 오늘 ${unitN(b.unit, P.todayN)}` : `${b.name} ${bkRange(b, b.done + 1, Math.min(b.total, b.done + n))}${bkTopic(b, b.done + 1, Math.min(b.total, b.done + n))}`;
-    out.push({ src: 'book', key: 'b:' + b.id, id: b.id, n, title, sub: b.sub, done });
+    const title = done ? `${b.name} 오늘 ${unitN(b.unit, P.todayN)}` : `${b.name} ${bkSpan(b, b.done + 1, Math.min(b.total, b.done + n))}`;
+    const late = !done && typeof bookBehind === 'function' ? bookBehind(d, b) : null;
+    out.push({ src: 'book', key: 'b:' + b.id, id: b.id, n, title, sub: b.sub, done, note: late ? `${late.lag}일 밀림` : '' });
     const t = b.done < b.total || P.todayN ? bookTestToday(d, b) : null, TD = xGet('yp-test-done', {});
     const tItem = (key, tk, a, z, extra) => { const v = TD[tk], rng = bkRange(b, a, z); return Object.assign({ src: 'test', key, tk, bid: b.id, ta: a, tb: z, round: b.round || 1, rng, title: `${b.name} ${rng} 테스트`, sub: b.sub, done: !!v }, extra(v)); };
     if (t && !isRest(end)) out.push(tItem('t:' + b.id, `${b.id}|${end}`, t.a, t.b, v => ({ note: v > 1 ? `${v}%` : t.why.split(' · ')[1] })));
@@ -33,7 +35,8 @@ function todayItems(d) {
   ((d.todos && d.todos.items) || []).filter(x => String(x.date || '').slice(0, 10) === end)
     .forEach((x, i) => out.push({ src: 'ypt', key: 'y:' + i, title: x.title || '', sub: x.subject || '', done: isDoneTodo(x) }));
   const ord = { rev: 0, book: 1, test: 2, rpt: 3, plan: 4, ypt: 5 };
-  return out.sort((a, b) => a.done - b.done || ord[a.src] - ord[b.src]);
+  const O = typeof tdOrder === 'function' ? tdOrder(end) : [], oi = k => { const i = O.indexOf(k); return i < 0 ? 1e3 : i; };   // 직접 바꾼 순서가 먼저
+  return out.map((x, i) => [x, i]).sort(([a, ia], [b, ib]) => a.done - b.done || (O.length ? oi(a.key) - oi(b.key) : 0) || ord[a.src] - ord[b.src] || ia - ib).map(x => x[0]);
 }
 function toggleToday(d, it, on, p) {
   const end = d.period.end;
@@ -79,11 +82,13 @@ function renderTodayList(d) {
       <div class="gb-track" style="margin-bottom:6px"><i class="${!left ? 'done' : ''}" style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>` + items.map(it => itemRow(it, true)).join('')
     : `<div class="empty">${isRest(end) ? '🌿 쉬는 날이에요. 오늘 할 일이 없어요.' : '오늘 할 일이 아직 없어요. 아래 "더 넣기"에서 골라 담아 보세요.'}</div>`) +
     `<div class="gb-text" style="margin-top:8px"><span>복습 예정: 내일 ${nx[0]}개 · 모레 ${nx[1]}개</span></div>
-    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn" id="tdRpt">${repeatOpen ? '닫기' : `🔁 반복 할 일${repeats().length ? ` ${repeats().length}개` : ''}`}</button><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
+    <div class="td-btns"><button class="btn" id="tdCopy">📋 복사</button><button class="btn" id="tdRpt">${repeatOpen ? '닫기' : `🔁 반복 할 일${repeats().length ? ` ${repeats().length}개` : ''}`}</button><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
     ${repeatPanelHtml(d)}
     <div id="tdSugg" ${todayMoreOpen ? '' : 'hidden'}>${sugg.map(sg => `<div class="sug"><span class="pri p${sg.pri}">${PRI[sg.pri]}</span><span><i class="dot" style="background:${subjectColor(sg.subject || '기타')};margin-right:5px"></i>${esc(sg.title)}</span>
       <span class="why ${sg.kind}">${esc(sg.why)}</span><button data-add="${esc(sg.title)}" data-s="${esc(sg.subject || '')}" aria-label="오늘 할 일에 담기">＋</button></div>`).join('') || '<div class="empty">더 제안할 게 없어요.</div>'}</div>`;
   bindItems(box, d, items);
+  if (typeof bindTdDrag === 'function') bindTdDrag(box, d);
+  $('tdCopy').onclick = () => tdCopy(d, $('tdCopy'));
   $('tdMore').onclick = () => { todayMoreOpen = !todayMoreOpen; renderTodayList(d); };
   $('tdRpt').onclick = () => { repeatOpen = !repeatOpen; renderTodayList(d); };
   bindRepeat(d);

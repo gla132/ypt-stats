@@ -5,13 +5,17 @@
   icons/icon-192.png     192x192
   icons/icon-512.png     512x512
   icons/maskable-512.png 512x512  (안드로이드용, 가장자리 여백 넉넉히)
-그리고 manifest.webmanifest 의 아이콘 목록을 맞춰 줌.
+  icons/splash/*.png      아이폰 시작 화면 (기종별 크기 × 어두운·밝은 화면). 앱 켤 때 하얗게 번쩍이지 않게
+그리고 manifest.webmanifest 의 아이콘 목록과 index.html 의 시작 화면 줄을 맞춰 줌.
 
-사용법:  python tools/make_icons.py
+사용법:  python tools/make_icons.py          (아이콘 + 시작 화면)
+        python tools/make_icons.py splash   (시작 화면만)
 """
 from __future__ import annotations
 
 import json
+import re
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -46,7 +50,61 @@ def draw_icon(size: int, maskable: bool = False) -> Image.Image:
     return img.resize((size, size), Image.LANCZOS)
 
 
+# 아이폰 화면 (CSS 가로, 세로, 배율) → 시작 화면 그림 크기 = 가로×배율, 세로×배율
+SPLASH_DEVICES = [
+    (440, 956, 3),  # 16 Pro Max · 17 Pro Max
+    (430, 932, 3),  # 14 Pro Max · 15 Plus/Pro Max · 16 Plus
+    (420, 912, 3),  # Air
+    (402, 874, 3),  # 16 Pro · 17 · 17 Pro
+    (393, 852, 3),  # 14 Pro · 15 · 15 Pro · 16
+    (390, 844, 3),  # 12 · 13 · 14 · 16e
+    (428, 926, 3),  # 12 Pro Max · 13 Pro Max · 14 Plus
+    (375, 812, 3),  # X · XS · 11 Pro · 12 mini · 13 mini
+    (414, 896, 3),  # XS Max · 11 Pro Max
+    (414, 896, 2),  # XR · 11
+    (414, 736, 3),  # 8 Plus
+    (375, 667, 2),  # 8 · SE 2·3세대
+]
+SPLASH_BG = {"dark": (14, 20, 32), "light": (243, 245, 250)}  # tokens.css --bg 와 같은 색
+
+
+def draw_splash(w: int, h: int, mode: str) -> Image.Image:
+    img = Image.new("RGB", (w, h), SPLASH_BG[mode])
+    s = round(w * 0.24)
+    icon = draw_icon(s)
+    img.paste(icon, ((w - s) // 2, round(h * 0.42 - s / 2)), icon)
+    return img
+
+
+def splash() -> None:
+    out_dir = ROOT / "icons" / "splash"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    links = []
+    for cw, ch, r in SPLASH_DEVICES:
+        for mode in ("dark", "light"):
+            name = f"icons/splash/{cw * r}x{ch * r}-{mode}.png"
+            draw_splash(cw * r, ch * r, mode).save(ROOT / name, optimize=True)
+            links.append(
+                f'<link rel="apple-touch-startup-image" href="{name}" media="(device-width: {cw}px) and (device-height: {ch}px) '
+                f'and (-webkit-device-pixel-ratio: {r}) and (orientation: portrait) and (prefers-color-scheme: {mode})">'
+            )
+    print(f"만듦: 시작 화면 {len(links)}장 (icons/splash/)")
+    # index.html 의 시작 화면 줄을 새로 씀 (표시 줄 사이)
+    idx = ROOT / "index.html"
+    html = idx.read_text(encoding="utf-8")
+    block = "<!-- splash -->\n" + "\n".join(links) + "\n<!-- /splash -->"
+    if "<!-- splash -->" in html:
+        html = re.sub(r"<!-- splash -->.*?<!-- /splash -->", lambda m: block, html, flags=re.S)
+    else:
+        html = html.replace('<link rel="manifest"', block + '\n<link rel="manifest"', 1)
+    idx.write_text(html, encoding="utf-8")
+    print("index.html 시작 화면 줄 갱신")
+
+
 def main() -> None:
+    if sys.argv[1:] == ["splash"]:
+        splash()
+        return
     (ROOT / "icons").mkdir(exist_ok=True)
     out = {
         "icon.png": draw_icon(180),
@@ -74,6 +132,7 @@ def main() -> None:
     ]
     mf.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("manifest.webmanifest 아이콘 목록 갱신")
+    splash()
 
 
 if __name__ == "__main__":

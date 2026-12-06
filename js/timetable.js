@@ -60,16 +60,28 @@ function execFor(d, day) {
   const onTime = plan.reduce((a, r) => a + blocks.filter(b => b.subject === r.sub).reduce((x, b) => x + Math.max(0, Math.min(r.e, b.e) - Math.max(r.s, b.s)), 0), 0);
   return { day, total, done, rate: done / total, onTime: Math.min(1, onTime / total), planBy, actual };
 }
+// 지난 실행률: 내 시간표 카드 아래에 날짜 칩으로 (누르면 과목별 자세히)
+let exSel = null;
 function renderExec(d) {
-  const days = Object.keys(ttSaved()).filter(x => x <= d.period.end).sort().reverse().slice(0, 7);
-  const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
-  const L = days.map(x => execFor(d, x)).filter(Boolean);
-  if (!L.length) { setTLDR('execBody', ''); $('execBody').innerHTML = '<div class="empty">"내 시간표"를 채우면, 그날 실제 기록과 비교해 보여 드려요.</div>'; return; }
+  const box = $('execBody'); if (!box) return;
+  const days = Object.keys(ttSaved()).filter(x => x < d.period.end).sort().reverse().slice(0, 7);
+  const L = days.map(x => execFor(d, x)).filter(Boolean).reverse();
+  if (!L.length) { box.innerHTML = ''; return; }
   const avg = Math.round(L.reduce((a, x) => a + x.rate, 0) / L.length * 100);
-  setTLDR('execBody', `내 시간표를 평균 ${avg}% 해냈어요.`);
-  $('execBody').innerHTML = L.map(x => `<div class="goalrow"><div class="gr-top"><span>${md(x.day)}${x.day === d.period.end ? ' · 오늘(진행 중)' : ''} <b>${hm(x.done)}</b> / ${hm(x.total)}</span><span>${Math.round(x.rate * 100)}%</span></div>
-    <div class="gb-track"><i class="${x.rate >= 1 ? 'done' : ''}" style="width:${Math.min(100, x.rate * 100)}%"></i></div>
-    <div class="gb-text"><span>${Object.entries(x.planBy).map(([k, v]) => `${esc(k)} ${hm(Math.min(v, x.actual[k] || 0))}/${hm(v)}`).join(' · ')}</span><span>시간 지킴 ${Math.round(x.onTime * 100)}%</span></div></div>`).join('');
+  if (!L.some(x => x.day === exSel)) exSel = null;
+  const S = L.find(x => x.day === exSel);
+  box.innerHTML = `<div class="subhead">지난 실행률 <small>평균 ${avg}% · 누르면 자세히</small></div>
+    <div class="ex-days">${L.map(x => { const p = Math.round(x.rate * 100); return `<button class="ex-d${x.day === exSel ? ' on' : ''}" data-exd="${x.day}"><span>${+x.day.slice(5, 7)}/${+x.day.slice(8)} ${wdOf(x.day)}</span><b class="${p >= 80 ? 'up' : p < 50 ? 'down' : ''}">${p}%</b><i><em style="width:${Math.min(100, p)}%"></em></i></button>`; }).join('')}</div>
+    ${S ? `<div class="ex-det"><b>${hm(S.done)}</b> / ${hm(S.total)} · 시간 지킴 ${Math.round(S.onTime * 100)}%<br>${Object.entries(S.planBy).map(([k, v]) => `<i class="dot" style="background:${subjectColor(k)}"></i> ${esc(k)} ${hm(Math.min(v, S.actual[k] || 0))}/${hm(v)}`).join(' · ')}</div>` : ''}`;
+  box.querySelectorAll('[data-exd]').forEach(b => b.onclick = () => { exSel = exSel === b.dataset.exd ? null : b.dataset.exd; renderExec(d); });
+}
+// 내 시간표 한 칸의 실제: 그 시간 안에 같은 과목을 한 시간 (오늘, 시작한 칸만)
+function slotExec(r, act, now) {
+  if (r.s >= now) return null;
+  const until = Math.min(r.e, now), plan = until - r.s;
+  const ov = b => Math.max(0, Math.min(until, b.e) - Math.max(r.s, b.s));
+  const same = act.filter(b => b.subject === r.sub).reduce((a, b) => a + ov(b), 0), other = act.filter(b => b.subject !== r.sub).reduce((a, b) => a + ov(b), 0);
+  return { plan, same, other, live: r.e > now, rate: plan ? same / plan : 0 };
 }
 // 추천 시간표: 평소 시작~끝 시각 안에서, 집중 길이만큼 공부하고 효과 좋았던 만큼 쉼. 과목은 그 과목이 잘 되던 시간대에 배치.
 // 식사 시간: 설정에서 정한 시각, '자동'이면 내 기록에서 오래 쉬던 시각, 없으면 12:30·6:30
@@ -259,12 +271,14 @@ function renderMyTt(d) {
   const opts = cur => subs.map(k => `<option ${k === cur ? 'selected' : ''}>${esc(k)}</option>`).join('');
   let html = '';
   const TDm = ttOffset === 0 && typeof ttTodoMap === 'function' ? ttTodoMap(d, rows) : [];
+  const nowM = nowMin5(), EX = ttOffset === 0 ? execFor(d, day) : null;
+  if (EX && rows.some(r => r.s < nowM)) html += `<div class="mt-sum"><span>오늘 실행률 <b>${Math.round(EX.rate * 100)}%</b> · 시간 지킴 ${Math.round(EX.onTime * 100)}%</span><span>${hm(EX.done)} / ${hm(EX.total)}</span></div>`;
   rows.forEach((r, i) => {
     if (i > 0 && r.s > rows[i - 1].e) { const ml = mealsFor(d.habits).find(m => m.s < r.s && m.e > rows[i - 1].e); html += `<div class="mt-gap">${ml ? '🍚' : '☕'} 쉬기 ${hm(r.s - rows[i - 1].e)}${ml ? ` · ${ml.name}` : ''}</div>`; }
     if (i > 0 && r.s < rows[i - 1].e) html += `<div class="mt-gap warn">⚠️ 앞 칸과 ${hm(rows[i - 1].e - r.s)} 겹쳐요</div>`;
     html += `<div class="mt-row" style="border-left-color:${subjectColor(r.sub)}" data-i="${i}">
       <input type="time" step="600" value="${toHHMM(r.s)}" data-f="s" aria-label="시작"><span class="tl">~</span><input type="time" step="600" value="${toHHMM(r.e)}" data-f="e" aria-label="끝">
-      <select data-f="sub" aria-label="과목">${opts(r.sub)}</select><button data-del="${i}" aria-label="칸 지우기">✕</button></div>${TDm[i] ? `<div class="mt-todo" style="border-left-color:${subjectColor(r.sub)}">→ ${esc(TDm[i])}</div>` : ''}`;
+      <select data-f="sub" aria-label="과목">${opts(r.sub)}</select><button data-del="${i}" aria-label="칸 지우기">✕</button></div>${(() => { const X = ttOffset === 0 ? slotExec(r, act, nowM) : null; if (!X || X.plan < 5) return ''; const p = Math.round(X.rate * 100); return `<div class="mt-x"><span>${X.live ? '진행 중 · ' : ''}계획 ${hm(X.plan)} → 실제 <b>${hm(X.same)}</b></span><b class="${p >= 80 ? 'up' : p < 50 ? 'down' : ''}">${p}%</b>${X.other >= 5 ? `<small>다른 과목 ${hm(X.other)}</small>` : ''}</div>`; })()}${TDm[i] ? `<div class="mt-todo" style="border-left-color:${subjectColor(r.sub)}">→ ${esc(TDm[i])}</div>` : ''}`;
   });
   $('myTtBody').innerHTML = html || `<div class="empty">아직 ${md(day)} 시간표가 없어요.<br>"추천 시간표 넣기"로 채우거나 "＋ 칸 추가"로 직접 만들어 보세요.</div>`;
   const upd = (i, f, v) => {
