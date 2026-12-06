@@ -225,14 +225,20 @@ async function fetchRaw() {
   const prevStart = addDays(start, -MAXD), prevEnd = addDays(start, -1);
   const wideStart = [prevStart, end.slice(0, 8) + '01', HISTORY_START].sort()[0];   // 10월 1일부터 항상 함께 받음
   const gid = ((me.groups || []).find(g => g.group_id) || {}).group_id;
-  const [tls, wide, prev30, meRange, grp] = await Promise.all([
+  const pmFirst = addDays(end.slice(0, 8) + '01', -1).slice(0, 8) + '01';   // 지난달 1일: 이번 달 회고에서 과목끼리 비교하려고 함께 받음
+  const [tls, wide, prev30, meRange, grp, old] = await Promise.all([
     tool(key, 'study_full_timelines', { start_date: start, end_date: end }),
     tool(key, 'study_trend', { start_date: wideStart, end_date: end }),
     tool(key, 'study_trend', { start_date: prevStart, end_date: prevEnd }),
     tool(key, 'me_all', { start_date: start, end_date: end }).catch(() => ({})),   // 30일치 할 일
     gid ? tool(key, 'groups_all', { group_id: gid, start_date: start, end_date: end }).catch(() => null) : null,   // 열품타 기준 시작·종료 시각
+    pmFirst < start ? tool(key, 'study_full_timelines', { start_date: pmFirst, end_date: addDays(start, -1) }).catch(() => null) : null,
   ]);
-  return { at: Date.now(), end, me, tls, wide, prev30, todos: meRange.todos || null, ypDays: ypDaysFrom(grp) };
+  return { at: Date.now(), end, me, tls, wide, prev30, todos: meRange.todos || null, ypDays: ypDaysFrom(grp), old: old && old.days ? { days: old.days.map(x => ({ date: x.date, sub: subjMinutes(x.timeline) })) } : null };
+}
+// 하루 타임라인 → 과목별 분 (오래된 날은 과목 합계만 저장해 폰 저장 공간을 아낌)
+function subjMinutes(tl) {
+  const o = {}; cleanBlocks(tl).forEach(b => o[b.subject] = (o[b.subject] || 0) + b.minutes); return o;
 }
 
 // 열품타가 기록한 그날의 시작·종료 시각 ("12:27", "00:49") → 오전 5시 기준 분
@@ -275,6 +281,8 @@ function statsFor(nDays) {
   st.updated_at = new Date(r.at).toISOString();
   if (r.demo) st.demo = true;
   st.habits = analyzeHabits(allDays, r.ypDays || {});
+  // 30일보다 오래된 날(지난달 초)은 과목 합계만: 이번 달 회고·연속일 계산에 씀
+  ((r.old && r.old.days) || []).forEach(x => { if (!st.habits.byDay[x.date]) st.habits.byDay[x.date] = x.sub; });
   return st;
 }
 
@@ -298,7 +306,7 @@ async function fetchMonthNow(ym) {
 let demoGroups = null, groupCache = { at: 0, list: null };
 async function loadGroups(d) {
   const body = $('groupBody');
-  if (!d.groups.length) { body.innerHTML = '<div class="empty">가입한 그룹이 없어요.</div>'; return; }
+  if (!d.groups.length) { body.innerHTML = '<div class="empty">가입한 그룹이 없어요.</div>'; if (typeof renderRival === 'function') renderRival(null, d); return; }
   try {
     let list;
     if (DEMO) list = demoGroups.map(g => g.detail);
@@ -309,8 +317,10 @@ async function loadGroups(d) {
       groupCache = { at: Date.now(), list };
     }
     body.innerHTML = list.map((g, i) => g && renderGroup(g, d.groups[i], d)).filter(Boolean).join('') || '<div class="empty">그룹 정보를 못 받아왔어요.</div>';
+    if (typeof renderRival === 'function') renderRival(list, d);
   } catch (e) {
     body.innerHTML = '<div class="empty">그룹 정보를 못 받아왔어요.</div>';
+    if (typeof renderRival === 'function') renderRival(null, d);
   }
 }
 

@@ -84,6 +84,8 @@ function mealsFor(H) {
 }
 function buildTimetable(d, offset) {
   const H = d.habits; if (!H) return null;
+  const tday = addDays(d.period.end, offset);
+  if (isRest(tday) && !(SET.lightDay === tday)) return { day: tday, rows: [], restDay: true, isToday: offset === 0, studied: 0, target: 0, meals: [], wakeM: 0, sleepM: 0 };
   const g = Object.assign({}, goals(), { daily: dayGoal(d, addDays(d.period.end, offset)) }), { alloc } = allocFor(d, g.daily);
   const left = Object.assign({}, alloc), isToday = offset === 0;
   // 오늘: 오늘 목표에서 이미 한 시간을 빼고, 과목도 이미 한 만큼 뺌
@@ -139,7 +141,7 @@ function buildTimetable(d, offset) {
     const len = Math.min(L, left[sub], target - studied, end - t, room);
     if (len < 20) break;
     const bh = H.subjBest[sub] ? H.subjBest[sub].hour : null;
-    rows.push({ s: t, e: t + len, sub, why: bh === h ? `${sub}은 ${ampm(h)}대에 가장 많이 했어요` : bh != null ? `${sub}이 잘 되는 시간: ${ampm(bh)}대` : '' });
+    rows.push({ s: t, e: t + len, sub, why: bh === h ? `${sub}${jo(sub, '은/는')} ${ampm(h)}대에 가장 많이 했어요` : bh != null ? `${sub}${jo(sub, '이/가')} 잘 되는 시간: ${ampm(bh)}대` : '' });
     left[sub] -= len; studied += len; t += len; count++;
     if (t + 20 <= end && studied < target) {
       const nm2 = meals.filter(m => m.e > t).sort((x, y) => x.s - y.s)[0];
@@ -189,12 +191,13 @@ function renderDiag(d) {
 function renderTimetable(d) {
   document.querySelectorAll('#ttSeg button').forEach(b => b.classList.toggle('on', +b.dataset.t === ttOffset));
   const T = buildTimetable(d, ttOffset);
-  if (T && T.isToday && T.target === 0) { $('ttBody').innerHTML = `<div class="empty">오늘 목표 ${hm(goals().daily)}를 이미 채웠어요 🎉 내일 시간표를 확인해 보세요.</div>`; return; }
+  if (T && T.restDay) { $('ttBody').innerHTML = `<div class="empty">${['오늘', '내일', '모레'][ttOffset]}은 쉬는 날이에요 🌿 푹 쉬고 다음 날 다시 달려요.<br><a href="#settings">쉬는 날 바꾸기</a></div>`; return; }
+  if (T && T.isToday && T.target === 0) { $('ttBody').innerHTML = `<div class="empty">오늘 목표 ${hm(dayGoal(d, d.period.end))}을 이미 채웠어요 🎉 내일 시간표를 확인해 보세요.</div>`; return; }
   if (!T || !T.rows.length) { $('ttBody').innerHTML = '<div class="empty">시간표를 만들 기록이 부족해요.</div>'; return; }
   const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
   $('ttBody').innerHTML = `<div class="gb-text" style="margin-bottom:6px"><span>${md(T.day)} · 공부 ${hm(T.studied)} · 한 번에 ${hm(T.L)} 공부, ${hm(T.B)} 쉬기</span></div>` +
-    (T.isToday ? `<p class="insight" style="margin:0 0 8px">${dayGoal(d, T.day) !== goals().daily ? '🌱 가벼운 계획 · ' : ''}오늘 목표 ${hm(dayGoal(d, T.day))} 중 <b>${hm(data.today.minutes)}</b> 했어요. 남은 <b>${hm(T.target)}</b>을 ${T.fromNow ? '지금부터' : '평소 시작 시각부터'} 채우는 시간표예요.${T.later > 0 ? ` 평소보다 ${hm(T.later)} 늦게 끝나요.` : ''}${T.studied < T.target ? ` 새벽 4시 전까지는 ${hm(T.studied)}만 넣을 수 있어요.` : ''}</p>` : '') +
-    (!T.isToday && T.earlier > 0 ? `<p class="insight" style="margin:0 0 8px">평소엔 ${tclock(T.usual)}쯤 시작해요. 하루 목표 ${hm(goals().daily)}를 채우려면 <b>${hm(T.earlier)} 일찍</b> 시작하는 걸로 짰어요.</p>` : '') +
+    (T.isToday ? `<p class="insight" style="margin:0 0 8px">${SET.lightDay === T.day ? '🌱 가벼운 계획 · ' : ''}오늘 목표 ${hm(dayGoal(d, T.day))} 중 <b>${hm(data.today.minutes)}</b> 했어요. 남은 <b>${hm(T.target)}</b>을 ${T.fromNow ? '지금부터' : '평소 시작 시각부터'} 채우는 시간표예요.${T.later > 0 ? ` 평소보다 ${hm(T.later)} 늦게 끝나요.` : ''}${T.studied < T.target ? ` 새벽 4시 전까지는 ${hm(T.studied)}만 넣을 수 있어요.` : ''}</p>` : '') +
+    (!T.isToday && T.earlier > 0 ? `<p class="insight" style="margin:0 0 8px">평소엔 ${tclock(T.usual)}쯤 시작해요. 하루 목표 ${hm(dayGoal(d, T.day))}을 채우려면 <b>${hm(T.earlier)} 일찍</b> 시작하는 걸로 짰어요.</p>` : '') +
     `<div class="gb-text" style="margin:-2px 0 8px"><span>⏰ 기상 ${tclock(T.wakeM)} · ${T.meals.map(m => `🍚 ${m.name} ${tclock(m.s)}${m.auto ? '(내 기록)' : ''}`).join(' · ')} · 🌙 취침 ${tclock(T.sleepM)} · <a href="#settings">바꾸기</a></span></div>` +
     (T.studied < T.target ? `<p class="insight" style="margin:0 0 8px">기상·취침·식사 시간을 빼면 ${hm(T.studied)}까지만 넣을 수 있어요.</p>` : '') +
     T.rows.map(r => r.rest
@@ -233,11 +236,11 @@ let clearArm = 0;
 function renderMyTt(d) {
   const day = addDays(d.period.end, ttOffset), tpl = ttTpl(), tt = tpl[dayType(day)];
   // 아직 아무것도 안 정한 날이면 평일·주말 틀을 자동으로 넣음
-  if (ttSaved()[day] === undefined && SET.tplAuto && tt && tt.length) saveTt(day, tt);
+  if (ttSaved()[day] === undefined && SET.tplAuto && tt && tt.length && !isRest(day)) saveTt(day, tt);
   const rows = (ttSaved()[day] || []).slice().sort((a, b) => a.s - b.s);
   const md = x => `${+x.slice(5, 7)}/${+x.slice(8)} (${wdOf(x)})`;
   document.querySelectorAll('#myTtSeg button').forEach(b => b.classList.toggle('on', +b.dataset.t === ttOffset));
-  const total = rows.reduce((a, r) => a + Math.max(0, r.e - r.s), 0), g = goals();
+  const total = rows.reduce((a, r) => a + Math.max(0, r.e - r.s), 0), g = { daily: dayGoal(d, day) };
   $('myTtSub').textContent = md(day);
   setTLDR('myTtBody', rows.length ? `${rows.length}칸 · 공부 ${hm(total)}${g.daily ? ` (하루 목표의 ${Math.round(total / g.daily * 100)}%)` : ''}` : '');
   // 계획 / 실제 막대 (오늘은 실제 기록도 함께)
@@ -329,8 +332,8 @@ function renderFocusChallenge(d) {
       ${LV.max ? '' : `<div class="gb-track"><i class="${LV.hit >= LV.need ? 'done' : ''}" style="width:${LV.hit / LV.need * 100}%"></i></div>
       <div class="gb-text"><span>하루 ${SET.focusCount}번 채운 날이 ${LV.need}일이 되면 올릴 수 있어요${LV.cool ? ` · 다음 제안은 ${md(LV.cool)}부터` : ''}</span></div>`}
     </div>
-    ${LV.ready ? `<div class="step"><span>💪 최근 7일 중 ${LV.hit}일이나 해냈어요. <b>${hm(LV.next)}</b>로 올려 볼까요?</span><span style="display:flex;gap:4px;flex-shrink:0"><button class="btn" data-lv="up">올리기</button><button class="btn" data-lv="no">나중에</button></span></div>` : ''}
-    ${log ? `<div class="gb-text" style="margin-top:6px"><span>${md(log.at)}에 ${hm(log.from)} → ${hm(log.to)}로 올렸어요</span></div>` : ''}
+    ${LV.ready ? `<div class="step"><span>💪 최근 7일 중 ${LV.hit}일이나 해냈어요. <b>${hm(LV.next)}</b>으로 올려 볼까요?</span><span style="display:flex;gap:4px;flex-shrink:0"><button class="btn" data-lv="up">올리기</button><button class="btn" data-lv="no">나중에</button></span></div>` : ''}
+    ${log ? `<div class="gb-text" style="margin-top:6px"><span>${md(log.at)}에 ${hm(log.from)} → ${hm(log.to)}으로 올렸어요</span></div>` : ''}
     ${C ? `<div class="goalrow" style="margin-top:12px">${chBar(C, 'row')}</div>` : ''}
     <div class="fc-chart" role="img" aria-label="날짜별 ${hm(FC.L)} 이상 집중 횟수, 점선은 하루 목표 ${SET.focusCount}번">
       <div class="fc-goal" style="bottom:${SET.focusCount / mx * 100}%"><span>목표 ${SET.focusCount}번</span></div>
@@ -359,7 +362,7 @@ function improvePlan(d) {
   const zero = vals.filter(v => v < 30).length;
   if (zero >= 3) steps.push({ t: `공부 안 한 날 줄이기`, d: `최근 30일 중 ${zero}일은 30분도 못 했어요. 이런 날을 절반으로 줄이면`, gain: Math.round(zero / 2 * (avg * 30 / Math.max(1, 30 - zero)) / 30) });
   // 2) 빈 시간 줄이기
-  if (H.idleMed >= 60) steps.push({ t: '공부 사이 빈 시간 줄이기', d: `첫 공부부터 마지막 공부 사이에 하루 ${hm(H.idleMed)}가 비어요. 쉬는 시간을 ${H.bestBreak ? H.bestBreak.k : '15~30분'}으로 끊어서 빈 시간을 1/3 줄이면`, gain: Math.round(H.idleMed / 3 / 10) * 10 });
+  if (H.idleMed >= 60) steps.push({ t: '공부 사이 빈 시간 줄이기', d: `첫 공부부터 마지막 공부 사이에 하루 ${hm(H.idleMed)}이 비어요. 쉬는 시간을 ${H.bestBreak ? H.bestBreak.k : '15~30분'}으로 끊어서 빈 시간을 1/3 줄이면`, gain: Math.round(H.idleMed / 3 / 10) * 10 });
   // 3) 한 번 앉는 시간 늘리기
   if (H.med < L) steps.push({ t: `한 번에 ${hm(L)} 이어 가기`, d: `지금은 한 번에 보통 ${hm(H.med)}이에요. 하루 ${H.sessPerDay}번 앉을 때 ${hm(L - H.med)}씩만 더 이어 가면`, gain: Math.round((L - H.med) * H.sessPerDay / 10) * 10 });
   // 4) 일찍 시작하기
@@ -367,7 +370,7 @@ function improvePlan(d) {
   // 5) 약한 요일 채우기
   const byWd = {}; dates.forEach((x, i) => { (byWd[wdOf(x)] = byWd[wdOf(x)] || []).push(vals[i]); });
   const wdAvg = Object.entries(byWd).map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]).sort((a, b) => a[1] - b[1]);
-  if (wdAvg.length >= 7 && wdAvg[0][1] < avg * 0.7) steps.push({ t: `${wdAvg[0][0]}요일 챙기기`, d: `${wdAvg[0][0]}요일 평균이 ${hm(wdAvg[0][1])}로 가장 적어요. ${wdAvg[0][0]}요일을 평균만큼만 해도`, gain: Math.round((avg - wdAvg[0][1]) / 7 / 10) * 10 });
+  if (wdAvg.length >= 7 && wdAvg[0][1] < avg * 0.7) steps.push({ t: `${wdAvg[0][0]}요일 챙기기`, d: `${wdAvg[0][0]}요일 평균이 ${hm(wdAvg[0][1])}으로 가장 적어요. ${wdAvg[0][0]}요일을 평균만큼만 해도`, gain: Math.round((avg - wdAvg[0][1]) / 7 / 10) * 10 });
   steps.sort((a, b) => b.gain - a.gain);
   const pick = [], acc = { v: 0 };
   steps.forEach(s => { if (s.gain >= 10 && (acc.v < gap || pick.length < 2) && pick.length < 4) { pick.push(s); acc.v += s.gain; } });
@@ -375,9 +378,9 @@ function improvePlan(d) {
 }
 function improveHtml(d) {
   const P = improvePlan(d); if (!P) return '';
-  if (P.gap <= 0) return `<div class="subhead">앞으로 목표를 채우려면</div><p class="insight" style="margin-top:0">최근 30일 하루 평균 <b>${hm(P.avg)}</b>로 하루 목표 ${hm(P.goal)}를 이미 넘고 있어요. 지금 흐름을 지키면서 집중 횟수를 하나씩 늘려 봐요.</p>`;
+  if (P.gap <= 0) return `<div class="subhead">앞으로 목표를 채우려면</div><p class="insight" style="margin-top:0">최근 30일 하루 평균 <b>${hm(P.avg)}</b>으로 하루 목표 ${hm(P.goal)}을 이미 넘고 있어요. 지금 흐름을 지키면서 집중 횟수를 하나씩 늘려 봐요.</p>`;
   return `<div class="subhead">앞으로 목표를 채우려면</div>
-    <p class="insight" style="margin-top:0">최근 30일 하루 평균은 <b>${hm(P.avg)}</b>, 하루 목표는 ${hm(P.goal)}예요. 하루 <b>${hm(P.gap)}</b>가 더 필요해요.</p>
+    <p class="insight" style="margin-top:0">최근 30일 하루 평균은 <b>${hm(P.avg)}</b>, 하루 목표는 ${hm(P.goal)}예요. 하루 <b>${hm(P.gap)}</b>이 더 필요해요.</p>
     ${P.steps.map((s, i) => `<div class="imp"><span class="no">${i + 1}</span><div><b>${s.t}</b> <span class="gain">+${hm(s.gain)}/일</span><div class="rs">${s.d} 하루 약 ${hm(s.gain)} 늘어요.</div></div></div>`).join('')}
-    <p class="insight">${P.sum >= P.gap ? `이 ${P.steps.length}가지를 하면 하루 약 <b>${hm(P.sum)}</b>이 늘어서 목표를 채울 수 있어요. 한 번에 다 하기보다 1번부터 일주일씩 바꿔 봐요.` : `이 ${P.steps.length}가지로 하루 약 <b>${hm(P.sum)}</b>이 늘어요. 남은 ${hm(P.gap - P.sum)}는 목표를 조금 낮추거나 주말에 나눠 채우는 걸 추천해요.`}</p>`;
+    <p class="insight">${P.sum >= P.gap ? `이 ${P.steps.length}가지를 하면 하루 약 <b>${hm(P.sum)}</b>이 늘어서 목표를 채울 수 있어요. 한 번에 다 하기보다 1번부터 일주일씩 바꿔 봐요.` : `이 ${P.steps.length}가지로 하루 약 <b>${hm(P.sum)}</b>이 늘어요. 남은 ${hm(P.gap - P.sum)}은 목표를 조금 낮추거나 주말에 나눠 채우는 걸 추천해요.`}</p>`;
 }

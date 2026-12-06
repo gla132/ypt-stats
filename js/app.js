@@ -97,6 +97,8 @@ function renderSettings() {
   <div class="set-group"><h3>🗓️ 시간표</h3>
     ${row('기상 시각', '일어나고 30분 뒤부터 공부를 넣어요', sel('wake', [5, 6, 7, 8, 9, 10, 11, 12].map(h => [h, ampm(h)])))}
     ${row('취침 시각', '자기 30분 전에는 공부를 끝내요', sel('sleep', [22, 23, 0, 1, 2, 3].map(h => [h, ampm(h)])))}
+    <div class="set-row" style="display:block"><div>🌿 쉬는 날</div><div class="d">고른 요일은 목표 0분, 연속 공부일이 끊기지 않고, 남은 요일의 하루 목표가 조금 늘어요 (최대 3일)</div>
+      <div class="pills rest-days" style="margin-top:8px">${['월', '화', '수', '목', '금', '토', '일'].map(w => `<button data-rest="${w}" class="${(SET.restDays || []).includes(w) ? 'on' : ''}">${w}</button>`).join('')}</div></div>
     ${row('쉬는 시간', H && H.bestBreak ? `자동 = 내 기록에서 효과 좋았던 ${H.bestBreak.k}` : '자동 = 내 기록으로 추천', sel('ttBreak', [[0, '자동'], [5, '5분'], [10, '10분'], [15, '15분'], [20, '20분'], [30, '30분']]))}
     ${[['b', '아침', [[360, '6:00'], [390, '6:30'], [420, '7:00'], [450, '7:30'], [480, '8:00'], [510, '8:30'], [540, '9:00'], [570, '9:30'], [600, '10:00']]],
       ['l', '점심', [[0, '자동(내 기록)'], [660, '11:00'], [690, '11:30'], [720, '12:00'], [750, '12:30'], [780, '1:00 PM'], [810, '1:30 PM'], [840, '2:00 PM']]],
@@ -126,7 +128,11 @@ function renderSettings() {
     ${row('설정 초기화', '목표·과목 목표·계획은 그대로', '<button class="btn" id="sDefault">기본값으로</button>')}
   </div>`;
   const redraw = () => { renderSettings(); if (raw) show(); };
-  $('setBody').querySelectorAll('.pills').forEach(p => p.querySelectorAll('button').forEach(b => b.onclick = () => {
+  $('setBody').querySelectorAll('[data-rest]').forEach(b => b.onclick = () => {
+    const R = (SET.restDays || []).filter(w => w !== b.dataset.rest); if (!b.classList.contains('on')) R.push(b.dataset.rest);
+    saveSet({ restDays: R.slice(-3) }); redraw(); if (data) render(data);
+  });
+  $('setBody').querySelectorAll('.pills[data-k]').forEach(p => p.querySelectorAll('button').forEach(b => b.onclick = () => {
     const k = p.dataset.k, v = b.dataset.v; saveSet({ [k]: v === 'true' ? true : v === 'false' ? false : v }); redraw(); if (data) render(data);
   }));
   $('setBody').querySelectorAll('select[data-k]').forEach(x => x.onchange = () => { saveSet({ [x.dataset.k]: Number(x.value) }); redraw(); });
@@ -188,7 +194,8 @@ function renderHome(d) {
   const T = (() => { try { return buildTimetable(d, 1); } catch { return null; } })();
   const myT = ttSaved()[p.end];
   set('timetable', myT && myT.length ? `오늘 ${tclock(myT[0].s)} 시작 · ${myT.length}칸` : T && T.rows.length ? `추천: 내일 ${tclock(T.rows[0].s)} 시작 · ${T.rows.filter(r => !r.rest).length}교시` : '');
-  set('goals', g.daily ? (p.days === 1 ? `오늘 ${hm(d.today.minutes)} / ${hm(g.daily)}` : `오늘 ${Math.round(d.today.minutes / g.daily * 100)}% · 이번 주 ${Math.round(w.total / g.weekly * 100)}%`) : '');
+  const dg = dayGoal(d, p.end);
+  set('goals', isRest(p.end) ? '오늘은 쉬는 날 🌿' : dg ? (p.days === 1 ? `오늘 ${hm(d.today.minutes)} / ${hm(dg)}` : `오늘 ${Math.round(d.today.minutes / dg * 100)}% · 이번 주 ${Math.round(w.total / g.weekly * 100)}%`) : '');
   set('pattern', d.focus && d.focus.sessions ? `평균 집중 ${hm(d.focus.avg_session)}` : '기록 없음');
   const ym = p.end.slice(0, 7), mt = Object.entries(d.wide).filter(([k]) => k.startsWith(ym)).reduce((a, [, v]) => a + v, 0);
   set('calendar', `${+ym.slice(5)}월 ${hm(mt)}`);
@@ -200,13 +207,13 @@ function renderHome(d) {
 // ---- 도전과제: 칸마다 목표치를 정하고, 지금 얼마나 왔는지 가로 막대로
 function challengesFor(d, S, T) {
   const p = d.period, w = d.week, g = goals(), H = d.habits, out = {};
-  out.stats = p.days === 1 ? { k: '오늘 공부 목표', cur: d.today.minutes, goal: g.daily, fmt: hm } : { k: '이번 주 공부 목표', cur: w.total, goal: g.weekly, fmt: hm };
+  out.stats = p.days === 1 ? { k: '오늘 공부 목표', cur: d.today.minutes, goal: dayGoal(d, p.end), fmt: hm } : { k: '이번 주 공부 목표', cur: w.total, goal: g.weekly, fmt: hm };
   const items = (d.todos && d.todos.items) || [];
   const wkStart = addDays(p.end, -6), recent = items.filter(x => String(x.date || '').slice(0, 10) >= wkStart);
   if (recent.length) out.todo = { k: `최근 7일 할 일 완료 ${SET.todoRate}%`, cur: recent.filter(isDoneTodo).length, goal: Math.ceil(recent.length * SET.todoRate / 100), fmt: v => v + '개' };
   const ex = execFor(d, p.end);   // 시간표 = 오늘 내 시간표를 얼마나 했는지
   if (ex) out.timetable = { k: '오늘 내 시간표 실행', cur: ex.done, goal: ex.total, fmt: hm };
-  if (g.daily) out.goals = { k: '오늘 공부 목표', cur: d.today.minutes, goal: g.daily, fmt: hm };
+  if (dayGoal(d, p.end)) out.goals = { k: '오늘 공부 목표', cur: d.today.minutes, goal: dayGoal(d, p.end), fmt: hm };
   const FC = focusCountFor(d); if (FC) out.pattern = { k: `${hm(FC.L)} 이상 집중 ${p.days === 1 ? '오늘' : p.days + '일'} ${FC.goal}번`, cur: FC.cur, goal: FC.goal, fmt: v => v + '번' };
   const ym = p.end.slice(0, 7), mt = Object.entries(d.wide).filter(([k]) => k.startsWith(ym)).reduce((a, [, v]) => a + v, 0);
   const dim = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate();

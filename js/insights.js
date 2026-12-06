@@ -8,9 +8,9 @@ function streaksFor(d) {
     const on = dt => (H.byDay[dt] || {})[sub] >= 10 || (dt === end && (d.today.subjects || []).some(x => x.subject === sub && x.minutes >= 10));
     // 오늘은 아직 안 끝났으니, 오늘 안 했으면 어제부터 셈
     let cur = 0, dt = on(end) ? end : addDays(end, -1);
-    while (on(dt) && cur < 60) { cur++; dt = addDays(dt, -1); }
+    for (let k = 0; k < 90 && (on(dt) || isRest(dt)); k++) { if (on(dt)) cur++; dt = addDays(dt, -1); }
     let best = 0, run = 0;
-    for (let i = 29; i >= 0; i--) { if (on(addDays(end, -i))) { run++; best = Math.max(best, run); } else run = 0; }
+    for (let i = 29; i >= 0; i--) { const x = addDays(end, -i); if (on(x)) { run++; best = Math.max(best, run); } else if (!isRest(x)) run = 0; }
     const badge = BADGES.find(b => cur >= b[0]), next = BADGES.slice().reverse().find(b => cur < b[0]);
     return { sub, cur, best, badge, next, todayDone: on(end) };
   }).sort((a, b) => b.cur - a.cur);
@@ -96,8 +96,9 @@ function drawCal(d, ym, map, pending) {
   let html = '<span></span>'.repeat(lead), total = 0, studied = 0, hit = 0;
   for (let i = 0; i < ndays; i++) {
     const day = addDays(first, i), m = pending ? 0 : (map[day] || 0), fut = day > today;
-    total += m; if (m) studied++; if (g.daily && m >= g.daily) hit++;
-    html += `<button class="l${level(m)}${fut ? ' future' : ''}${calSel === day ? ' sel' : ''}" data-d="${day}" ${fut ? 'disabled' : ''} style="background:var(--c${level(m)})" aria-label="${i + 1}일 ${hm(m)}">${i + 1}${g.daily && m >= g.daily ? '<span class="ok">✓</span>' : ''}</button>`;
+    const dg = dayGoal(d, day), rest = isRest(day);
+    total += m; if (m) studied++; if (dg && m >= dg) hit++;
+    html += `<button class="l${level(m)}${fut ? ' future' : ''}${calSel === day ? ' sel' : ''}" data-d="${day}" ${fut ? 'disabled' : ''} style="background:var(--c${level(m)})" aria-label="${i + 1}일 ${hm(m)}${rest ? ' 쉬는 날' : ''}">${i + 1}${dg && m >= dg ? '<span class="ok">✓</span>' : rest && !m ? '<span class="ok">🌿</span>' : ''}</button>`;
   }
   $('calTitle').textContent = `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월`;
   $('calSum').textContent = pending ? '기록 불러오는 중…' : `총 ${hm(total)} · ${studied}일 공부 · 목표 ${hit}일`;
@@ -111,7 +112,7 @@ function drawCal(d, ym, map, pending) {
     $('calGrid').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
     const m = map[calSel] || 0;
     $('calDetail').innerHTML = `<div class="dd-head"><b>${+calSel.slice(5, 7)}/${+calSel.slice(8)} (${wdOf(calSel)})</b><b>${hm(m)}</b></div>` +
-      (g.daily ? `<div class="dd-time">${m >= g.daily ? '하루 목표 달성 ✓' : `목표까지 ${hm(g.daily - m)} 부족`}</div>` : '');
+      (isRest(calSel) ? '<div class="dd-time">쉬는 날 🌿</div>' : dayGoal(d, calSel) ? `<div class="dd-time">${m >= dayGoal(d, calSel) ? '하루 목표 달성 ✓' : `목표까지 ${hm(dayGoal(d, calSel) - m)} 부족`}</div>` : '');
   };
 }
 $('calPrev').onclick = () => { calMonth = addDays(calMonth + '-01', -1).slice(0, 7); if (data) renderCalendar(data); };

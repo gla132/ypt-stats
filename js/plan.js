@@ -24,7 +24,7 @@ function renderSlump(d) {
   box.hidden = false;
   box.innerHTML = `<h3>${on ? '🌱 오늘은 가벼운 계획' : '😮‍💨 최근 3일이 평소보다 적어요'}</h3>
     <p>최근 3일 하루 평균 <b>${hm(S.recent)}</b>, 그 전 2주는 하루 평균 <b>${hm(S.usual)}</b>였어요.</p>
-    ${on ? `<p>오늘 목표를 <b>${hm(S.light)}</b>로 낮춰서 시간표와 할 일 제안을 줄였어요. 조금씩 다시 올려 봐요.</p>
+    ${on ? `<p>오늘 목표를 <b>${hm(S.light)}</b>으로 낮춰서 시간표와 할 일 제안을 줄였어요. 조금씩 다시 올려 봐요.</p>
       <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" id="slumpOff">원래 목표로</button></div>`
     : `<p>무리하지 말고 오늘은 <b>${hm(S.light)}</b>만 해 볼까요? 시간표와 할 일 제안이 그만큼 줄어들어요.</p>
       <div style="display:flex;gap:6px;margin-top:8px"><button class="btn primary" id="slumpOn" style="width:auto;padding:6px 14px;font-size:13px">가벼운 계획으로</button><button class="btn" id="slumpHide">괜찮아요</button></div>`}`;
@@ -62,15 +62,15 @@ function rangeReview(d, thisDays, lastDays, U) {
   // 지난 기간 과목 기록이 충분히 있을 때만 과목끼리 비교
   const wasSub = Object.values(sWas).reduce((a, b) => a + b, 0), canCmp = was > 0 && wasSub >= was * 0.6;
   const diffs = canCmp ? [...new Set([...Object.keys(sNow), ...Object.keys(sWas)])].map(k => ({ k, d: (sNow[k] || 0) - (sWas[k] || 0) })).sort((a, b) => b.d - a.d) : [];
-  if (diffs[0] && diffs[0].d >= 30) good.push(`<b>${esc(diffs[0].k)}</b>을 ${U.prev}보다 ${hm(diffs[0].d)} 더 했어요.`);
-  const hitDays = thisDays.filter(x => g.daily && (w[x] || 0) >= g.daily).length;
+  if (diffs[0] && diffs[0].d >= 30) good.push(`<b>${esc(diffs[0].k)}</b>${jo(diffs[0].k, '을/를')} ${U.prev}보다 ${hm(diffs[0].d)} 더 했어요.`);
+  const hitDays = thisDays.filter(x => dayGoal(d, x) && (w[x] || 0) >= dayGoal(d, x)).length;
   if (hitDays) good.push(`하루 목표를 <b>${hitDays}일</b> 달성했어요 (${thisDays.length}일 중).`);
-  const st = streaksFor(d)[0]; if (st && st.cur >= 3 && good.length < 3) good.push(`${esc(st.sub)}을 <b>${st.cur}일 연속</b> 공부하고 있어요.`);
+  const st = streaksFor(d)[0]; if (st && st.cur >= 3 && good.length < 3) good.push(`${esc(st.sub)}${jo(st.sub, '을/를')} <b>${st.cur}일 연속</b> 공부하고 있어요.`);
   const best = thisDays.slice().sort((a, b) => (w[b] || 0) - (w[a] || 0))[0];
   if (best && w[best] && good.length < 3) good.push(`가장 많이 한 날은 ${+best.slice(5, 7)}/${+best.slice(8)}(${wdOf(best)}) ${hm(w[best])}이에요.`);
-  const worst = diffs[diffs.length - 1]; if (worst && worst.d <= -30) bad.push(`<b>${esc(worst.k)}</b>을 ${U.prev}보다 ${hm(-worst.d)} 덜 했어요.`);
-  const zero = subjList(d).filter(k => !(sNow[k] > 0)); if (zero.length && bad.length < 3) bad.push(`${U.cur}에 <b>${esc(zero.join('·'))}</b>은 한 번도 안 했어요.`);
-  const low = thisDays.filter(x => x !== end && (w[x] || 0) < 60).length; if (low && bad.length < 3) bad.push(`${low}일은 1시간도 못 했어요.`);
+  const worst = diffs[diffs.length - 1]; if (worst && worst.d <= -30) bad.push(`<b>${esc(worst.k)}</b>${jo(worst.k, '을/를')} ${U.prev}보다 ${hm(-worst.d)} 덜 했어요.`);
+  const zero = subjList(d).filter(k => !(sNow[k] > 0)); if (zero.length && bad.length < 3) bad.push(`${U.cur}에 <b>${esc(zero.join('·'))}</b>${jo(zero[zero.length - 1], '은/는')} 한 번도 안 했어요.`);
+  const low = thisDays.filter(x => x !== end && !isRest(x) && (w[x] || 0) < 60).length; if (low && bad.length < 3) bad.push(`${low}일은 1시간도 못 했어요.`);
   const ex = thisDays.map(x => execFor(d, x)).filter(Boolean);
   if (ex.length && bad.length < 3) { const a = Math.round(ex.reduce((s, x) => s + x.rate, 0) / ex.length * 100); (a >= 80 ? good : bad).push(`내 시간표 실행률은 평균 ${a}%예요.`); }
   const weak = zero[0] || (worst && worst.d < 0 ? worst.k : null);
@@ -153,7 +153,7 @@ function renderKeys(d) {
   const LV = levelFor(d), rs = d.rest;
   K('pattern', [['집중 레벨', LV ? `Lv.${LV.lv} ${hm(LV.L)}` : '-'], ['레벨업까지', LV ? (LV.max ? '최고 단계' : LV.ready ? '준비 완료' : `${LV.need - LV.hit}일 더`) : '-'], ['하루 빈 시간', rs && rs.count ? hm(rs.per_day) : '-']]);
   const ym = p.end.slice(0, 7), mDays = Object.keys(w).filter(k => k.startsWith(ym)), mt = mDays.reduce((a, k) => a + w[k], 0);
-  K('calendar', [[`${+ym.slice(5)}월 합계`, hm(mt)], ['하루 평균', hm(Math.round(mt / +p.end.slice(8)))], ['목표 달성', mDays.filter(k => g.daily && w[k] >= g.daily).length + '일']]);
+  K('calendar', [[`${+ym.slice(5)}월 합계`, hm(mt)], ['하루 평균', hm(Math.round(mt / +p.end.slice(8)))], ['목표 달성', mDays.filter(k => dayGoal(d, k) && w[k] >= dayGoal(d, k)).length + '일']]);
   const r = d.ranking || {}, rc = r.category, ro = r.overall;
   K('rank', [[`${esc(r.category_name || '분야')} 순위`, rc ? rc.rank.toLocaleString() + '위' : '-'], ['상위', rc && rc.total ? Math.max(1, Math.round(rc.rank / rc.total * 100)) + '%' : '-'], ['전체 순위', ro ? ro.rank.toLocaleString() + '위' : '-']]);
 }
@@ -175,10 +175,11 @@ function renderNight(d) {
   box.innerHTML = `<h3>🌙 하루 마무리</h3>
     <p>오늘 <b>${hm(t.minutes)}</b> 공부했어요${g ? ` (목표의 ${Math.round(t.minutes / g * 100)}%)` : ''}.${ex ? ` 내 시간표는 ${Math.round(ex.rate * 100)}% 해냈어요.` : ''}</p>
     ${R.good[0] ? `<p class="rv">👍 ${R.good[0]}</p>` : ''}${R.bad[0] ? `<p class="rv">🤔 ${R.bad[0]}</p>` : ''}
-    ${low ? `<div class="step" id="nightAct"><span>오늘 부족했던 <b>${esc(low.sub)}</b>(${hm(low.have)}/${hm(low.need)})을 내일 먼저 할까요?</span>
+    ${low && !isRest(addDays(d.period.end, 1)) ? `<div class="step" id="nightAct"><span>오늘 부족했던 <b>${esc(low.sub)}</b>(${hm(low.have)}/${hm(low.need)})을 내일 먼저 할까요?</span>
       <span style="display:flex;gap:4px;flex-shrink:0"><button class="btn" data-na="tt">시간표 첫 교시로</button><button class="btn" data-na="todo">할 일에</button></span></div>` : ''}
     <p class="more-link"><a href="#stats" data-rv="day">잘한 점·부족한 점 전체 보기 ›</a></p>
     <h3 style="margin-top:12px">내일은</h3>
+    ${isRest(addDays(d.period.end, 1)) && !(T && T.rows.length) ? '<p>🌿 내일은 쉬는 날이에요. 오늘 한 걸 가볍게 훑어보고 푹 쉬어요.</p>' : ''}
     ${T && T.rows.length ? `<p>${tclock(T.rows[0].s)}에 시작해서 ${T.rows.filter(r => !r.rest).length}교시 (${hm(T.studied)}) · <a href="#timetable">시간표 보기</a></p>` : ''}
     ${tom.map(x => `<div class="sug"><span class="pri p${x.pri}">${PRI[x.pri]}</span><span><i class="dot" style="background:${subjectColor(x.subject)};margin-right:5px"></i>${esc(x.title)}</span></div>`).join('')}
     ${tom.length ? '<p class="more-link"><a href="#todo">할 일 제안 전체 보기 ›</a></p>' : ''}
@@ -187,11 +188,11 @@ function renderNight(d) {
   box.querySelectorAll('[data-na]').forEach(b => b.onclick = () => {
     const day = addDays(d.period.end, 1), lack = Math.max(30, Math.round((low.need - low.have) / 10) * 10);
     let msg;
-    if (b.dataset.na === 'tt') msg = putFirst(d, day, low.sub) ? `내일 시간표 첫 교시를 <b>${esc(low.sub)}</b>로 바꿨어요. <a href="#timetable">시간표 보기</a>` : '내일 시간표를 만들 기록이 부족해요.';
+    if (b.dataset.na === 'tt') msg = putFirst(d, day, low.sub) ? `내일 시간표 첫 교시를 <b>${esc(low.sub)}</b>${jo(low.sub, '으로/로')} 바꿨어요. <a href="#timetable">시간표 보기</a>` : '내일 시간표를 만들 기록이 부족해요.';
     else {
       const p = myPlan(), title = `${low.sub} 보충 ${hm(lack)}`;
       p[day] = p[day] || []; if (!p[day].some(x => x.title === title)) p[day].push({ title, subject: low.sub, done: false }); savePlan(p);
-      msg = `내일 할 일에 <b>${esc(title)}</b>을 넣었어요. <a href="#todo">할 일 보기</a>`;
+      msg = `내일 할 일에 <b>${esc(title)}</b>${jo(title, '을/를')} 넣었어요. <a href="#todo">할 일 보기</a>`;
     }
     $('nightAct').innerHTML = `<span>✓ ${msg}</span>`;
   });
@@ -225,7 +226,7 @@ function renderTLDRs(d) {
   const span = p.days === 1 ? '오늘' : `${p.days}일 동안`;
   setTLDR('dailyWrap', p.days === 1 ? `오늘 ${hm(p.total)} 공부했어요.` : `${span} ${hm(p.total)}, 하루 평균 ${hm(p.daily_avg || 0)} 공부했어요.`);
   const st = p.subjects.reduce((a, x) => a + x.minutes, 0);
-  setTLDR('subjStack', p.subjects[0] ? `${esc(p.subjects[0].subject)}이 ${Math.round(p.subjects[0].minutes / st * 100)}%로 가장 많아요.` : '');
+  setTLDR('subjStack', p.subjects[0] ? `${esc(p.subjects[0].subject)}${jo(p.subjects[0].subject, '이/가')} ${Math.round(p.subjects[0].minutes / st * 100)}%로 가장 많아요.` : '');
   if (d.compare) { const df = p.total - d.compare.prevTotal; setTLDR('cmpBody', df >= 0 ? `이전보다 ${hm(df)} 더 했어요.` : `이전보다 ${hm(-df)} 덜 했어요.`); }
   setTLDR('restBody', r && r.count ? `공부 사이가 하루 평균 ${hm(r.per_day)} 비어요.` : '');
   setTLDR('hourWrap', H ? `${ampm(H.best3)}~${ampm((H.best3 + 3) % 24)}에 가장 많이 해요.` : '');
@@ -270,7 +271,15 @@ function savePlan(p) { localStorage.setItem('yp-plan', JSON.stringify(p)); }
 
 // 과목별 하루 시간 배분: 하루 목표를 최근 비율대로 나누되 적게 한 과목은 최소 1시간 (과목별 주간 목표가 있으면 우선)
 // 슬럼프 때 '가벼운 계획'을 고른 날은 그날 목표를 낮춰서 씀
-function dayGoal(d, day) { return SET.lightDay && SET.lightDay === day && SET.lightGoal ? SET.lightGoal : goals().daily; }
+// 쉬는 날(설정): 그날 목표는 0, 나머지 날 목표는 하루 목표 × 7 ÷ (공부하는 날 수)
+const isRest = day => (SET.restDays || []).includes(wdOf(day));
+function dayGoal(d, day) {
+  if (SET.lightDay && SET.lightDay === day && SET.lightGoal) return SET.lightGoal;
+  if (isRest(day)) return 0;
+  if (SET.weekFollow && d && d.week && typeof weekPerDay === 'function') { const v = weekPerDay(d, day); if (v != null) return v; }   // 주간 계획판: 남은 양에 맞춤
+  const n = (SET.restDays || []).length, g = goals().daily;
+  return n && n < 7 ? Math.round(g * 7 / (7 - n) / 10) * 10 : g;
+}
 function allocFor(d, daily) {
   const g = Object.assign({}, goals(), { daily: daily || goals().daily }), sg = subjGoals(), subs = subjList(d);
   const recent = {}; d.period.daily.slice(-7).forEach(x => Object.entries(x.bySubject || {}).forEach(([k, v]) => recent[k] = (recent[k] || 0) + v));
@@ -340,10 +349,13 @@ function buildSuggestions(d) {
     const def = Math.min(60, Math.round((alloc[sub] - (yb[sub] || 0)) / 10) * 10);
     if (def >= 20 && (tm[sub] || 0) < alloc[sub] + def) push(days[0], `${sub} · 어제 못 한 ${hm(def)} 보충`, sub, '어제 부족', 'carry', 3);
   });
+  if (typeof extraSuggest === 'function') try { extraSuggest(d, days, push); } catch (e) { console.warn(e); }
   days.forEach((day, di) => {
+    const dr = dayGoal(d, day) / Math.max(1, goals().daily);   // 쉬는 날 0, 쉬는 날이 있으면 다른 날은 조금 많게
+    if (!dr) { out[day] = out[day].filter(x => x.kind === 'rep'); return; }   // 쉬는 날엔 복습 알림만
     subs.forEach((sub, si) => {
       // 오늘은 이미 공부한 만큼 빼고 남은 시간만 제안
-      const mins = di === 0 ? Math.round(Math.max(0, alloc[sub] * lightR - (tm[sub] || 0)) / 10) * 10 : alloc[sub];
+      const mins = di === 0 ? Math.round(Math.max(0, alloc[sub] * lightR - (tm[sub] || 0)) / 10) * 10 : Math.round(alloc[sub] * dr / 10) * 10;
       if (mins < 20) return;
       const kws = keywords(items, sub), kw = kws[(di + si) % Math.max(1, kws.length)] || sub;
       const tpl = TEMPLATES[sub] || ['{sub} 개념 정리', '{sub} 문제 풀이', '{sub} 오답 정리'];
@@ -385,7 +397,7 @@ function renderPlan(d) {
         return `<div class="sug"><span class="pri p${sg.pri}">${PRI[sg.pri]}</span><span><i class="dot" style="background:${subjectColor(sg.subject || '기타')};margin-right:5px"></i>${esc(sg.title)}</span>
           <span class="why ${sg.kind}">${esc(sg.why)}</span>
           <button data-day="${day}" data-t="${esc(sg.title)}" data-s="${esc(sg.subject || '')}" class="${added ? 'added' : ''}" aria-label="내 계획에 담기">${added ? '✓' : '＋'}</button></div>`;
-      }).join('') || '<div class="empty">제안할 할 일이 없어요.</div>'}</div>`;
+      }).join('') || `<div class="empty">${isRest(day) ? '🌿 쉬는 날이라 할 일을 넣지 않았어요.' : '제안할 할 일이 없어요.'}</div>`}</div>`;
   }).join('');
   $('planBody').innerHTML = html;
   $('planBody').querySelectorAll('.plan-day').forEach((pd, i) => moreify(pd, '.sug', 'plan' + planRange + '-' + i));
@@ -419,26 +431,6 @@ $('planCopy').onclick = async () => {
 
 
 // ---- 응원: 편입 공부 응원 문구(직접 쓴 글) + 내 기록으로 만든 응원
-const CHEERS = [
-  '편입은 결국 끝까지 앉아 있던 사람이 이기는 시험이에요. 오늘도 책상 앞에 앉은 당신이 이기고 있어요.',
-  '오늘 외운 단어 하나가 시험장에서 막힘없이 읽히는 한 문장이 돼요. 쌓이는 건 눈에 안 보여도 분명히 쌓이고 있어요.',
-  '문법이 헷갈리는 건 잡혀 가는 중이라는 뜻이에요. 한 번 잡힌 문법은 시험 날까지 흔들리지 않아요.',
-  '독해 지문이 유난히 어려운 날이 실력이 오르는 날이에요. 쉬운 지문만 읽어서는 늘지 않거든요.',
-  '수학은 푼 만큼 빨라져요. 오늘 틀린 문제가 시험장에서 맞히는 문제가 돼요.',
-  '합격한 사람들도 매일 의욕이 넘치진 않았어요. 의욕 없는 날에도 책을 편 사람이 합격했어요.',
-  '남들이 쉬는 시간에 쌓은 공부는 시험장에서 여유로 돌아와요.',
-  '지금의 한 시간은 내년 봄, 새 캠퍼스를 걷는 나를 위한 한 시간이에요.',
-  '비교는 어제의 나와만 해요. 어제보다 10분 더 했다면 오늘은 성공이에요.',
-  '편입은 인생의 방향을 스스로 바꿀 수 있는 몇 안 되는 기회예요. 당신은 지금 그 기회를 붙잡고 있어요.',
-  '모의고사 점수는 지금 서 있는 위치일 뿐, 도착지가 아니에요.',
-  '슬럼프가 왔다는 건 그만큼 달려왔다는 증거예요. 오늘은 조금만 해도 괜찮아요. 멈추지만 않으면 돼요.',
-  'Day 하나, 문제 하나가 모여서 합격선이 돼요. 큰 하루보다 꾸준한 하루가 더 세요.',
-  '시험장에서 "이거 해 본 거다" 하는 순간을 지금 이 책상에서 만들고 있어요.',
-  '포기하고 싶은 순간이 합격에 가장 가까워진 순간일 때가 많아요. 한 페이지만 더 넘겨 봐요.',
-  '불안한 건 진지하게 준비하고 있다는 뜻이에요. 그 불안을 오늘의 공부 시간으로 바꿔 봐요.',
-  '완벽한 하루는 없어도 괜찮아요. 오늘 계획의 절반만 해도 어제보다 앞에 있어요.',
-  '편입 영어는 결국 단어·문법·독해의 반복이에요. 반복이 지겨울 때가 실력이 굳는 때예요.',
-];
 let cheerShift = 0;
 function cheerFacts(d) {
   const w = d.wide || {}, H = d.habits, out = [];
@@ -450,14 +442,11 @@ function cheerFacts(d) {
   if (H && H.focusLen) out.push(`한 번 앉으면 보통 <b>${hm(H.med)}</b> 집중해요. 그 집중력이 시험 시간 내내 버티는 힘이 돼요.`);
   return out;
 }
-function cheerToday(d, shift = 0) {
-  const n = Math.floor(Date.parse(d.period.end + 'T00:00:00Z') / 86400e3);
-  return CHEERS[((n + shift) % CHEERS.length + CHEERS.length) % CHEERS.length];
-}
 function renderCheer(d) {
   if (!$('cheerMain')) return;
-  $('cheerMain').textContent = cheerToday(d, cheerShift);
-  $('cheerDate').textContent = cheerShift ? '다른 응원' : `${+d.period.end.slice(5, 7)}/${+d.period.end.slice(8)} 오늘의 응원`;
+  const C = cheerPick(d, cheerShift);
+  $('cheerMain').textContent = C.text;
+  $('cheerDate').textContent = cheerShift ? `다른 응원 · ${C.label}` : `${+d.period.end.slice(5, 7)}/${+d.period.end.slice(8)} 오늘의 응원 · ${C.label}`;
   $('cheerNext').onclick = () => { cheerShift++; renderCheer(d); };
   renderGrowth(d);
   const F = cheerFacts(d);
@@ -472,13 +461,13 @@ function dailyReview(d) {
   // 1) 공부량
   if (t.usual_by_now != null) { const df = t.minutes - t.usual_by_now; if (df >= 10) good.push(`<b>공부량</b>: 평소 이 시간보다 ${hm(df)} 더 했어요.`); else if (df <= -20) bad.push(`<b>공부량</b>: 평소 이 시간보다 ${hm(-df)} 적어요.`); }
   else if (usual) (t.minutes >= usual ? good : bad).push(`<b>공부량</b>: 최근 2주 하루 평균(${hm(usual)})${t.minutes >= usual ? '을 넘었어요' : `까지 ${hm(usual - t.minutes)} 남았어요`}.`);
-  if (goal) { if (t.minutes >= goal) good.push(`<b>하루 목표</b> ${hm(goal)}를 달성했어요.`); }
+  if (goal) { if (t.minutes >= goal) good.push(`<b>하루 목표</b> ${hm(goal)}을 달성했어요.`); }
   // 2) 과목 배분
   const { alloc } = allocFor(d, goal), tm = {}; (t.subjects || []).forEach(x => tm[x.subject] = x.minutes);
   const okS = [], lowS = [];
   Object.entries(alloc).filter(([, v]) => v >= 20).forEach(([k, v]) => { const m = tm[k] || 0; if (m >= v) okS.push(`${esc(k)}(${hm(m)})`); else if (m < v * 0.5) lowS.push(`${esc(k)} ${hm(m)}/${hm(v)}`); });
-  if (okS.length) good.push(`<b>과목</b>: ${okS.join(', ')}는 오늘 배분을 채웠어요.`);
-  if (lowS.length) bad.push(`<b>과목</b>: ${lowS.join(', ')}로 배분의 절반도 못 했어요.`);
+  if (okS.length) good.push(`<b>과목</b>: ${okS.join(', ')}은 오늘 배분을 채웠어요.`);
+  if (lowS.length) bad.push(`<b>과목</b>: ${lowS.join(', ')}으로 배분의 절반도 못 했어요.`);
   // 3) 집중
   const blocks = (H && H.blocksByDay[end]) || [], L = H ? H.focusLen : 50;
   const n = blocks.filter(b => b.e - b.s >= L).length;
@@ -488,11 +477,11 @@ function dailyReview(d) {
   const day = d.period.daily.find(x => x.date === end) || {};
   if (H && day.first != null && H.startMed != null) { const df = day.first - H.startMed; if (df <= -30) good.push(`<b>시작</b>: 평소보다 ${hm(-df)} 일찍 시작했어요 (${tclock(day.first)}).`); else if (df >= 60) bad.push(`<b>시작</b>: 평소보다 ${hm(df)} 늦게 시작했어요 (${tclock(day.first)}).`); }
   // 5) 쉬는 시간
-  if (blocks.length >= 2) { const span = Math.max(...blocks.map(b => b.e)) - Math.min(...blocks.map(b => b.s)), idle = span - blocks.reduce((a, b) => a + b.e - b.s, 0); if (span > 120 && idle / span > 0.5) bad.push(`<b>쉬는 시간</b>: 첫 공부부터 마지막까지 중 ${hm(idle)}가 비었어요.`); else if (span > 120 && idle / span < 0.25) good.push(`<b>쉬는 시간</b>: 빈 시간이 ${hm(idle)}로 짧게 잘 이어 갔어요.`); }
+  if (blocks.length >= 2) { const span = Math.max(...blocks.map(b => b.e)) - Math.min(...blocks.map(b => b.s)), idle = span - blocks.reduce((a, b) => a + b.e - b.s, 0); if (span > 120 && idle / span > 0.5) bad.push(`<b>쉬는 시간</b>: 첫 공부부터 마지막까지 중 ${hm(idle)}이 비었어요.`); else if (span > 120 && idle / span < 0.25) good.push(`<b>쉬는 시간</b>: 빈 시간이 ${hm(idle)}으로 짧게 잘 이어 갔어요.`); }
   // 6) 내 시간표
   const ex = execFor(d, end); if (ex) (ex.rate >= 0.8 ? good : ex.rate < 0.5 ? bad : good).push(`<b>내 시간표</b>: ${Math.round(ex.rate * 100)}% 해냈어요 (${hm(ex.done)}/${hm(ex.total)}).`);
   const first = bad[0] || '';
-  const next = /과목/.test(first) && lowS[0] ? `남은 시간엔 <b>${lowS[0].split(' ')[0]}</b>부터 해 봐요.` : /집중/.test(first) ? `다음 공부는 타이머를 ${hm(L)}로 맞추고 끝까지 이어 가 봐요.` : /쉬는/.test(first) ? '쉬는 시간은 15~30분 안에서 끊어 봐요.' : /시작/.test(first) ? '내일은 30분만 일찍 시작해 봐요.' : bad.length ? '부족한 한 가지만 골라 채워 봐요.' : '오늘 흐름 그대로 마무리해요.';
+  const next = /과목/.test(first) && lowS[0] ? `남은 시간엔 <b>${lowS[0].split(' ')[0]}</b>부터 해 봐요.` : /집중/.test(first) ? `다음 공부는 타이머를 ${hm(L)}으로 맞추고 끝까지 이어 가 봐요.` : /쉬는/.test(first) ? '쉬는 시간은 15~30분 안에서 끊어 봐요.' : /시작/.test(first) ? '내일은 30분만 일찍 시작해 봐요.' : bad.length ? '부족한 한 가지만 골라 채워 봐요.' : '오늘 흐름 그대로 마무리해요.';
   if (!good.length && !bad.length) bad.push('아직 판단할 기록이 적어요.');
   const lowSubs = Object.entries(alloc).filter(([k, v]) => v >= 20 && (tm[k] || 0) < v * 0.5).map(([k, v]) => ({ sub: k, have: tm[k] || 0, need: v })).sort((a, b) => (b.need - b.have) - (a.need - a.have));
   return { good, bad, next, lowSubs };

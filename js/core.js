@@ -5,7 +5,7 @@ let days = Number(localStorage.getItem('yp-range') || 7);
 let data = null, loading = false, openSubject = null;
 
 // ---- 설정 (기기에 저장)
-const SET_DEFAULT = { font: 'm', clock24: false, refresh: 60, hidden: [], focusGoal: 0, todoRate: 80, rankTop: 30, ttEarliest: 9, ttBreak: 0, ttMeal: true, focusCount: 3, wake: 8, sleep: 1, meals: { b: { on: false, at: 480, len: 30 }, l: { on: true, at: 0, len: 60 }, d: { on: true, at: 0, len: 60 } }, monthGoal: 0, chOff: [], theme: 'auto', order: [], colors: {}, tplAuto: true, lightDay: '', lightGoal: 0, slumpHide: '', focusStepAt: '', focusLog: [] };
+const SET_DEFAULT = { font: 'm', clock24: false, refresh: 60, hidden: [], focusGoal: 0, todoRate: 80, rankTop: 30, ttEarliest: 9, ttBreak: 0, ttMeal: true, focusCount: 3, wake: 8, sleep: 1, meals: { b: { on: false, at: 480, len: 30 }, l: { on: true, at: 0, len: 60 }, d: { on: true, at: 0, len: 60 } }, monthGoal: 0, chOff: [], theme: 'auto', order: [], colors: {}, tplAuto: true, lightDay: '', lightGoal: 0, slumpHide: '', focusStepAt: '', focusLog: [], restDays: [], rival: '' };
 let SET = Object.assign({}, SET_DEFAULT, JSON.parse(localStorage.getItem('yp-settings') || '{}'));
 function saveSet(patch) { Object.assign(SET, patch); localStorage.setItem('yp-settings', JSON.stringify(SET)); applySet(); }
 const darkMQ = window.matchMedia('(prefers-color-scheme: dark)');

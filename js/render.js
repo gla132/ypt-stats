@@ -81,7 +81,7 @@ function render(d) {
     barChart(box, box.querySelector('.tip'), p.daily.map((x, i) => ({
       v: x.bySubject[name] || 0, tick: (i % ev === 0 || i === p.daily.length - 1) ? x.label : '',
       tip: `${x.label} (${x.weekday}) ${esc(name)} <b>${hm(x.bySubject[name] || 0)}</b>`,
-    })), { h: 180, color: subjectColor(name), label: `${name} 일별 공부시간` });
+    })), { h: 180, color: subjectColor(name), label: `${name} 일별 공부시간`, thead: ['날짜', '공부시간'] });
   };
   p.subjects.forEach((s, k) => { if (openSubject === s.subject) drawSubject(s.subject, k); });
   document.querySelectorAll('#subjRows .row').forEach((row, k) => row.onclick = () => {
@@ -99,7 +99,7 @@ function render(d) {
     v: p.hours[h], dim: p.hours[h] < hmax * 0.5,
     tick: h % 6 === 5 ? ampm(h) : '',
     tip: `${ampm(h)}~${ampm((h + 1) % 24)} <b>${hm(p.hours[h])}</b>`,
-  })), { h: 220, label: '시간대별 공부량 막대 그래프' });
+  })), { h: 220, label: '시간대별 공부량 막대 그래프', thead: ['시간대', '공부시간'] });
   if (hmax > 0) {
     // 연속 3시간 합이 가장 큰 구간 = 집중 시간대
     let best = 0, bi = 0;
@@ -111,7 +111,7 @@ function render(d) {
   const wmax = Math.max(...p.weekday_avg.map(w => w.minutes));
   barChart($('wdWrap'), $('wdTip'), p.weekday_avg.map(w => ({
     v: w.minutes, dim: w.minutes < wmax, tick: w.weekday, tip: `${w.weekday}요일 평균 <b>${hm(w.minutes)}</b>`,
-  })), { h: 200, label: '요일별 평균 막대 그래프' });
+  })), { h: 200, label: '요일별 평균 막대 그래프', thead: ['요일', '평균'] });
 
   // 랭킹, 디데이
   const r = d.ranking || {};
@@ -139,6 +139,7 @@ function render(d) {
   renderNight(d);
   renderSlump(d);
   renderSparks(d);
+  if (typeof renderExtras === 'function') try { renderExtras(d); } catch (e) { console.error(e); }
   renderKeys(d);
   renderTLDRs(d);
   renderHome(d);
@@ -185,16 +186,17 @@ function renderGoalsMain(d) {
   $('goalToday').hidden = !dg;
   $('goalTodayFill').style.width = `${Math.min(100, r * 100)}%`;
   $('goalTodayFill').className = r >= 1 ? 'done' : '';
-  $('goalTodayText').innerHTML = `<span>${dg !== g.daily ? '🌱 가벼운 ' : ''}오늘 목표 ${hm(dg)}</span><span>${r >= 1 ? '달성 ✓' : `${hm(dg - t.minutes)} 남음 · ${Math.round(r * 100)}%`}</span>`;
+  $('goalTodayText').innerHTML = `<span>${SET.lightDay === t.date && dg < g.daily ? '🌱 가벼운 ' : ''}오늘 목표 ${hm(dg)}</span><span>${r >= 1 ? '달성 ✓' : `${hm(dg - t.minutes)} 남음 · ${Math.round(r * 100)}%`}</span>`;
   // 목표 카드
-  const hit = p.daily.filter(x => g.daily && x.minutes >= g.daily).length;
+  const hit = p.daily.filter(x => dayGoal(d, x.date) && x.minutes >= dayGoal(d, x.date)).length;
   const weekLeft = 7 - w.days, need = g.weekly - w.total;
   if (p.days === 1) {   // '오늘'은 하루 기록만
-    $('goalBody').innerHTML = goalRow('오늘', t.minutes, g.daily, t.minutes >= g.daily ? '오늘 목표 달성!' : `오늘 남은 ${hm(g.daily - t.minutes)}` + (t.usual_by_now != null ? ` · 평소 이 시간엔 ${hm(t.usual_by_now)}` : ''));
+    if (isRest(p.end)) { $('goalBody').innerHTML = '<div class="empty">오늘은 쉬는 날이에요 🌿 푹 쉬어야 내일 더 오래 앉아 있을 수 있어요.</div>'; return; }
+    $('goalBody').innerHTML = goalRow('오늘', t.minutes, dg, t.minutes >= dg ? '오늘 목표 달성!' : `오늘 남은 ${hm(dg - t.minutes)}` + (t.usual_by_now != null ? ` · 평소 이 시간엔 ${hm(t.usual_by_now)}` : ''));
     return;
   }
   $('goalBody').innerHTML =
-    goalRow('오늘', t.minutes, g.daily) +
+    (isRest(p.end) ? '<div class="gb-text"><span>오늘은 쉬는 날 🌿</span></div>' : goalRow('오늘', t.minutes, dg)) +
     goalRow('이번 주', w.total, g.weekly, need > 0 ? (weekLeft ? `남은 ${weekLeft}일 동안 하루 ${hm(Math.ceil(need / weekLeft))}씩 하면 달성` : `${hm(need)} 부족`) : '이번 주 목표 달성!') +
     `<div class="gb-text"><span>${p.days === 1 ? '오늘' : `선택한 ${p.days}일 중`} 하루 목표 달성</span><span><b style="color:var(--ink)">${hit}일</b></span></div>`;
 }
@@ -222,7 +224,9 @@ function renderReport(d) {
     lines.push(`오늘 <b>${hm(t.minutes)}</b> 공부했어요.` + (t.usual_by_now != null ? ` 평소 이 시간까지는 ${hm(t.usual_by_now)}였어요.` : '') + (yest ? ` 어제는 하루 동안 ${hm(yest)}였어요.` : ''));
     if (t.subjects.length) lines.push('과목별로 ' + t.subjects.map(x => `${esc(x.subject)} <b>${hm(x.minutes)}</b>`).join(', ') + '이에요.');
     if (day.first != null) lines.push(`<b>${tclock(day.first)}</b>에 시작했고, 가장 길게 집중한 건 <b>${hm(t.longest_focus)}</b>이에요.` + (t.is_studying ? ` 지금 ${esc(t.current_subject || '')} 공부 중이에요.` : day.last != null ? ` 마지막 기록은 ${tclock(day.last)}예요.` : ''));
-    if (g.daily) lines.push(t.minutes >= g.daily ? `오늘 목표 ${hm(g.daily)}를 <b class="up">달성</b>했어요!` : `오늘 목표까지 <b>${hm(g.daily - t.minutes)}</b> 남았어요.`);
+    const tg = dayGoal(d, d.period.end);
+    if (isRest(d.period.end)) lines.push('오늘은 쉬는 날이에요 🌿');
+    else if (tg) lines.push(t.minutes >= tg ? `오늘 목표 ${hm(tg)}을 <b class="up">달성</b>했어요!` : `오늘 목표까지 <b>${hm(tg - t.minutes)}</b> 남았어요.`);
     $('reportBody').innerHTML = lines.map(l => `<p>${l}</p>`).join('') + reviewBlock(d);
     bindReview(d);
     return;
@@ -315,7 +319,7 @@ function renderRest(d) {
   barChart($('restWrap'), $('restTip'), order.map(h => ({
     v: r.hours[h] * 60, dim: r.hours[h] < mx, tick: h % 6 === 5 ? ampm(h) : '',
     tip: `${ampm(h)}대에 <b>${r.hours[h]}번</b> 끊김`,
-  })), { h: 170, label: '시간대별 공부가 끊긴 횟수', count: true });
+  })), { h: 170, label: '시간대별 공부가 끊긴 횟수', count: true, thead: ['시간대', '끊긴 횟수'] });
   const topH = order.reduce((a, h) => r.hours[h] > r.hours[a] ? h : a, order[0]);
   const H = d.habits, bk = H ? H.buckets.filter(b => b.n) : [];
   $('restBuckets').innerHTML = bk.length ? `<div class="subhead">쉬는 시간과 그다음 집중 (최근 30일)</div><p class="insight" style="margin-top:0">${bk.map(b => `${b.k} 쉬면 다음 공부 평균 <b>${hm(b.avg)}</b> (${b.n}번)`).join('<br>')}</p>` : '';

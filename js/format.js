@@ -1,6 +1,8 @@
 // 표시 도우미·과목 색·그래프 그리기
 // ---- 표시 도우미
 const hm = m => m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
+// 받침에 맞는 조사만 돌려줌: jo('단어', '을/를') → '를', jo('6시간', '으로/로') → '으로'
+const jo = (w, pair) => { const s = String(w).replace(/<[^>]+>/g, '').trim(), c = s.charCodeAt(s.length - 1), b = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0, [x, y] = pair.split('/'); return pair === '으로/로' ? (b && b !== 8 ? x : y) : (b ? x : y); };
 const hmShort = hm;   // 시간 표기는 "3시간 58분" 한 가지로
 const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const tileHM = m => `${Math.floor(m / 60)}<small>시간</small> ${m % 60}<small>분</small>`;
@@ -70,6 +72,7 @@ function barChart(wrap, tip, items, opt = {}) {
     el('text', { x: W, y: y(opt.avg) - 4, 'text-anchor': 'end' }, svg).textContent = `평균 ${hmShort(opt.avg)}`;
   }
   wrap.appendChild(svg);
+  if (typeof chartTable === 'function') chartTable(wrap, opt.thead || ['', '값'], items.map(it => tipCells(it.tip)));   // 그래프 아래 '표로 보기'
 }
 
 // 05시 기준 분 → "13:20" (24시 넘으면 다음날 새벽)
