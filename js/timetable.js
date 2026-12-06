@@ -102,6 +102,7 @@ function buildTimetable(d, offset) {
   const earliest = wakeM + 30, latest = Math.max(earliest + 120, sleepM - 30);   // 일어나서 30분 준비, 자기 전 30분은 비움
   const meals = mealsFor(H);
   let t = Math.max(earliest, Math.round((H.startMed != null ? H.startMed : 600) / 10) * 10);
+  if (typeof examStartFor === 'function') { const x = examStartFor(d); if (x != null && x < t) t = Math.max(earliest, x); }   // 시험 시간 적응: 매주 30분씩 일찍
   let end = Math.min(latest, Math.max(t + 180, Math.round((H.endMed != null ? H.endMed : t + 720) / 10) * 10));
   const mealIn = (a, b2) => meals.filter(m => m.s < b2 && m.e > a).reduce((x, m) => x + Math.min(b2, m.e) - Math.max(a, m.s), 0);
   // 평소 시간대로는 목표를 못 채우면 일찍 시작하고(기상 후 30분부터), 그래도 모자라면 늦게 끝냄(취침 30분 전까지)

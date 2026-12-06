@@ -5,7 +5,7 @@
   --ink: #172033; --mute: #5b6680; --line: #dde3ee; --grid: #e7ebf2;
   --blue: #1f6fd1; --good: #1e9b3b;
   --track: #e6ebf3; --ink2: #34405a; --ink3: #4d5974; --down: #d03434; --sw: #c8d0de; --chipon: #dde7f8; --heroline: #cfdbf2; --calink: #172033; --axis: #c3cbd9; --halo: #ffffff; --tipbg: #ffffff;
-  --c0: #e9eef6; --c1: #cfe0f7; --c2: #9cc3f1; --c3: #5c9de8; --c4: #2f7ad8; --c5: #1859aa;
+  --c0: #e9eef6; --c1: #c6dcf7; --c2: #8fbaf0; --c3: #4f92e4; --c4: #2468c8; --c5: #10479a;
 }
 [data-theme=light] .cal button.l4, [data-theme=light] .cal button.l5 { color: #fff; }
 [data-theme=light] .cal button.l4 .ok, [data-theme=light] .cal button.l5 .ok { color: #c8f5cf; }

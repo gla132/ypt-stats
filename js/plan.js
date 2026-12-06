@@ -1,6 +1,6 @@
 // 할 일 제안·슬럼프·회고·추이선·핵심 숫자
 // ---- 할 일 제안: 열품타 할 일(완료·미완)과 최근 공부 기록으로 내일·모레·일주일 계획 만들기
-let planRange = 0, todoSubj = localStorage.getItem('yp-todo-subj') || '', lastTodos = null;
+let planRange = 1, todoSubj = localStorage.getItem('yp-todo-subj') || '', lastTodos = null;
 const PRI = { 3: '높음', 2: '보통', 1: '낮음' };
 // 할 일 페이지 위 과목 버튼: 고른 과목의 할 일·제안만 보기
 
@@ -143,9 +143,9 @@ function renderSparks(d) {
 function renderKeys(d) {
   const p = d.period, g = goals(), H = d.habits, f = d.focus || {}, w = d.wide || {};
   const K = (id, arr) => { const el = $('keys-' + id); if (el) el.innerHTML = arr.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join(''); };
-  const S = (() => { try { return buildSuggestions(d); } catch { return null; } })();
   const items = (d.todos && d.todos.items) || [], wk = items.filter(x => String(x.date || '').slice(0, 10) >= addDays(p.end, -6));
-  K('todo', [['오늘 제안', S ? S.out[S.days[0]].length + '개' : '-'], ['미완 할 일', items.filter(x => !isDoneTodo(x)).length + '개'], ['7일 완료율', wk.length ? Math.round(wk.filter(isDoneTodo).length / wk.length * 100) + '%' : '-']]);
+  const TI = (() => { try { return todayItems(d); } catch { return null; } })();
+  K('todo', [['오늘 남은 할 일', TI ? TI.filter(x => !x.done).length + '개' : '-'], ['열품타 미완', items.filter(x => !isDoneTodo(x)).length + '개'], ['7일 완료율', wk.length ? Math.round(wk.filter(isDoneTodo).length / wk.length * 100) + '%' : '-']]);
   const myT = ttSaved()[p.end] || [], ex = execFor(d, p.end);
   K('timetable', [['오늘 계획', myT.length ? hm(myT.reduce((a, r) => a + r.e - r.s, 0)) : '없음'], ['오늘 실행률', ex ? Math.round(ex.rate * 100) + '%' : '-'], ['집중 길이', H ? hm(H.focusLen) : '-']]);
   const dd = (d.ddays || [])[0];
@@ -175,7 +175,7 @@ function renderNight(d) {
   box.innerHTML = `<h3>🌙 하루 마무리</h3>
     <p>오늘 <b>${hm(t.minutes)}</b> 공부했어요${g ? ` (목표의 ${Math.round(t.minutes / g * 100)}%)` : ''}.${ex ? ` 내 시간표는 ${Math.round(ex.rate * 100)}% 해냈어요.` : ''}</p>
     ${R.good[0] ? `<p class="rv">👍 ${R.good[0]}</p>` : ''}${R.bad[0] ? `<p class="rv">🤔 ${R.bad[0]}</p>` : ''}
-    ${low && !isRest(addDays(d.period.end, 1)) ? `<div class="step" id="nightAct"><span>오늘 부족했던 <b>${esc(low.sub)}</b>(${hm(low.have)}/${hm(low.need)})을 내일 먼저 할까요?</span>
+    ${low && !isRest(addDays(d.period.end, 1)) ? `<div class="step" id="nightAct"><span>오늘 부족했던 <b>${esc(low.sub)}</b>(${hm(low.have)}/${hm(low.need)})${jo(low.sub, '을/를')} 내일 먼저 할까요?</span>
       <span style="display:flex;gap:4px;flex-shrink:0"><button class="btn" data-na="tt">시간표 첫 교시로</button><button class="btn" data-na="todo">할 일에</button></span></div>` : ''}
     <p class="more-link"><a href="#stats" data-rv="day">잘한 점·부족한 점 전체 보기 ›</a></p>
     <h3 style="margin-top:12px">내일은</h3>
@@ -196,6 +196,7 @@ function renderNight(d) {
     }
     $('nightAct').innerHTML = `<span>✓ ${msg}</span>`;
   });
+  if (typeof moodNight === 'function') moodNight(d, box);   // 컨디션 한 줄
 }
 // 그날 내 시간표의 첫 교시를 이 과목으로 (없으면 틀 → 추천 시간표로 먼저 채움). 과목 시간이 줄지 않게 서로 바꿈
 function putFirst(d, day, sub) {
@@ -336,6 +337,8 @@ function buildSuggestions(d) {
     for (let i = 1; i < nums.length; i++) { run = nums[i] === nums[i - 1] + 1 ? run + 1 : 1; if (run >= best.len) best = { len: run, end: nums[i] }; }
     if (best.len >= 3) series[sub] = best.end + 1;
   });
+  // 교재 진도표가 있는 과목은 진도표가 번호를 이어 가므로 겹치는 'Day N' 제안은 빼기
+  if (typeof books === 'function') books().filter(b => b.done < b.total).forEach(b => delete series[b.sub]);
 
   // 미완이 남은 과목: 과목별로 묶어 "밀린 것 마무리" 하나로 (원래 이름은 쓰지 않음)
   const undoneBySub = {};
@@ -410,7 +413,7 @@ function renderPlan(d) {
     savePlan(p); renderPlan(d);
   });
   // 내 계획 (오늘 이후만)
-  const days = Object.keys(plan).filter(x => x >= d.period.end).sort();
+  const days = Object.keys(plan).filter(x => x > d.period.end).sort();   // 오늘 것은 맨 위 '오늘 할 일'에
   Object.keys(plan).filter(x => x <= addDays(d.period.end, -7)).forEach(x => delete plan[x]); savePlan(plan);
   $('myPlan').innerHTML = days.length ? days.map(day => `<div class="mp-date">${md(day)}</div>` + plan[day].map((x, i) => todoSubj && x.subject !== todoSubj ? '' :
     `<div class="mp${x.done ? ' done' : ''}"><input type="checkbox" data-day="${day}" data-i="${i}" ${x.done ? 'checked' : ''}><span class="tt">${esc(x.title)}</span><button data-del="${day}" data-i="${i}" aria-label="빼기">✕</button></div>`).join('')).join('')

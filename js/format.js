@@ -61,7 +61,7 @@ function barChart(wrap, tip, items, opt = {}) {
       tip.innerHTML = it.tip;
       tip.style.left = `${(cx / W) * 100}%`;
       tip.style.top = `${(yt / H) * 100}%`;
-      tip.classList.add('show');
+      tip.classList.add('show'); fitTip(tip);
     };
     hit.addEventListener('pointerenter', show);
     hit.addEventListener('click', show);
@@ -220,3 +220,14 @@ function animate() {
 }
 // 내리면 상단바 아래에 얇은 선
 addEventListener('scroll', () => { const t = document.querySelector('.top'); if (t) t.classList.toggle('scrolled', scrollY > 4); }, { passive: true });
+
+// 말풍선이 카드 밖으로 나가지 않게 가운데 기준을 좌우로 당김
+function fitTip(tip) {
+  const box = tip.parentElement; if (!box) return;
+  tip.style.marginLeft = '0px';
+  const W = box.clientWidth, w = tip.offsetWidth, cx = tip.offsetLeft;
+  if (!W || !w) return;
+  const lo = w / 2 + 2, hi = W - w / 2 - 2;
+  const want = cx < lo ? lo : cx > hi ? Math.max(lo, hi) : cx;
+  tip.style.marginLeft = `${want - cx}px`;
+}

@@ -17,6 +17,7 @@ function renderExtras(d) {
   renderBooks(d);
   renderReviews(d);
   renderScores(d);
+  if (typeof renderMore === 'function') renderMore(d);   // today.js
 }
 
 // ---- 8) 주간 계획판: 월~일 실제 vs 목표, 남은 목표를 남은 날에 나눔
@@ -77,21 +78,66 @@ function bookPace(d, b) {
   const left = Math.max(0, b.total - b.done);
   return { left, todayN, days, due, per: due && days ? Math.max(1, Math.ceil((left + todayN) / days)) : null };
 }
-let bookFormOpen = false;
+// 진도 +n (복습 알림 켠 교재는 1·3·7일 복습 거리도 만듦) / 오늘 마지막 기록 되돌리기
+function bookAdd(id, n, end) {
+  const B = books(), b = B.find(x => x.id === id); if (!b) return;
+  n = Math.min(n, b.total - b.done); if (n <= 0) return;
+  const from = b.done + 1, to = b.done + n; b.done = to;
+  const lid = b.rev ? xUid() : null;
+  if (lid) { const L = xGet('yp-learn', []); L.push({ id: lid, label: `${b.name} ${unitTxt(b.unit, from, to)}`, sub: b.sub, date: end }); xSet('yp-learn', L.filter(x => x.date >= addDays(end, -30))); }
+  b.log = (b.log || []).concat({ date: end, n, lid }).slice(-80);
+  saveBooks(B);
+}
+function bookUndo(id, end) {
+  const B = books(), b = B.find(x => x.id === id); if (!b) return;
+  const i = (b.log || []).map(l => l.date).lastIndexOf(end); if (i < 0) return;
+  const l = b.log.splice(i, 1)[0]; b.done = Math.max(0, b.done - l.n);
+  if (l.lid) xSet('yp-learn', xGet('yp-learn', []).filter(x => x.id !== l.lid));
+  saveBooks(B);
+}
+// 단어책 테스트 범위: 회독이 늘수록 넓게 (1회독 = 어제·오늘, 2회독 = 최근 5일치, 3회독부터 = 책 전체를 돌아가며)
+const isVocabBook = b => b.unit === 'Day' || b.sub === '단어';
+function bookTest(b, done, day, per) {
+  if (!isVocabBook(b) || !per) return null;
+  const r = b.round || 1, T = b.total, sun = addDays(day, 6 - WD.indexOf(wdOf(day)));
+  const weekly = day === (isRest(sun) ? addDays(sun, -1) : sun);
+  if (r === 1) {
+    if (done < 1) return null;
+    return weekly ? { a: Math.max(1, done - 7 * per + 1), b: done, why: '1회독 · 이번 주 누적', weekly } : { a: Math.max(1, done - 2 * per + 1), b: done, why: '1회독 · 어제·오늘 범위' };
+  }
+  if (r === 2) {
+    const top = Math.max(done, Math.min(T, per));
+    return weekly ? { a: 1, b: top, why: '2회독 · 처음부터 누적', weekly } : { a: Math.max(1, top - 5 * per + 1), b: top, why: '2회독 · 최근 5일치' };
+  }
+  if (weekly) return { a: 1, b: T, why: `${r}회독 · 전체 실전 테스트`, weekly };
+  const ch = Math.max(5, per * 3), n = Math.ceil(T / ch), i = Math.floor(Date.parse(day) / 86400e3) % n;
+  return { a: i * ch + 1, b: Math.min(T, (i + 1) * ch), why: `${r}회독 · 책 전체를 돌아가며` };
+}
+function bookTestToday(d, b) {
+  const P = bookPace(d, b), cur = Math.min(b.total, b.done + Math.max(0, (P.per || 0) - P.todayN));
+  return bookTest(b, cur, d.period.end, P.per || Math.max(1, Math.round(b.total / 30)));
+}
+let bookFormOpen = false, bookEdit = null;
 function renderBooks(d) {
   const box = $('bookBody'); if (!box) return;
   const end = d.period.end, B = books();
   const dd = (d.ddays || [])[0], defDue = dd && dd.date > end ? String(dd.date).slice(0, 10) : addDays(end, 30);
-  const subs = subjList(d);
+  const subs = subjList(d), rOpts = cur => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(r => `<option value="${r}" ${r === cur ? 'selected' : ''}>${r}회독</option>`).join('');
   box.innerHTML = (B.length ? B.map(b => {
-    const P = bookPace(d, b), pct = b.total ? Math.round(b.done / b.total * 100) : 0, fin = b.done >= b.total;
-    const status = fin ? '다 끝냈어요 🎉' : P.per ? `하루 ${unitN(b.unit, P.per)}씩 · ${xMd(P.due)}까지 ${P.days}일` : '마감일이 지났어요. 날짜를 바꿔 주세요';
+    const P = bookPace(d, b), pct = b.total ? Math.round(b.done / b.total * 100) : 0, fin = b.done >= b.total, r = b.round || 1;
+    const status = fin ? `🎉 ${r}회독 끝!` : P.per ? `하루 ${unitN(b.unit, P.per)}씩 · ${xMd(P.due)}까지 ${P.days}일` : '마감일이 지났어요. 수정에서 날짜를 바꿔 주세요';
+    const tt = fin ? null : bookTestToday(d, b);
+    const done = (b.rounds || []).map(x => `${x.r}회독 ${xMd(x.at).replace(/ \(.\)/, '')}`).join(' · ');
     return `<div class="book" data-id="${b.id}">
-      <div class="bk-top"><span><i class="dot" style="background:${subjectColor(b.sub)}"></i> <b>${esc(b.name)}</b></span><span>${b.done}/${b.total} · ${pct}%</span></div>
+      <div class="bk-top"><span><i class="dot" style="background:${subjectColor(b.sub)}"></i> <b>${esc(b.name)}</b> <span class="bk-round">${r}회독</span></span><span>${b.done}/${b.total} · ${pct}%</span></div>
       <div class="gb-track"><i class="${fin ? 'done' : ''}" style="width:${pct}%"></i></div>
       <div class="bk-sub">${status}${P.todayN ? ` · 오늘 +${P.todayN}${P.per && P.todayN >= P.per ? ' ✓' : ''}` : ''}${b.rev ? ' · 복습 알림' : ''}</div>
-      ${fin ? `<div class="bk-btns"><button class="btn" data-bdel>삭제</button></div>` : `<div class="bk-btns"><button class="btn" data-bn="1">+1</button>${P.per && P.per - P.todayN > 1 ? `<button class="btn" data-bn="${P.per - P.todayN}">+${P.per - P.todayN} (오늘 남은 분량)</button>` : ''}
-        ${P.todayN ? '<button class="btn" data-bundo>되돌리기</button>' : ''}<button class="btn" data-bdel>삭제</button></div>`}
+      ${tt ? `<div class="bk-test">📝 오늘 테스트: <b>${unitTxt(b.unit, tt.a, tt.b)}</b> <small>${tt.why}</small></div>` : ''}
+      ${done ? `<div class="bk-sub">끝낸 회독: ${done}</div>` : ''}
+      ${bookEdit === b.id ? `<div class="goalform" style="margin:8px 0 0"><label>회독 <select data-be="round">${rOpts(r)}</select> 전체 <input type="number" data-be="total" min="1" value="${b.total}"> 한 것 <input type="number" data-be="done" min="0" value="${b.done}"></label>
+        <label>마감일 <input type="date" data-be="due" value="${b.due || defDue}" style="width:150px"></label><button class="btn primary" data-bsave>저장</button></div>` : ''}
+      <div class="bk-btns">${fin ? `<button class="btn" data-bround>${r + 1}회독 시작</button>` : `<button class="btn" data-bn="1">+1</button>${P.per && P.per - P.todayN > 1 ? `<button class="btn" data-bn="${P.per - P.todayN}">+${P.per - P.todayN} (오늘 남은 분량)</button>` : ''}
+        ${P.todayN ? '<button class="btn" data-bundo>되돌리기</button>' : ''}`}<button class="btn" data-bedit>${bookEdit === b.id ? '닫기' : '수정'}</button><button class="btn" data-bdel>삭제</button></div>
     </div>`;
   }).join('') : '<div class="empty">교재를 넣으면 마감일까지 하루 분량을 계산해 할 일 제안에 넣어 줘요.</div>') +
     `<div class="goalform bk-form" id="bookForm" ${bookFormOpen ? '' : 'hidden'}>
@@ -99,6 +145,7 @@ function renderBooks(d) {
       <label>과목 <select id="bkSub">${subs.map(s => `<option>${esc(s)}</option>`).join('')}</select>
         단위 <select id="bkUnit">${Object.keys(UNITS).map(u => `<option>${u}</option>`).join('')}</select></label>
       <label>전체 <input type="number" id="bkTotal" min="1" inputmode="numeric" value="30"> 이미 한 것 <input type="number" id="bkDone" min="0" inputmode="numeric" value="0"></label>
+      <label>지금 <select id="bkRound">${rOpts(1)}</select> 째</label>
       <label>마감일 <input type="date" id="bkDue" value="${defDue}" style="width:150px"></label>
       <label><input type="checkbox" id="bkRev" checked style="width:auto"> 한 만큼 1·3·7일 뒤 복습 알림</label>
       <button class="btn primary" id="bkSave">저장</button>
@@ -110,23 +157,21 @@ function renderBooks(d) {
   $('bkSave').onclick = () => {
     const name = $('bkName').value.trim(), total = Math.max(1, +$('bkTotal').value || 0), done = Math.min(total, Math.max(0, +$('bkDone').value || 0));
     if (!name) { $('bkName').focus(); return; }
-    const B2 = books(); B2.push({ id: xUid(), name: name.slice(0, 30), sub: $('bkSub').value, unit: $('bkUnit').value, total, done, due: $('bkDue').value || defDue, rev: $('bkRev').checked, log: [] });
+    const B2 = books(); B2.push({ id: xUid(), name: name.slice(0, 30), sub: $('bkSub').value, unit: $('bkUnit').value, total, done, due: $('bkDue').value || defDue, rev: $('bkRev').checked, round: +$('bkRound').value || 1, rounds: [], start: end, log: [] });
     saveBooks(B2); bookFormOpen = false; if (data) render(data);
   };
   box.querySelectorAll('.book').forEach(el => {
-    const id = el.dataset.id, upd = fn => { const B2 = books(), b = B2.find(x => x.id === id); if (!b) return; fn(b, B2); saveBooks(B2); if (data) render(data); };
-    el.querySelectorAll('[data-bn]').forEach(btn => btn.onclick = () => upd(b => {
-      const n = Math.min(+btn.dataset.bn, b.total - b.done); if (n <= 0) return;
-      const from = b.done + 1, to = b.done + n; b.done = to;
-      const lid = b.rev ? xUid() : null;
-      if (lid) { const L = xGet('yp-learn', []); L.push({ id: lid, label: `${b.name} ${unitTxt(b.unit, from, to)}`, sub: b.sub, date: end }); xSet('yp-learn', L.filter(x => x.date >= addDays(end, -30))); }
-      b.log = (b.log || []).concat({ date: end, n, lid }).slice(-80);
-    }));
-    const u = el.querySelector('[data-bundo]'); if (u) u.onclick = () => upd(b => {
-      const i = (b.log || []).map(l => l.date).lastIndexOf(end); if (i < 0) return;
-      const l = b.log.splice(i, 1)[0]; b.done = Math.max(0, b.done - l.n);
-      if (l.lid) xSet('yp-learn', xGet('yp-learn', []).filter(x => x.id !== l.lid));
+    const id = el.dataset.id, upd = fn => { const B2 = books(), b = B2.find(x => x.id === id); if (b) { fn(b); saveBooks(B2); } if (data) render(data); };
+    el.querySelectorAll('[data-bn]').forEach(btn => btn.onclick = () => { bookAdd(id, +btn.dataset.bn, end); if (data) render(data); });
+    const u = el.querySelector('[data-bundo]'); if (u) u.onclick = () => { bookUndo(id, end); if (data) render(data); };
+    const rd = el.querySelector('[data-bround]'); if (rd) rd.onclick = () => upd(b => {
+      // 다음 회독: 처음부터, 마감일은 지난 회독 걸린 날의 60% 뒤 (최소 7일)
+      const r = b.round || 1, from = (b.rounds || []).slice(-1)[0], took = Math.max(7, Math.round((Date.parse(end) - Date.parse((from && from.at) || b.start || addDays(end, -30))) / 86400e3));
+      b.rounds = (b.rounds || []).concat({ r, at: end }); b.round = r + 1; b.done = 0; b.due = addDays(end, Math.max(7, Math.ceil(took * 0.6)));
     });
+    el.querySelector('[data-bedit]').onclick = () => { bookEdit = bookEdit === id ? null : id; renderBooks(d); };
+    const sv = el.querySelector('[data-bsave]'); if (sv) sv.onclick = () => { const v = k => el.querySelector(`[data-be="${k}"]`).value; bookEdit = null; upd(b => {
+      b.total = Math.max(1, +v('total') || b.total); b.done = Math.min(b.total, Math.max(0, +v('done') || 0)); b.round = +v('round') || 1; b.due = v('due') || b.due; }); };
     el.querySelector('[data-bdel]').onclick = e => armDelete(e.target, () => { saveBooks(books().filter(x => x.id !== id)); if (data) render(data); });
   });
   const act = B.filter(b => b.done < b.total), today = act.map(b => [b, bookPace(d, b)]).filter(([, P]) => P.per && P.todayN < P.per);
@@ -189,13 +234,15 @@ function extraSuggest(d, days, push) {
       const n = di === 0 ? Math.max(0, P.per - P.todayN) : P.per; if (!n) return;
       const from = cur + 1, to = Math.min(b.total, cur + n); cur = to;
       push(day, `${b.name} ${unitTxt(b.unit, from, to)}`, b.sub, '진도표', 'next', 3);
+      if (di > 0) { const t = bookTest(b, cur, day, P.per); if (t) push(day, `${b.name} ${unitTxt(b.unit, t.a, t.b)} 테스트`, b.sub, '단어 테스트', 'rep', 2); }
     });
   });
   days.forEach(day => reviewsDue(d, day).forEach(r => push(day, `${r.label} 복습 (${r.step}번째)`, r.sub, '복습 1·3·7', 'rep', 2)));
 }
 
 // ---- 6) 그룹 라이벌: 바로 위 사람과 오늘·이번 주 비교
-let rivalList = null;
+let rivalList = null, rivalNow = null;
+const rivalLine = () => rivalNow ? `⚔️ ${esc(rivalNow.name)}${rivalNow.gap > 0 ? `까지 <b>${hm(rivalNow.gap)}</b>` : `보다 <b>${hm(-rivalNow.gap)}</b> 앞서요`}` : '';
 function renderRival(list, d) {
   const box = $('rivalBody'); if (!box) return;
   if (list) rivalList = list; else list = rivalList;
@@ -231,6 +278,9 @@ function renderRival(list, d) {
     <div class="subhead">요일별 승부 · ${win}승 ${lose}패</div><div class="rv-days">${marks}</div>
     <p class="insight">${msg}</p>`;
   $('rivalSel').onchange = e => { saveSet({ rival: e.target.value }); renderRival(null, d); };
+  rivalNow = { name: R.name, gap };
+  const hr = $('hcRival'); if (hr) hr.innerHTML = rivalLine();
+  if (typeof renderGroupHist === 'function') renderGroupHist(groups, R, d);
   setTLDR('rivalBody', gap <= 0 ? `${esc(R.name)}보다 ${hm(-gap)} 앞서요.` : `${esc(R.name)}까지 ${hm(gap)} 남았어요.`);
 }
 
@@ -294,7 +344,7 @@ function scoreChart(wrap, tip, pts) {
     if (i === pts.length - 1) el('text', { x: x(i), y: y(p.v) - 12, 'text-anchor': 'middle', class: 'sc-lbl' }, svg).textContent = p.v + '%';
     const slot = (W - padL - padR) / pts.length;
     const hit = el('rect', { x: x(i) - slot / 2, y: 0, width: slot, height: H, class: 'hit' }, svg);
-    const show = () => { tip.innerHTML = `${xMd(p.date)} ${esc(p.name)} <b>${p.txt} (${p.v}%)</b>`; tip.style.left = `${x(i) / W * 100}%`; tip.style.top = `${y(p.v) / H * 100}%`; tip.classList.add('show'); };
+    const show = () => { tip.innerHTML = `${xMd(p.date)} ${esc(p.name)} <b>${p.txt} (${p.v}%)</b>`; tip.style.left = `${x(i) / W * 100}%`; tip.style.top = `${y(p.v) / H * 100}%`; tip.classList.add('show'); fitTip(tip); };
     hit.addEventListener('pointerenter', show); hit.addEventListener('click', show);
     hit.addEventListener('pointerleave', () => tip.classList.remove('show'));
   });
@@ -340,10 +390,16 @@ const GLOSS = {
   '추천 시간표': '최근 30일 습관(잘 되는 시간, 집중 길이, 식사 시간)과 과목 배분으로 만든 시간표예요. "내 시간표에 넣기"로 옮겨서 고칠 수 있어요.',
   '시간표 실행률': '내 시간표의 칸마다 실제로 그 과목을 공부한 시간이 얼마나 겹치는지 계산해요.',
   '이번 주 계획': '이번 주 목표에서 이미 한 시간을 빼고, 남은 날(쉬는 날 제외)에 똑같이 나눠요. 켜 두면 하루 목표가 매일 자동으로 바뀌어요.',
-  '교재 진도표': '교재의 전체 분량과 마감일을 넣으면 하루 분량을 계산해요. 오늘 한 만큼 ＋를 누르면 진도가 오르고, 할 일 제안에도 다음 범위가 들어가요.',
+  '교재 진도표': '교재의 전체 분량과 마감일을 넣으면 하루 분량을 계산해요. 오늘 한 만큼 ＋를 누르면 진도가 오르고, 할 일 제안에도 다음 범위가 들어가요. 단어책은 회독 수에 따라 테스트 범위를 제안해요: 1회독은 어제·오늘 범위, 2회독은 최근 5일치, 3회독부터는 책 전체를 돌아가며, 일요일엔 누적 테스트.',
   '오늘 복습': '한 번 공부한 범위를 1일·3일·7일 뒤에 다시 보면 오래 기억해요. 교재 진도표나 열품타 할 일(Day 12~13처럼 적은 것)에서 자동으로 만들어요.',
   '모의고사 점수': '시험을 볼 때마다 점수를 넣으면 점수 변화와 그 사이 공부한 시간을 보여 줘요. 이 폰에만 저장돼요.',
   '내 성장 기록': '지금까지 쌓은 시간, 공부한 날, 최고 기록과 과목별 연속 공부일이에요. 쉬는 날로 정한 요일은 연속일이 끊기지 않아요.',
+  '오늘 한눈에': '다음 교시, 오늘 할 일, 아직 못 채운 도전과제, 라이벌, 컨디션을 한 장에 모았어요. 줄을 누르면 그 페이지로 가요.',
+  '오늘 할 일': '내 계획, 오늘 복습, 교재 진도, 열품타 할 일을 한 목록에 모았어요. 체크하면 진도·복습 기록도 같이 바뀌어요. 열품타 할 일은 열품타 앱에서만 체크할 수 있어요.',
+  '앞으로 할 일 제안': '내일부터 일주일 동안 할 일을 제안해요. ＋로 담으면 그날 "오늘 할 일"에 나와요. 중요도 높음 = 적게 했거나 밀린 과목, 보통 = 이어서 할 것, 낮음 = 여유 있을 때.',
+  '그룹 순위 4주 추이': '지난 3주와 이번 주의 그룹 순위예요. 내 시간은 개인 기록, 다른 사람은 그룹 기록으로 다시 계산해요. 지난 주 기록은 한 번 받으면 폰에 저장해 둬요.',
+  '시험 시간 적응': '편입 시험이 열리는 시간에 공부하는 습관이 있는지 봐요. 켜 두면 추천 시간표의 시작 시각을 매주 30분씩 당겨서 시험 시간에 맞춰요.',
+  '컨디션과 공부': '하루 마무리나 홈에서 고른 컨디션과 그날 공부시간을 비교해요. 3일 이상 기록하면 보여요.',
   '디데이 플래너': '디데이까지 남은 날과 더 채울 공부시간으로 하루에 얼마나 해야 하는지 계산해요.',
 };
 function setupGlossary() {

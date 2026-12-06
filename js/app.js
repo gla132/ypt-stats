@@ -118,8 +118,6 @@ function renderSettings() {
     ${row('화면 색', '자동 = 폰 설정(다크/라이트)을 따라감', pills('theme', [['auto', '자동'], ['dark', '어둡게'], ['light', '밝게']]))}
     ${row('글자 크기', '', pills('font', [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '더 크게']]))}
     ${row('시각 표기', '', pills('clock24', [[false, '2:30 PM'], [true, '14:30']]))}
-    <div class="set-row" style="display:block"><div>홈 칸 순서·보이기</div><div class="d">☰를 잡고 위아래로 끌면 순서가 바뀌어요. 끄면 홈에서 숨겨요.</div>
-      <div id="tileList">${tileOrder().map(id => PAGES.find(p => p.id === id)).map(p => `<div class="set-row" data-id="${p.id}"><span><span class="handle" aria-label="끌어서 순서 바꾸기">☰</span>${p.icon} ${p.name}</span><input type="checkbox" class="sw" data-tile="${p.id}" ${SET.hidden.includes(p.id) ? '' : 'checked'} aria-label="${p.name} 보이기"></div>`).join('')}</div></div>
   </div>
   <div class="set-group"><h3>🔄 데이터</h3>
     ${row('자동 새로고침', '앱을 보고 있을 때만', sel('refresh', [[60, '1분마다'], [300, '5분마다'], [0, '끄기']]))}
@@ -141,9 +139,6 @@ function renderSettings() {
     M[k][f] = f === 'on' ? x.checked : Number(x.value); saveSet({ meals: M }); redraw();
   });
   $('setBody').querySelectorAll('input[data-k]').forEach(x => x.onchange = () => { saveSet({ [x.dataset.k]: x.checked }); redraw(); });
-  $('setBody').querySelectorAll('input[data-tile]').forEach(x => x.onchange = () => {
-    const h = SET.hidden.filter(i => i !== x.dataset.tile); if (!x.checked) h.push(x.dataset.tile); saveSet({ hidden: h });
-  });
   ['sDayH', 'sDayM', 'sWeekH'].forEach(id => $(id).onchange = () => {
     const n = i => Math.max(0, Number($(i).value) || 0);
     localStorage.setItem('yp-goals', JSON.stringify({ daily: n('sDayH') * 60 + n('sDayM'), weekly: n('sWeekH') * 60 }));
@@ -151,26 +146,10 @@ function renderSettings() {
   });
   $('setBody').querySelectorAll('.swatches button').forEach(b => b.onclick = () => { saveSet({ colors: Object.assign({}, SET.colors, { [b.dataset.sub]: b.dataset.c }) }); redraw(); });
   $('setBody').querySelectorAll('[data-creset]').forEach(b => b.onclick = () => { const c = Object.assign({}, SET.colors); delete c[b.dataset.creset]; saveSet({ colors: c }); redraw(); });
-  // 홈 칸 순서: ☰ 잡고 끌기 (손가락·마우스 모두)
-  $('tileList').querySelectorAll('.handle').forEach(hd => {
-    hd.onpointerdown = e => {
-      e.preventDefault();
-      const row = hd.closest('.set-row'), list = $('tileList');
-      row.classList.add('dragging'); hd.setPointerCapture(e.pointerId);
-      hd.onpointermove = ev => {
-        const others = [...list.children].filter(r => r !== row);
-        const after = others.find(r => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
-        after ? list.insertBefore(row, after) : list.appendChild(row);
-      };
-      hd.onpointerup = hd.onpointercancel = () => {
-        hd.onpointermove = null; row.classList.remove('dragging');
-        saveSet({ order: [...list.children].map(r => r.dataset.id) });
-      };
-    };
-  });
   $('sKey').onclick = () => askKey('');
   $('sReset').onclick = () => { localStorage.removeItem('yp-raw'); raw = null; location.hash = ''; load(true); };
   $('sDefault').onclick = () => { SET = Object.assign({}, SET_DEFAULT, { hidden: [], order: [], chOff: [] }); localStorage.removeItem('yp-settings'); applySet(); redraw(); };
+  if (typeof settingsExtra === 'function') settingsExtra();   // 백업 · 앱 아이콘 숫자
 }
 function route() {
   const id = location.hash.slice(1), pg = PAGES.find(p => p.id === id);
