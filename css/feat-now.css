@@ -10,3 +10,16 @@ body.in-page .now-todo { display: none !important; }
 .now-todo .nt-more a { color: inherit; }
 .now-todo .nt-add { display: flex; gap: 6px; margin-top: 8px; }
 .now-todo .nt-add input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.ti-row .tpin { font-size: 14px; padding: 0 4px; opacity: .35; flex: none; }
+.ti-row .tpin.on { opacity: 1; }
+.now-todo .nt-pin { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+.now-todo .nt-pin:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.now-todo .nt-pin-h { font-size: 12px; font-weight: 700; color: var(--warn); }
+.now-todo .nt-pin .ti-row { font-size: 16px; font-weight: 600; border-bottom: 0; }
+.now-todo .nt-pin .tpin { opacity: 1; font-size: 11.5px; }
+.now-todo .nt-next { margin: 4px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--track); font-size: 14px; }
+.now-todo .nt-next small { color: var(--mute); }
+.now-todo .nt-next-t { margin: 4px 0 8px; color: var(--ink2, var(--ink)); }
+.now-todo .nt-offer .btn { font-size: 12.5px; padding: 4px 10px; white-space: nowrap; }
+.now-todo .nt-offer button.btn { width: auto; height: auto; }
+.now-todo .lnk { font: inherit; font-size: 12px; background: none; border: 0; color: var(--mute); text-decoration: underline; padding: 0 4px; cursor: pointer; }
