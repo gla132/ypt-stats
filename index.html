@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="css/app.css?v=bc497fc6">
 <link rel="stylesheet" href="css/theme-light.css?v=fd3c65e1">
 <link rel="stylesheet" href="css/premium.css?v=6af964ba">
-<link rel="stylesheet" href="css/stats.css?v=d3ad7372">
+<link rel="stylesheet" href="css/stats.css?v=76b5a83c">
 <link rel="stylesheet" href="css/feat-now.css?v=769fa536">
 </head>
 <body class="loading">
@@ -94,6 +94,10 @@
     <div class="tile"><div class="k">최장 집중</div><div class="v" id="kFocus">-</div></div>
   </div>
 
+  <section data-page="stats" data-ord="0.5" class="card" id="secMonth">
+    <h2>이번 달 결산 <small>지난달과 비교</small></h2>
+    <div id="monBody"></div>
+  </section>
   <section data-page="stats" data-ord="0" class="card" data-col="report">
     <h2><span id="reportTitle">이번 주 리포트</span> <small id="reportSub"></small></h2>
     <div class="report" id="reportBody"></div>
@@ -176,6 +180,11 @@
     <div class="cal" id="calGrid"></div>
     <div class="cal-legend"><span>적음</span><i style="background:var(--c0)"></i><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i><i style="background:var(--c3)"></i><i style="background:var(--c4)"></i><i style="background:var(--c5)"></i><span>많음</span><span class="cal-goal-l">✓ 목표 달성</span><span class="cal-mk-l">📝 모의고사 · 🎯 디데이</span></div>
     <div class="daydetail" id="calDetail">날짜를 누르면 그날 공부시간이 보여요.</div>
+  </section>
+
+  <section data-page="calendar" data-ord="2" class="card" id="secYear">
+    <h2>1년 공부 잔디 <small>지난 52주</small></h2>
+    <div id="yearBody"></div>
   </section>
 
 
@@ -277,7 +286,8 @@
 <script src="js/more7.js?v=b8e692cb"></script>
 <script src="js/more8.js?v=2bd39b35"></script>
 <script src="js/more9.js?v=da8c0985"></script>
-<script src="js/stats-10.js?v=9b62694d"></script>
+<script src="js/stats-10.js?v=07a36b8d"></script>
+<script src="js/stats-11.js?v=2f9d85b0"></script>
 <script src="js/feat-now.js?v=3f98c894"></script>
 <script src="js/app.js?v=ec742c66"></script>
 </body>

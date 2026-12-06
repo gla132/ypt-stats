@@ -23,17 +23,20 @@ function doneMap(d) {   // { 날짜: [{title, sub, src}] }
   return M;
 }
 // 계획한 할 일(내 계획 + 반복 + 열품타)만 셈: 진도·테스트·복습은 지난날 '해야 했던 양'을 알 수 없어서 뺌
-function planCount(d, day, DM) {
-  const P = (myPlan()[day] || []), D = xGet('yp-rpt-done', {});
-  let n = P.length, k = P.filter(x => x.done).length;
+function planList(d, day) {   // [{sub, done}]
+  const out = [], D = xGet('yp-rpt-done', {});
+  (myPlan()[day] || []).forEach(x => out.push({ sub: x.subject || '기타', done: !!x.done }));
   repeats().forEach(r => {
     const v = D[`${r.id}|${day}`]; if (v === 'skip') return;   // 내일로 미룬 건 미룬 횟수로 셈
     const born = uidDay(r.id); if (!v && (!rptDue(r, day) || (born && day < born))) return;
-    n++; if (v) k++;
+    out.push({ sub: r.sub || '기타', done: !!v });
   });
-  const Y = ((d.todos && d.todos.items) || []).filter(x => String(x.date || '').slice(0, 10) === day);
-  n += Y.length; k += Y.filter(isDoneTodo).length;
-  return { n, k, all: ((DM || {})[day] || []).length };
+  ((d.todos && d.todos.items) || []).filter(x => String(x.date || '').slice(0, 10) === day).forEach(x => out.push({ sub: x.subject || '기타', done: isDoneTodo(x) }));
+  return out;
+}
+function planCount(d, day, DM) {
+  const L = planList(d, day);
+  return { n: L.length, k: L.filter(x => x.done).length, all: ((DM || {})[day] || []).length };
 }
 // 미룬 횟수: 이번 판부터는 미룰 때마다 적어 두고(yp-mv-log), 그 전 날은 할 일에 남은 '미룬 횟수'로 거꾸로 셈
 const _moveTomorrow = moveTomorrow;
