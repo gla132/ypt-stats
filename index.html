@@ -43,7 +43,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css?v=bb69c4c4">
 <link rel="stylesheet" href="css/tokens.css?v=d96abc06">
-<link rel="stylesheet" href="css/app.css?v=56512cbe">
+<link rel="stylesheet" href="css/app.css?v=8ba578f7">
 <link rel="stylesheet" href="css/theme-light.css?v=fd3c65e1">
 <link rel="stylesheet" href="css/premium.css?v=6af964ba">
 </head>
@@ -128,15 +128,12 @@
     <div class="chips" id="dailyLegend" style="justify-content:flex-start"></div>
     <div class="daydetail" id="dailyDetail"></div>
     <p class="insight" id="dailyInsight"></p>
+    <div class="subhead">과목별 <small id="subjSub"></small></div>
+    <div class="stack" id="subjStack"></div>
+    <div class="rows" id="subjRows"></div>
     <details><summary>표로 보기</summary><table id="dailyTable"></table></details>
   </section>
 
-  <section data-page="goals" data-ord="2" class="card">
-    <h2>과목별 비율 <small id="subjSub"></small></h2>
-    <div class="stack" id="subjStack"></div>
-    <div class="rows" id="subjRows"></div>
-    <p class="insight" style="color:var(--mute)">과목을 누르면 그 과목의 일별 그래프가 열려요.</p>
-  </section>
 
   <section data-page="pattern" data-ord="0" class="card" data-col="diag">
     <h2>공부 패턴 진단 <small>최근 30일</small></h2>
@@ -153,17 +150,14 @@
     <div class="chartwrap" id="restWrap" style="margin-top:12px"><div class="tip" id="restTip"></div></div>
     <p class="insight" id="restInsight"></p>
     <div id="restBuckets"></div>
+    <div id="cutBody"></div>
   </section>
 
   <section data-page="pattern" data-ord="3" class="card" id="secHour">
-    <h2>시간대별 공부량 <small>기간 합계</small></h2>
-    <div class="chartwrap" id="hourWrap"><div class="tip" id="hourTip"></div></div>
-    <p class="insight" id="hourInsight"></p>
-  </section>
-
-  <section data-page="pattern" data-ord="4" class="card" id="secWd">
-    <h2>요일별 평균</h2>
-    <div class="chartwrap" id="wdWrap"><div class="tip" id="wdTip"></div></div>
+    <h2>언제 잘 되나 <small id="whenSub">기간 합계</small></h2>
+    <div class="seg small" id="whenSeg"><button data-w="hour" class="on">시간대별</button><button data-w="wd">요일별</button></div>
+    <div id="whenHour"><div class="chartwrap" id="hourWrap"><div class="tip" id="hourTip"></div></div><p class="insight" id="hourInsight"></p></div>
+    <div id="secWd" hidden><div class="chartwrap" id="wdWrap"><div class="tip" id="wdTip"></div></div><p class="insight" id="wdInsight"></p></div>
   </section>
 
   <section data-page="pattern" data-ord="5" class="card" id="secExam">
@@ -266,20 +260,21 @@
   </div>
 </main>
 
-<script src="js/core.js?v=0c59fd79"></script>
-<script src="js/format.js?v=da1a142b"></script>
-<script src="js/render.js?v=8c3a92f4"></script>
-<script src="js/plan.js?v=db68560f"></script>
+<script src="js/core.js?v=f9fda015"></script>
+<script src="js/format.js?v=c8f10b63"></script>
+<script src="js/render.js?v=ef81afbf"></script>
+<script src="js/plan.js?v=10f83434"></script>
 <script src="js/timetable.js?v=9ecd37bd"></script>
 <script src="js/insights.js?v=699cbbf2"></script>
 <script src="js/ypt-api.js?v=b0fb1607"></script>
 <script src="js/cheers.js?v=1e24a842"></script>
 <script src="js/booktoc.js?v=4995b4ff"></script>
-<script src="js/extras.js?v=e09394bb"></script>
-<script src="js/today.js?v=cd42cec5"></script>
-<script src="js/more5.js?v=53bfe502"></script>
+<script src="js/extras.js?v=4dba7881"></script>
+<script src="js/today.js?v=16c6e68b"></script>
+<script src="js/more5.js?v=6769f19b"></script>
 <script src="js/more6.js?v=6857da17"></script>
 <script src="js/more7.js?v=14029598"></script>
-<script src="js/app.js?v=838e8e20"></script>
+<script src="js/more8.js?v=ff3a0b04"></script>
+<script src="js/app.js?v=ec742c66"></script>
 </body>
 </html>

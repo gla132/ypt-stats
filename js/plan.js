@@ -225,12 +225,11 @@ function setTLDR(anchorId, text) {
 function renderTLDRs(d) {
   const p = d.period, H = d.habits, f = d.focus, r = d.rest;
   const span = p.days === 1 ? '오늘' : `${p.days}일 동안`;
-  setTLDR('dailyWrap', p.days === 1 ? `오늘 ${hm(p.total)} 공부했어요.` : `${span} ${hm(p.total)}, 하루 평균 ${hm(p.daily_avg || 0)} 공부했어요.`);
   const st = p.subjects.reduce((a, x) => a + x.minutes, 0);
-  setTLDR('subjStack', p.subjects[0] ? `${esc(p.subjects[0].subject)}${jo(p.subjects[0].subject, '이/가')} ${Math.round(p.subjects[0].minutes / st * 100)}%로 가장 많아요.` : '');
+  setTLDR('dailyWrap', (p.days === 1 ? `오늘 ${hm(p.total)} 공부했어요.` : `${span} ${hm(p.total)}, 하루 평균 ${hm(p.daily_avg || 0)} 공부했어요.`) + (p.subjects[0] && st ? ` ${esc(p.subjects[0].subject)}${jo(p.subjects[0].subject, '이/가')} ${Math.round(p.subjects[0].minutes / st * 100)}%로 가장 많아요.` : ''));
   if (d.compare) { const df = p.total - d.compare.prevTotal; setTLDR('cmpBody', df >= 0 ? `이전보다 ${hm(df)} 더 했어요.` : `이전보다 ${hm(-df)} 덜 했어요.`); }
   setTLDR('restBody', r && r.count ? `공부 사이가 하루 평균 ${hm(r.per_day)} 비어요.` : '');
-  setTLDR('hourWrap', H ? `${ampm(H.best3)}~${ampm((H.best3 + 3) % 24)}에 가장 많이 해요.` : '');
+  whenTLDR(d);
   setTLDR('diagBody', H ? `${hm(H.focusLen)} 공부하고 ${H.bestBreak ? H.bestBreak.k : '10분'} 쉬는 게 잘 맞아요.` : '');
   const T = (() => { try { return buildTimetable(d, ttOffset); } catch { return null; } })();
   setTLDR('ttBody', T && T.rows.length ? `${['오늘', '내일', '모레'][ttOffset]} ${tclock(T.rows[0].s)}에 시작해서 ${T.rows.filter(x => !x.rest).length}교시예요.` : '');

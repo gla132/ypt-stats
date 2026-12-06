@@ -32,9 +32,10 @@ function el(tag, attrs = {}, parent) {
 }
 
 // 막대 그래프 (한 가지 값, 위쪽만 둥근 막대, 탭하면 말풍선)
+const cz = h => Math.round(h * (SET.compact ? .74 : 1));   // 촘촘하게 보기: 그래프 높이 줄이기
 function barChart(wrap, tip, items, opt = {}) {
   wrap.querySelectorAll('svg').forEach(s => s.remove());
-  const W = 600, H = opt.h || 260, padL = 44, padB = 34, padT = 26;
+  const W = 600, H = cz(opt.h || 260), padL = 44, padB = 34, padT = 26;
   const max = Math.max(60, ...items.map(i => i.v));
   const stepH = max > 480 ? 180 : max > 240 ? 120 : 60;
   const top = Math.ceil(max / stepH) * stepH;
@@ -84,7 +85,7 @@ const tlabel = m => ampm(((m / 60) + DAY_START) % 24);
 function dailyCombo(wrap, tip, p, every) {
   wrap.querySelectorAll('svg').forEach(s => s.remove());
   const items = p.daily, n = items.length, detail = $('dailyDetail');
-  const W = 600, padL = 44, padR = 66, top0 = 40, PH = 330, padB = 34, H = top0 + PH + padB;
+  const W = 600, padL = 44, padR = 66, top0 = 40, PH = cz(330), padB = 34, H = top0 + PH + padB;
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '날짜별 과목별 공부시간과 시작·종료 시각' });
   const slot = (W - padL - padR) / n, bw = Math.max(4, Math.min(30, slot * 0.6));
   const cx = i => padL + slot * i + slot / 2, base = top0 + PH;

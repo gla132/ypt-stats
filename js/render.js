@@ -57,7 +57,7 @@ function render(d) {
   // 일별
   const every = p.days > 14 ? 5 : p.days > 7 ? 2 : 1;
   dailyCombo($('dailyWrap'), $('dailyTip'), p, every);
-  $('dailyLegend').innerHTML = p.subjects.map(x => `<span><i class="dot" style="background:${subjectColor(x.subject)}"></i>${x.subject}</span>`).join('') + '<span><i class="lg-line e"></i>종료 시각</span><span><i class="lg-line s"></i>시작 시각</span>';
+  $('dailyLegend').innerHTML = '<span><i class="lg-line e"></i>종료 시각</span><span><i class="lg-line s"></i>시작 시각</span><span style="color:var(--mute)">막대 색 = 과목 (아래)</span>';
   $('dailySub').textContent = `${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')}`;
   $('dailyInsight').innerHTML = p.best_day
     ? `가장 많이 한 날은 <b>${p.best_day.label}(${p.best_day.weekday}) ${hm(p.best_day.minutes)}</b>, 공부한 날 평균은 <b>${hm(p.studied_avg)}</b>이에요.`
@@ -67,7 +67,7 @@ function render(d) {
 
   // 과목
   const st = p.subjects.reduce((a, s) => a + s.minutes, 0);
-  $('subjSub').textContent = `${p.subjects.length}과목`;
+  $('subjSub').textContent = p.subjects.length ? `${p.subjects.length}과목 · 누르면 그 과목만 일별로` : '';
   const stTot = p.subjects.reduce((a, x) => a + x.minutes, 0) || 1;
   $('subjStack').innerHTML = p.subjects.map(s => `<i style="flex:${s.minutes};background:${subjectColor(s.subject)}" title="${s.subject}">${s.minutes / stTot >= 0.1 ? `<span>${esc(s.subject)}</span>` : ''}</i>`).join('');
   $('subjRows').innerHTML = p.subjects.length ? p.subjects.map((s, k) => `
@@ -112,6 +112,9 @@ function render(d) {
   barChart($('wdWrap'), $('wdTip'), p.weekday_avg.map(w => ({
     v: w.minutes, dim: w.minutes < wmax, tick: w.weekday, tip: `${w.weekday}요일 평균 <b>${hm(w.minutes)}</b>`,
   })), { h: 200, label: '요일별 평균 막대 그래프', thead: ['요일', '평균'] });
+  const wds = p.weekday_avg.slice().sort((a, b) => b.minutes - a.minutes);
+  const wlo = wds[wds.length - 1], wz = p.weekday_avg.filter(w => !w.minutes).map(w => w.weekday);
+  $('wdInsight').innerHTML = wmax > 0 ? `<b>${wds[0].weekday}요일</b>에 가장 많이(평균 ${hm(wds[0].minutes)})` + (wlo.minutes ? `, <b>${wlo.weekday}요일</b>에 가장 적게(평균 ${hm(wlo.minutes)}) 해요.` : ` 해요. <b>${wz.join('·')}요일</b>은 공부 기록이 없어요.`) : '';
 
   // 랭킹, 디데이
   const r = d.ranking || {};
@@ -294,7 +297,7 @@ function renderRest(d) {
   const topH = order.reduce((a, h) => r.hours[h] > r.hours[a] ? h : a, order[0]);
   const H = d.habits, bk = H ? H.buckets.filter(b => b.n) : [];
   $('restBuckets').innerHTML = bk.length ? `<div class="subhead">쉬는 시간과 그다음 집중 (최근 30일)</div><p class="insight" style="margin-top:0">${bk.map(b => `${b.k} 쉬면 다음 공부 평균 <b>${hm(b.avg)}</b> (${b.n}번)`).join('<br>')}</p>` : '';
-  $('restInsight').innerHTML = `공부가 가장 자주 끊기는 때는 <b>${ampm(topH)} ~ ${ampm((topH + 1) % 24)}</b>예요 (${r.hours[topH]}번). 빈 시간은 열품타에 기록되지 않은 시간이라 꼭 쉰 시간은 아닐 수 있어요.`;
+  $('restInsight').innerHTML = `가장 자주 쉬는 때는 <b>${ampm(topH)} ~ ${ampm((topH + 1) % 24)}</b>예요 (${r.hours[topH]}번). 빈 시간은 열품타에 기록되지 않은 시간이라 꼭 쉰 시간은 아닐 수 있어요.`;
 }
 
 // ---- 디데이 플래너

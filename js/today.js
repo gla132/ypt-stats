@@ -10,6 +10,7 @@ function renderMore(d) {
   renderGoalLevel(d);
   if (typeof renderMore6 === 'function') renderMore6(d);
   if (typeof renderMore7 === 'function') renderMore7(d);
+  if (typeof renderMore8 === 'function') renderMore8(d);
   if (typeof applyHidden === 'function') applyHidden();
 }
 
@@ -56,7 +57,7 @@ function toggleToday(d, it, on, p) {
 function itemRow(it, del) {
   return `<label class="ti-row${it.done ? ' done' : ''}"><input type="checkbox" data-tk="${esc(it.key)}" ${it.done ? 'checked' : ''} ${it.src === 'ypt' ? 'disabled' : ''}>
     <span class="t"><i class="dot" style="background:${subjectColor(it.sub || '기타')}"></i> ${esc(it.title)}${it.est ? `<small class="est">⏱ 약 ${hm(it.est)}</small>` : ''}</span>
-    <span class="src s-${it.src}">${SRC[it.src]}${it.note ? ' · ' + it.note : ''}</span>${del && it.src === 'plan' ? `<button class="q" data-tdel="${it.i}" aria-label="빼기">✕</button>` : ''}</label>${it.src === 'test' && !it.done && scoreAsk === it.key ? scoreAskHtml(it) : ''}`;
+    <span class="src s-${it.src}">${SRC[it.src]}${it.note ? ' · ' + it.note : ''}</span>${del && typeof movable === 'function' && movable(it) ? `<button class="q tmv" data-tmv="${esc(it.key)}" aria-label="내일로 미루기">내일로</button>` : ''}${del && it.src === 'plan' ? `<button class="q" data-tdel="${it.i}" aria-label="빼기">✕</button>` : ''}</label>${it.src === 'test' && !it.done && scoreAsk === it.key ? scoreAskHtml(it) : ''}`;
 }
 function bindItems(box, d, items) {
   box.querySelectorAll('[data-tk]').forEach(c => c.onchange = () => {
@@ -84,12 +85,13 @@ function renderTodayList(d) {
       <div class="gb-track" style="margin-bottom:6px"><i class="${!left ? 'done' : ''}" style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>${typeof tdEstLine === 'function' ? tdEstLine(d, items) : ''}` + items.map(it => itemRow(it, true)).join('')
     : `<div class="empty">${isRest(end) ? '🌿 쉬는 날이에요. 오늘 할 일이 없어요.' : '오늘 할 일이 아직 없어요. 아래 "더 넣기"에서 골라 담아 보세요.'}</div>`) +
     `<div class="gb-text" style="margin-top:8px"><span>복습 예정: 내일 ${nx[0]}개 · 모레 ${nx[1]}개</span></div>
-    <div class="td-btns"><button class="btn" id="tdCopy">📋 복사</button><button class="btn" id="tdRpt">${repeatOpen ? '닫기' : `🔁 반복 할 일${repeats().length ? ` ${repeats().length}개` : ''}`}</button><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
+    <div class="td-btns">${typeof moveAllHtml === 'function' ? moveAllHtml(d, items) : ''}<button class="btn" id="tdCopy">📋 복사</button><button class="btn" id="tdRpt">${repeatOpen ? '닫기' : `🔁 반복 할 일${repeats().length ? ` ${repeats().length}개` : ''}`}</button><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
     ${repeatPanelHtml(d)}
     <div id="tdSugg" ${todayMoreOpen ? '' : 'hidden'}>${sugg.map(sg => `<div class="sug"><span class="pri p${sg.pri}">${PRI[sg.pri]}</span><span><i class="dot" style="background:${subjectColor(sg.subject || '기타')};margin-right:5px"></i>${esc(sg.title)}</span>
       <span class="why ${sg.kind}">${esc(sg.why)}</span><button data-add="${esc(sg.title)}" data-s="${esc(sg.subject || '')}" aria-label="오늘 할 일에 담기">＋</button></div>`).join('') || '<div class="empty">더 제안할 게 없어요.</div>'}</div>`;
   bindItems(box, d, items);
   if (typeof bindTdDrag === 'function') bindTdDrag(box, d);
+  if (typeof bindMove === 'function') bindMove(box, d, items);
   $('tdCopy').onclick = () => tdCopy(d, $('tdCopy'));
   $('tdMore').onclick = () => { todayMoreOpen = !todayMoreOpen; renderTodayList(d); };
   $('tdRpt').onclick = () => { repeatOpen = !repeatOpen; renderTodayList(d); };
@@ -342,7 +344,7 @@ function renderGroupHist(groups, R, d) {
 // 작은 선 그래프 (한 줄): invert=true 면 작은 값이 위 (순위)
 function lineChart(wrap, tip, pts, opt) {
   wrap.querySelectorAll('svg').forEach(s => s.remove());
-  const W = 600, H = 200, padL = 48, padR = 44, padT = 24, padB = 32;
+  const W = 600, H = cz(200), padL = 48, padR = 44, padT = 24, padB = 32;
   const lo = opt.lo, hi = Math.max(opt.hi, lo + 1);
   const y = v => padT + (H - padT - padB) * (opt.invert ? (v - lo) / (hi - lo) : 1 - (v - lo) / (hi - lo));
   const x = i => padL + 16 + (W - padL - padR - 32) * (pts.length === 1 ? 0.5 : i / (pts.length - 1));

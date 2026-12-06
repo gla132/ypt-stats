@@ -112,7 +112,7 @@ function ttTodoMap(d, rows) {
 const repeats = () => xGet('yp-repeat', []);
 function repeatItems(d) {
   const end = d.period.end, wd = wdOf(end), D = xGet('yp-rpt-done', {});
-  return repeats().filter(r => r.wd && r.wd.length ? r.wd.includes(wd) : !isRest(end))
+  return repeats().filter(r => (r.wd && r.wd.length ? r.wd.includes(wd) : !isRest(end)) && D[`${r.id}|${end}`] !== 'skip')   // 'skip' = 내일로 미룸
     .map(r => ({ src: 'rpt', key: 'rp:' + r.id, rid: r.id, title: r.title, sub: r.sub, done: !!D[`${r.id}|${end}`], note: r.wd && r.wd.length ? r.wd.join('') : '매일' }));
 }
 function repeatToggle(d, it, on) {
