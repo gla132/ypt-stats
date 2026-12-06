@@ -43,7 +43,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="fonts/pretendard/pretendard.css?v=bb69c4c4">
 <link rel="stylesheet" href="css/tokens.css?v=d96abc06">
-<link rel="stylesheet" href="css/app.css?v=8ba578f7">
+<link rel="stylesheet" href="css/app.css?v=bc497fc6">
 <link rel="stylesheet" href="css/theme-light.css?v=fd3c65e1">
 <link rel="stylesheet" href="css/premium.css?v=6af964ba">
 </head>
@@ -140,17 +140,15 @@
     <div id="diagBody"></div>
   </section>
   <section data-page="pattern" data-ord="1" class="card" id="secFc">
-    <h2>집중 레벨업 <small>선택한 기간</small></h2>
-    <div id="fcBody"></div>
-  </section>
-
-  <section data-page="pattern" data-ord="2" class="card" id="secRest">
-    <h2>쉬는 시간 분석 <small>공부 사이 빈 시간</small></h2>
-    <div class="mini-tiles" id="restBody"></div>
-    <div class="chartwrap" id="restWrap" style="margin-top:12px"><div class="tip" id="restTip"></div></div>
-    <p class="insight" id="restInsight"></p>
-    <div id="restBuckets"></div>
-    <div id="cutBody"></div>
+    <h2>집중과 쉬기 <small id="fsSub">선택한 기간</small></h2>
+    <div class="seg small" id="fsSeg"><button data-f="fc" class="on">집중</button><button data-f="rest">쉬기</button></div>
+    <div id="fcPane" data-tl=""><div id="fcBody"></div><div id="cutBody"></div></div>
+    <div id="secRest" data-tl="" hidden>
+      <div class="mini-tiles" id="restBody"></div>
+      <div class="chartwrap" id="restWrap" style="margin-top:12px"><div class="tip" id="restTip"></div></div>
+      <p class="insight" id="restInsight"></p>
+      <div id="restBuckets"></div>
+    </div>
   </section>
 
   <section data-page="pattern" data-ord="3" class="card" id="secHour">
@@ -246,6 +244,7 @@
     <div class="subhead">나를 믿어도 되는 이유</div>
     <div id="cheerMine"></div>
   </section>
+  <div data-page="settings" data-ord="-1" class="set-find"><input type="search" id="setFind" placeholder="🔍 설정 찾기 (예: 글자, 목표, 백업)" autocomplete="off"><div class="empty" id="setFindNone" hidden></div></div>
   <div data-page="settings" data-ord="0" id="setBody"></div>
   <div class="foot">열품타 기록 기준 · 하루는 오전 5시에 시작 · <span>1분마다 자동 갱신</span><br><a href="#" id="changeKey">열품타 키 바꾸기</a></div>
 
@@ -262,19 +261,20 @@
 
 <script src="js/core.js?v=f9fda015"></script>
 <script src="js/format.js?v=c8f10b63"></script>
-<script src="js/render.js?v=ef81afbf"></script>
-<script src="js/plan.js?v=10f83434"></script>
+<script src="js/render.js?v=80a8f727"></script>
+<script src="js/plan.js?v=4e2972ed"></script>
 <script src="js/timetable.js?v=9ecd37bd"></script>
 <script src="js/insights.js?v=699cbbf2"></script>
 <script src="js/ypt-api.js?v=b0fb1607"></script>
 <script src="js/cheers.js?v=1e24a842"></script>
 <script src="js/booktoc.js?v=4995b4ff"></script>
-<script src="js/extras.js?v=4dba7881"></script>
-<script src="js/today.js?v=16c6e68b"></script>
-<script src="js/more5.js?v=6769f19b"></script>
+<script src="js/extras.js?v=00eb7bb0"></script>
+<script src="js/today.js?v=28343b7f"></script>
+<script src="js/more5.js?v=d901368e"></script>
 <script src="js/more6.js?v=6857da17"></script>
-<script src="js/more7.js?v=14029598"></script>
-<script src="js/more8.js?v=ff3a0b04"></script>
+<script src="js/more7.js?v=b8e692cb"></script>
+<script src="js/more8.js?v=2bd39b35"></script>
+<script src="js/more9.js?v=da8c0985"></script>
 <script src="js/app.js?v=ec742c66"></script>
 </body>
 </html>

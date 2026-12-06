@@ -54,11 +54,14 @@ const movable = it => !it.done && (it.src === 'plan' || it.src === 'rpt');
 function moveTomorrow(d, its) {
   const end = d.period.end, tom = addDays(end, 1), P = myPlan(), D = xGet('yp-rpt-done', {});
   const tomWd = wdOf(tom), tomRpt = new Set(repeats().filter(r => r.wd && r.wd.length ? r.wd.includes(tomWd) : !isRest(tom)).map(r => r.id));
-  const add = (title, subject) => { P[tom] = P[tom] || []; if (!P[tom].some(x => x.title === title)) P[tom].push({ title, subject, done: false }); };
+  const add = (title, subject, mv) => {   // mv = 몇 번 미뤘는지 (9차: 자주 미루는 할 일)
+    P[tom] = P[tom] || []; const y = P[tom].find(x => x.title === title);
+    if (y) y.mv = Math.max(y.mv || 0, mv); else P[tom].push({ title, subject, done: false, mv });
+  };
   // 계획은 뒤에서부터 빼야 번호가 안 꼬임
-  its.filter(x => x.src === 'plan').sort((a, b) => b.i - a.i).forEach(it => { const x = (P[end] || [])[it.i]; if (!x) return; P[end].splice(it.i, 1); add(x.title, x.subject || ''); });
+  its.filter(x => x.src === 'plan').sort((a, b) => b.i - a.i).forEach(it => { const x = (P[end] || [])[it.i]; if (!x) return; P[end].splice(it.i, 1); add(x.title, x.subject || '', (x.mv || 0) + 1); });
   if (P[end] && !P[end].length) delete P[end];
-  its.filter(x => x.src === 'rpt').forEach(it => { D[`${it.rid}|${end}`] = 'skip'; add(tomRpt.has(it.rid) ? `${it.title} (어제 몫)` : it.title, it.sub || ''); });
+  its.filter(x => x.src === 'rpt').forEach(it => { D[`${it.rid}|${end}`] = 'skip'; add(tomRpt.has(it.rid) ? `${it.title} (어제 몫)` : it.title, it.sub || '', 1); });
   savePlan(P); xSet('yp-rpt-done', D);
   return its.length;
 }

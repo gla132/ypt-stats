@@ -285,7 +285,7 @@ function renderRest(d) {
   const L = r.longest, ld = L ? d.period.daily.find(x => x.date === L.date) : null;
   $('restBody').innerHTML = [
     ft('하루 평균 빈 시간', hm(r.per_day), '첫 공부 ~ 마지막 공부 사이'),
-    ft('한 번 쉴 때 평균', hm(r.avg), `총 ${r.count}번 끊김`),
+    ft('한 번 쉴 때 평균', hm(r.avg), `총 ${r.count}번 쉼`),
     ft('30분 넘게 쉰 횟수', `${r.long}번`, `빈 시간 합계 ${hm(r.total)}`),
     ft('가장 길게 쉰 구간', hm(L.minutes), ld ? `${ld.label} ${tclock(L.from)} ~ ${tclock(L.to)}` : ''),
   ].join('');

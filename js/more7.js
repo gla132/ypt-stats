@@ -30,7 +30,7 @@ function itemEst(d, it) {
 function tdEstLine(d, items) {
   const left = items.filter(x => !x.done && x.est), sum = left.reduce((a, x) => a + x.est, 0); if (!sum) return '';
   const end = d.period.end, g = dayGoal(d, end), rest = Math.max(0, g - d.today.minutes), diff = sum - rest;
-  const tail = !g ? '' : !rest ? ' · 오늘 목표는 채웠어요 ✓' : Math.abs(diff) < 15 ? ` · 남은 목표 ${hm(rest)}와 딱 맞아요` : diff > 0 ? ` · 남은 목표 ${hm(rest)}보다 <b class="down">${hm(diff)} 많아요</b>` : ` · 남은 목표 ${hm(rest)}보다 적어서 <b>${hm(-diff)}쯤 더 넣어도 돼요</b>`;
+  const tail = !g ? '' : !rest ? ' · 오늘 목표는 채웠어요 ✓' : Math.abs(diff) < 15 ? ` · 남은 목표 ${hm(rest)}과 딱 맞아요` : diff > 0 ? ` · 남은 목표 ${hm(rest)}보다 <b class="down">${hm(diff)} 많아요</b>` : ` · 남은 목표 ${hm(rest)}보다 적어서 <b>${hm(-diff)}쯤 더 넣어도 돼요</b>`;
   return `<div class="td-est">⏱ 남은 할 일 약 <b>${hm(sum)}</b>${tail}</div>`;
 }
 

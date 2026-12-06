@@ -113,19 +113,21 @@ const repeats = () => xGet('yp-repeat', []);
 function repeatItems(d) {
   const end = d.period.end, wd = wdOf(end), D = xGet('yp-rpt-done', {});
   return repeats().filter(r => (r.wd && r.wd.length ? r.wd.includes(wd) : !isRest(end)) && D[`${r.id}|${end}`] !== 'skip')   // 'skip' = 내일로 미룸
-    .map(r => ({ src: 'rpt', key: 'rp:' + r.id, rid: r.id, title: r.title, sub: r.sub, done: !!D[`${r.id}|${end}`], note: r.wd && r.wd.length ? r.wd.join('') : '매일' }));
+    .map(r => { const st = typeof rptStreak === 'function' ? rptStreak(r, end, D) : { cur: 0 };
+      return { src: 'rpt', key: 'rp:' + r.id, rid: r.id, title: r.title, sub: r.sub, done: !!D[`${r.id}|${end}`], note: (r.wd && r.wd.length ? r.wd.join('') : '매일') + (st.cur >= 2 ? ` · 🔥${st.cur}일` : '') }; });
 }
 function repeatToggle(d, it, on) {
   const end = d.period.end, D = xGet('yp-rpt-done', {}), k = `${it.rid}|${end}`;
   if (on) D[k] = 1; else delete D[k];
-  const lim = addDays(end, -14); Object.keys(D).forEach(x => { if (x.split('|')[1] < lim) delete D[x]; });
+  const lim = addDays(end, -90); Object.keys(D).forEach(x => { if (x.split('|')[1] < lim) delete D[x]; });   // 연속 기록 때문에 90일 보관
   xSet('yp-rpt-done', D);
+  if (on && typeof rptMilestone === 'function') rptMilestone(d, it);
 }
 let repeatOpen = false, rpWd = [];
 function repeatPanelHtml(d) {
   const R = repeats(), subs = subjList(d);
   return `<div class="rpt" id="rptBox" ${repeatOpen ? '' : 'hidden'}><div class="subhead">🔁 반복 할 일 <small style="color:var(--mute);font-weight:400">고른 요일마다 오늘 할 일에 들어가요</small></div>
-    ${R.map(r => `<div class="rpt-row"><span><i class="dot" style="background:${subjectColor(r.sub)}"></i> ${esc(r.title)}</span><small>${r.wd && r.wd.length ? r.wd.join('·') : '매일 (쉬는 날 빼고)'}</small><button class="q" data-rpdel="${r.id}" aria-label="반복 지우기">✕</button></div>`).join('') || '<div class="gb-text"><span>아직 없어요.</span></div>'}
+    ${R.map(r => `<div class="rpt-row"><span><i class="dot" style="background:${subjectColor(r.sub)}"></i> ${esc(r.title)}</span><small>${r.wd && r.wd.length ? r.wd.join('·') : '매일 (쉬는 날 빼고)'}${(() => { const st = typeof rptStreak === 'function' ? rptStreak(r, d.period.end) : null; return st && (st.cur || st.best) ? ` · 🔥 ${st.cur}일 연속${st.best > st.cur ? ` (최고 ${st.best}일)` : ''}` : ''; })()}</small><button class="q" data-rpdel="${r.id}" aria-label="반복 지우기">✕</button></div>`).join('') || '<div class="gb-text"><span>아직 없어요.</span></div>'}
     <div class="rpt-form"><input type="text" id="rpTitle" maxlength="30" placeholder="예: 문법 1강 · 단어 테스트"><select id="rpSub">${subs.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
     <div class="pills rpt-wd">${['매일', ...WDS].map(w => `<button data-rw="${w}" class="${(w === '매일' ? !rpWd.length : rpWd.includes(w)) ? 'on' : ''}">${w}</button>`).join('')}</div>
     <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn primary" id="rpSave">반복 추가</button></div></div>`;

@@ -11,6 +11,7 @@ function renderMore(d) {
   if (typeof renderMore6 === 'function') renderMore6(d);
   if (typeof renderMore7 === 'function') renderMore7(d);
   if (typeof renderMore8 === 'function') renderMore8(d);
+  if (typeof renderMore9 === 'function') renderMore9(d);
   if (typeof applyHidden === 'function') applyHidden();
 }
 
@@ -18,7 +19,7 @@ function renderMore(d) {
 const SRC = { plan: '내 계획', book: '진도', test: '테스트', rev: '복습', ypt: '열품타', rpt: '반복' };
 function todayItems(d) {
   const end = d.period.end, out = [];
-  (myPlan()[end] || []).forEach((x, i) => out.push({ src: 'plan', key: 'p:' + i, i, title: x.title, sub: x.subject || '', done: !!x.done }));
+  (myPlan()[end] || []).forEach((x, i) => out.push({ src: 'plan', key: 'p:' + i, i, title: x.title, sub: x.subject || '', done: !!x.done, mv: x.mv || 0, mvOk: !!x.mvOk }));
   books().forEach(b => {
     const P = bookPace(d, b);
     if (!P.per || (b.done >= b.total && !P.todayN) || (isRest(end) && !P.todayN)) return;
@@ -36,7 +37,7 @@ function todayItems(d) {
   reviewsDue(d, end, true).forEach(r => out.push({ src: 'rev', key: 'r:' + r.key, rk: r.key, title: `${r.label} 복습`, sub: r.sub, done: r.done, note: `${r.step}번째${r.late ? ` · ${r.late}일 밀림` : ''}` }));
   ((d.todos && d.todos.items) || []).filter(x => String(x.date || '').slice(0, 10) === end)
     .forEach((x, i) => out.push({ src: 'ypt', key: 'y:' + i, title: x.title || '', sub: x.subject || '', done: isDoneTodo(x), dur: x.duration || 0 }));
-  if (typeof itemEst === 'function') out.forEach(x => { if (!x.done) x.est = itemEst(d, x); });
+  if (typeof itemEst === 'function') out.forEach(x => { if (!x.done) x.est = typeof estAdj === 'function' ? estAdj(d, x, itemEst(d, x)) : itemEst(d, x); });
   const ord = { rev: 0, book: 1, test: 2, rpt: 3, plan: 4, ypt: 5 };
   const O = typeof tdOrder === 'function' ? tdOrder(end) : [], oi = k => { const i = O.indexOf(k); return i < 0 ? 1e3 : i; };   // 직접 바꾼 순서가 먼저
   return out.map((x, i) => [x, i]).sort(([a, ia], [b, ib]) => a.done - b.done || (O.length ? oi(a.key) - oi(b.key) : 0) || ord[a.src] - ord[b.src] || ia - ib).map(x => x[0]);
@@ -56,7 +57,7 @@ function toggleToday(d, it, on, p) {
 }
 function itemRow(it, del) {
   return `<label class="ti-row${it.done ? ' done' : ''}"><input type="checkbox" data-tk="${esc(it.key)}" ${it.done ? 'checked' : ''} ${it.src === 'ypt' ? 'disabled' : ''}>
-    <span class="t"><i class="dot" style="background:${subjectColor(it.sub || '기타')}"></i> ${esc(it.title)}${it.est ? `<small class="est">⏱ 약 ${hm(it.est)}</small>` : ''}</span>
+    <span class="t"><i class="dot" style="background:${subjectColor(it.sub || '기타')}"></i> ${esc(it.title)}${it.est || (!it.done && it.mv >= 2) ? `<small class="est">${it.est ? `⏱ 약 ${hm(it.est)}` : ''}${!it.done && it.mv >= 2 ? `${it.est ? ' · ' : ''}<span class="mvn">⏭ ${it.mv}번 미룸</span>` : ''}</small>` : ''}</span>
     <span class="src s-${it.src}">${SRC[it.src]}${it.note ? ' · ' + it.note : ''}</span>${del && typeof movable === 'function' && movable(it) ? `<button class="q tmv" data-tmv="${esc(it.key)}" aria-label="내일로 미루기">내일로</button>` : ''}${del && it.src === 'plan' ? `<button class="q" data-tdel="${it.i}" aria-label="빼기">✕</button>` : ''}</label>${it.src === 'test' && !it.done && scoreAsk === it.key ? scoreAskHtml(it) : ''}`;
 }
 function bindItems(box, d, items) {
@@ -82,7 +83,7 @@ function renderTodayList(d) {
   const have = new Set(items.map(x => x.title));
   const sugg = S ? S.out[end].filter(x => x.kind !== 'rep' && x.why !== '진도표' && !have.has(x.title)) : [];
   box.innerHTML = (items.length ? `<div class="gb-text" style="margin-bottom:4px"><span>${done}/${items.length} 완료</span><span>${isRest(end) ? '🌿 쉬는 날' : ''}</span></div>
-      <div class="gb-track" style="margin-bottom:6px"><i class="${!left ? 'done' : ''}" style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>${typeof tdEstLine === 'function' ? tdEstLine(d, items) : ''}` + items.map(it => itemRow(it, true)).join('')
+      <div class="gb-track" style="margin-bottom:6px"><i class="${!left ? 'done' : ''}" style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>${typeof tdEstLine === 'function' ? tdEstLine(d, items) : ''}${typeof mvWarnHtml === 'function' ? mvWarnHtml(d, items) : ''}` + items.map(it => itemRow(it, true)).join('') + (typeof estCmpHtml === 'function' ? estCmpHtml(d) : '')
     : `<div class="empty">${isRest(end) ? '🌿 쉬는 날이에요. 오늘 할 일이 없어요.' : '오늘 할 일이 아직 없어요. 아래 "더 넣기"에서 골라 담아 보세요.'}</div>`) +
     `<div class="gb-text" style="margin-top:8px"><span>복습 예정: 내일 ${nx[0]}개 · 모레 ${nx[1]}개</span></div>
     <div class="td-btns">${typeof moveAllHtml === 'function' ? moveAllHtml(d, items) : ''}<button class="btn" id="tdCopy">📋 복사</button><button class="btn" id="tdRpt">${repeatOpen ? '닫기' : `🔁 반복 할 일${repeats().length ? ` ${repeats().length}개` : ''}`}</button><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
@@ -92,6 +93,9 @@ function renderTodayList(d) {
   bindItems(box, d, items);
   if (typeof bindTdDrag === 'function') bindTdDrag(box, d);
   if (typeof bindMove === 'function') bindMove(box, d, items);
+  if (typeof bindMvWarn === 'function') bindMvWarn(box, d);
+  if (typeof estLog === 'function') try { estLog(d, items); } catch (e) { console.error(e); }
+  const ec = box.querySelector('.est-cmp'); if (ec) ec.ontoggle = () => { estOpen = ec.open; };
   $('tdCopy').onclick = () => tdCopy(d, $('tdCopy'));
   $('tdMore').onclick = () => { todayMoreOpen = !todayMoreOpen; renderTodayList(d); };
   $('tdRpt').onclick = () => { repeatOpen = !repeatOpen; renderTodayList(d); };

@@ -216,6 +216,8 @@ function putFirst(d, day, sub) {
 // ---- 카드마다 결론 한 줄
 function setTLDR(anchorId, text) {
   const a = $(anchorId); if (!a) return;
+  const pane = a.closest('[data-tl]');   // 탭 카드: 탭마다 결론을 따로 두고, 보이는 탭 것만
+  if (pane) { pane.dataset.tl = text || ''; if (pane.hidden) return; }
   const sec = a.closest('section'); if (!sec) return;
   let p = sec.querySelector(':scope > .tldr');
   if (!text) { if (p) p.remove(); return; }
