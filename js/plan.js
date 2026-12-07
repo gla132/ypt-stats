@@ -136,7 +136,7 @@ function renderSparks(d) {
   const ma = dates.map(x => { let s = 0; for (let i = 0; i < 7; i++) s += w[addDays(x, -i)] || 0; return Math.round(s / 7); });
   $('kAvg').insertAdjacentHTML('beforeend', spark(ma, { label: '7일 평균 추이' }) + `<div class="spark-cap"><span>7일 평균 흐름</span><span>${ma[ma.length - 1] >= ma[0] ? '▲' : '▼'}</span></div>`);
   $('kDays').insertAdjacentHTML('beforeend', `<div class="sparkdays" role="img" aria-label="공부한 날 표시">${daily.map((v, i) => `<i class="${v ? 'on' : ''}" title="${dates[i].slice(5)} ${hm(v)}"></i>`).join('')}</div>` + cap);
-  if (H) { const lf = dates.map(x => Math.max(0, ...(H.blocksByDay[x] || []).map(b => b.e - b.s))); $('kFocus').insertAdjacentHTML('beforeend', spark(lf, { goal: H.focusLen, label: '날짜별 최장 집중, 점선은 목표 집중' }) + cap); }
+  if (H) { const lf = dates.map(x => Math.max(0, ...(H.focusByDay[x] || []).map(b => b.e - b.s))); $('kFocus').insertAdjacentHTML('beforeend', spark(lf, { goal: H.focusLen, label: '날짜별 최장 집중, 점선은 목표 집중' }) + cap); }
 }
 
 // ---- 페이지 맨 위 핵심 숫자 3개
@@ -481,7 +481,7 @@ function dailyReview(d) {
   if (okS.length) good.push(`<b>과목</b>: ${okS.join(', ')}은 오늘 배분을 채웠어요.`);
   if (lowS.length) bad.push(`<b>과목</b>: ${lowS.join(', ')}으로 배분의 절반도 못 했어요.`);
   // 3) 집중
-  const blocks = (H && H.blocksByDay[end]) || [], L = H ? H.focusLen : 50;
+  const blocks = (H && H.focusByDay[end]) || [], L = H ? H.focusLen : 50;
   const n = blocks.filter(b => b.e - b.s >= L).length;
   if (H) { if (n >= SET.focusCount) good.push(`<b>집중</b>: ${hm(L)} 이상 집중을 ${n}번 해서 목표(${SET.focusCount}번)를 채웠어요.`); else if (blocks.length) bad.push(`<b>집중</b>: ${hm(L)} 이상 집중이 ${n}번이에요. 목표까지 ${SET.focusCount - n}번 남았어요.`); }
   if (t.longest_focus && H && t.longest_focus >= L * 1.5) good.push(`<b>최장 집중</b> ${hm(t.longest_focus)}, 평소 집중 길이를 훌쩍 넘었어요.`);

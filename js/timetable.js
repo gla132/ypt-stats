@@ -3,14 +3,15 @@
 function median(a) { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2); }
 function analyzeHabits(days, ypDays) {
   const subjHour = {}, subjTotal = {}, hourTotal = Array(24).fill(0), sessions = [], pairs = [], firsts = [], lasts = [], lunch = Array(24).fill(0);
-  const byDay = {}, blocksByDay = {}, longGaps = [], idles = [], perDay = [];
+  const byDay = {}, blocksByDay = {}, focusByDay = {}, longGaps = [], idles = [], perDay = [];
   days.forEach(day => {
     const bs = cleanBlocks(day.timeline).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
     if (!bs.length) return;
     const base = Date.parse(day.date + 'T05:00:00+09:00');
     const yp = ypDays[day.date];
     byDay[day.date] = {}; blocksByDay[day.date] = bs.map(b => ({ s: Math.round((Date.parse(b.start) - base) / 60e3), e: Math.round((Date.parse(b.end) - base) / 60e3), subject: b.subject }));
-    bs.forEach(b => byDay[day.date][b.subject] = (byDay[day.date][b.subject] || 0) + b.minutes);
+    byDay[day.date] = daySubj(day);
+    focusByDay[day.date] = focusRuns(bs).map(r => { const s = Math.round((r.startMs - base) / 60e3); return { s, e: s + r.minutes }; });   // 1분 안에 이어진 기록은 한 번의 집중
     const bl = blocksByDay[day.date], span = Math.max(...bl.map(b => b.e)) - Math.min(...bl.map(b => b.s));
     idles.push(Math.max(0, span - bs.reduce((a, b) => a + b.minutes, 0))); perDay.push(bs.filter(b => b.minutes >= 10).length);
     firsts.push(yp ? yp.first : Math.floor((Date.parse(bs[0].start) - base) / 60e3));
@@ -44,7 +45,7 @@ function analyzeHabits(days, ypDays) {
   const inH = (m, a, b) => { const h = (Math.floor(m / 60) + DAY_START) % 24; return h >= a && h < b; };
   const r10 = v => v == null ? null : Math.round(v / 10) * 10;
   const lunchAt = r10(median(longGaps.filter(m => inH(m, 11, 14)))), dinnerAt = r10(median(longGaps.filter(m => inH(m, 17, 20))));
-  return { idleMed: median(idles), sessPerDay: perDay.length ? Math.round(perDay.reduce((a, b) => a + b, 0) / perDay.length * 10) / 10 : 0, lunchAt, dinnerAt, byDay, blocksByDay, subjHour, subjTotal, hourTotal, focusLen, autoFocus, med, buckets, bestBreak, startMed: median(firsts), endMed: median(lasts), best3, subjBest, mealHour, days: firsts.length };
+  return { idleMed: median(idles), sessPerDay: perDay.length ? Math.round(perDay.reduce((a, b) => a + b, 0) / perDay.length * 10) / 10 : 0, lunchAt, dinnerAt, byDay, blocksByDay, focusByDay, subjHour, subjTotal, hourTotal, focusLen, autoFocus, med, buckets, bestBreak, startMed: median(firsts), endMed: median(lasts), best3, subjBest, mealHour, days: firsts.length };
 }
 
 let ttOffset = 0;
@@ -322,7 +323,7 @@ function focusCountFor(d) {
   const H = d.habits; if (!H) return null;
   const p = d.period, L = H.focusLen;
   const dates = [...Array(p.days)].map((_, i) => addDays(p.end, i - p.days + 1));
-  const per = dates.map(x => ({ date: x, n: (H.blocksByDay[x] || []).filter(b => b.e - b.s >= L).length }));
+  const per = dates.map(x => ({ date: x, n: (H.focusByDay[x] || []).filter(b => b.e - b.s >= L).length }));
   const cur = per.reduce((a, x) => a + x.n, 0), goal = SET.focusCount * p.days;
   return { L, per, cur, goal, hitDays: per.filter(x => x.n >= SET.focusCount).length };
 }
@@ -332,7 +333,7 @@ function levelFor(d) {
   const H = d.habits; if (!H) return null;
   const L = H.focusLen, end = d.period.end, lv = Math.max(1, LEVELS.filter(v => v <= L).length), next = LEVELS.find(v => v > L) || null;
   const days7 = [...Array(7)].map((_, i) => addDays(end, -i));
-  const hit = days7.filter(x => (H.blocksByDay[x] || []).filter(b => b.e - b.s >= L).length >= SET.focusCount).length;
+  const hit = days7.filter(x => (H.focusByDay[x] || []).filter(b => b.e - b.s >= L).length >= SET.focusCount).length;
   const cool = SET.focusStepAt && SET.focusStepAt > addDays(end, -7) ? addDays(SET.focusStepAt, 7) : null;   // 올리거나 '나중에' 누른 뒤 7일은 쉬기
   return { lv, L, next, hit: Math.min(hit, LV_NEED), need: LV_NEED, ready: !!next && hit >= LV_NEED && !cool, cool, max: !next };
 }
