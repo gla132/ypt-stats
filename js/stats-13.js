@@ -2,12 +2,12 @@
 // 할 일을 체크한 시각을 적어 둠(yp-done-at {날짜: {항목: 분}}). 처음 켠 날 이미 체크돼 있던 건 시각을 모르니 null.
 // 기록이 적은 지난날은 그날 그 과목 마지막 공부가 끝난 시각으로 추정해서 함께 보여 줌.
 Object.assign(BK_NAMES, { 'yp-done-at': '할 일' });
-const doneKey = x => `${x.src}|${x.title}`;
+const dtKey = x => `${x.src}|${x.title}`;
 function logDoneTimes(d) {
   const end = d.period.end, first = localStorage.getItem('yp-done-at') == null, L = xGet('yp-done-at', {}), T = L[end] = L[end] || {};
   const now = nowMin5(), cur = new Set();
   (doneMap(d)[end] || []).filter(x => x.src !== 'ypt').forEach(x => {
-    const k = doneKey(x); cur.add(k);
+    const k = dtKey(x); cur.add(k);
     if (!(k in T)) T[k] = first ? null : { t: now, s: x.sub || '기타' };
   });
   Object.keys(T).forEach(k => { if (!cur.has(k)) delete T[k]; });   // 체크를 풀면 지움
