@@ -35,7 +35,7 @@ function renderGrowth(d) {
   const keys = Object.keys(w).filter(k => w[k] > 0).sort(), total = keys.reduce((a, k) => a + w[k], 0);
   const best = keys.slice().sort((a, b) => w[b] - w[a])[0];
   let lf = { m: 0, day: null };
-  if (H) Object.entries(H.blocksByDay).forEach(([day, bl]) => bl.forEach(b => { if (b.e - b.s > lf.m) lf = { m: b.e - b.s, day }; }));
+  if (H) Object.entries(H.focusByDay).forEach(([day, bl]) => bl.forEach(b => { if (b.e - b.s > lf.m) lf = { m: b.e - b.s, day }; }));
   if ((d.today.longest_focus || 0) > lf.m) lf = { m: d.today.longest_focus, day: d.period.end };
   const ft = (k, v, s) => `<div><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
   setTLDR('growTiles', total ? `${keys[0] ? md(keys[0]) + '부터 ' : ''}${hm(total)}을 쌓았어요. 한 칸씩 늘어나는 중이에요.` : '');
