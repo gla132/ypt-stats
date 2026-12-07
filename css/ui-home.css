@@ -49,3 +49,16 @@
 .nt-tabs small { font-size: 11px; color: var(--blue); margin-left: 2px; }
 .night.nt-on:not(.show-tom) .nt-tom, .night.nt-on.show-tom .nt-today { display: none !important; }
 .night.nt-on .nt-h { margin-top: 0 !important; }
+
+/* 15) 오늘 한눈에 줄 편집 */
+.hc-off { display: none !important; }
+.hc-edit-b { margin-left: 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--mute); background: var(--track); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; vertical-align: 2px; }
+.hc-edit-b.on { color: #fff; background: var(--blue); border-color: var(--blue); }
+.hc-editor { margin: 4px 0 10px; padding: 10px 12px; background: var(--track); border-radius: 12px; }
+.hce-t { font-size: 13px; font-weight: 600; margin-bottom: 6px; } .hce-t small { display: block; font-weight: 400; font-size: 11.5px; color: var(--mute); margin-top: 1px; }
+.hce-row { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.hce-row.off .hce-n { color: var(--mute); text-decoration: line-through; }
+.hce-n { flex: 1; min-width: 0; }
+.hce-row button { font: inherit; font-size: 12px; width: 34px; height: 30px; color: var(--ink2); background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.hce-row button:disabled { opacity: .3; cursor: default; }
+.hce-foot { display: flex; justify-content: space-between; margin-top: 10px; }

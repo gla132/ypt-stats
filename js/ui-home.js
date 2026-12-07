@@ -142,3 +142,49 @@ if (typeof render === 'function') {
   const _renderUi = render;
   render = function (d) { _renderUi(d); try { nightTabs(); numColor(); } catch (e) { console.error(e); } };
 }
+
+// ---- 15) '오늘 한눈에' 줄 순서 바꾸기 · 숨기기 (SET.hcOrder = 순서, SET.hcHide = 숨긴 줄)
+const HC_ROWS = [
+  ['next', '⏭ 다음 교시', b => b.querySelector(':scope > a.hc-row[href="#timetable"]')],
+  ['todo', '✅ 오늘 할 일', b => b.querySelector(':scope > .hc-sec a[href="#todo"]')?.closest('.hc-sec')],
+  ['ch', '🏁 도전과제', b => b.querySelector(':scope > .hc-sec a[href="#goals"]')?.closest('.hc-sec')],
+  ['flow', '🔥 흐름 · 라이벌', b => b.querySelector(':scope > a.hc-row[href="#rank"]')],
+  ['mood', '오늘 컨디션', b => b.querySelector(':scope > .hc-mood')],
+  ['cheer', '💬 응원 문구', b => b.querySelector(':scope > .hc-cheer')],
+];
+let hcEdit = false;
+const hcOrder = () => { const o = (SET.hcOrder || []).filter(k => HC_ROWS.some(r => r[0] === k)); HC_ROWS.forEach(r => { if (!o.includes(r[0])) o.push(r[0]); }); return o; };
+const hcHide = () => SET.hcHide || [];
+function hcArrange() {
+  const box = $('homeBody'), hc = $('homeCard'); if (!box || !hc) return;
+  const H = hcHide();
+  hcOrder().forEach(k => { const el = HC_ROWS.find(r => r[0] === k)[2](box); if (!el) return; box.appendChild(el); el.classList.toggle('hc-off', H.includes(k)); });
+  // 제목 옆 '줄 편집' 버튼
+  const h2 = hc.querySelector('h2');
+  if (h2 && !h2.querySelector('.hc-edit-b')) { h2.insertAdjacentHTML('beforeend', '<button class="hc-edit-b" aria-label="오늘 한눈에 줄 편집">✏️ 편집</button>'); }
+  if (h2) h2.querySelector('.hc-edit-b').onclick = () => { hcEdit = !hcEdit; hcEditor(); };
+  hcEditor();
+}
+function hcEditor() {
+  const box = $('homeBody'); if (!box) return;
+  box.querySelectorAll('.hc-editor').forEach(x => x.remove());
+  const b = document.querySelector('#homeCard .hc-edit-b'); if (b) { b.textContent = hcEdit ? '완료' : '✏️ 편집'; b.classList.toggle('on', hcEdit); }
+  if (!hcEdit) return;
+  const O = hcOrder(), H = hcHide(), name = k => HC_ROWS.find(r => r[0] === k)[1];
+  box.insertAdjacentHTML('afterbegin', `<div class="hc-editor"><div class="hce-t">줄 순서와 보이기를 정해요 <small>숨겨도 그 페이지에선 그대로 보여요</small></div>
+    ${O.map((k, i) => `<div class="hce-row${H.includes(k) ? ' off' : ''}"><span class="hce-n">${name(k)}</span>
+      <button data-up="${k}" ${i ? '' : 'disabled'} aria-label="${name(k)} 위로">▲</button><button data-dn="${k}" ${i < O.length - 1 ? '' : 'disabled'} aria-label="${name(k)} 아래로">▼</button>
+      <input type="checkbox" class="sw" data-show="${k}" ${H.includes(k) ? '' : 'checked'} aria-label="${name(k)} 보이기"></div>`).join('')}
+    <div class="hce-foot"><button class="btn ghost" id="hceReset">처음 순서로</button><button class="btn" id="hceDone">완료</button></div></div>`);
+  const save = patch => { saveSet(patch); if (data) render(data); };
+  const move = (k, dir) => { const o = hcOrder(), i = o.indexOf(k), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; save({ hcOrder: o }); };
+  box.querySelectorAll('[data-up]').forEach(x => x.onclick = () => move(x.dataset.up, -1));
+  box.querySelectorAll('[data-dn]').forEach(x => x.onclick = () => move(x.dataset.dn, 1));
+  box.querySelectorAll('[data-show]').forEach(x => x.onchange = () => { const k = x.dataset.show, h = hcHide().filter(y => y !== k); if (!x.checked) h.push(k); save({ hcHide: h }); });
+  $('hceReset').onclick = () => save({ hcOrder: [], hcHide: [] });
+  $('hceDone').onclick = () => { hcEdit = false; hcEditor(); };
+}
+if (typeof renderHomeCard === 'function') {
+  const _renderHomeArr = renderHomeCard;
+  renderHomeCard = function (d) { _renderHomeArr(d); try { const hc = $('homeCard'); if (hc && !hc.hidden) hcArrange(); } catch (e) { console.error(e); } };
+}
