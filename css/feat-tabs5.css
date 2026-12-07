@@ -50,3 +50,13 @@ body.t5-nosched .rm-cm, body.t5-nosched #rmCal { display: none !important; }
 .set-group.t5-fold.t5-open > h3::before { transform: rotate(90deg); }
 #setBody:not(.t5-finding) .set-group.t5-fold:not(.t5-open) > :not(h3) { display: none !important; }
 #setBody:not(.t5-finding) .set-group.t5-fold:not(.t5-open) { padding-bottom: 6px; }
+/* ⑨ 합치기 (js/merge9.js) */
+.m9-eta { color: inherit; text-decoration: none; }
+.m9-month { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.m9-plan { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.m9-plan .mt-goal { margin: 6px 0; }
+.tag-merge { font-size: 11px; font-weight: 700; background: var(--blue); color: #fff; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+.m9-lv { font-size: 13px; margin-top: 8px; color: var(--ink2); }
+.m9-st { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.m9-st span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m9-st small { color: var(--mute); font-size: 12px; }

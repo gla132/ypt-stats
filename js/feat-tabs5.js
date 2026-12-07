@@ -18,13 +18,14 @@ const T5_SUBS = {
 const T5_NOSEG = { stats: ['cal', 'rank', 'learn'] };   // 기간(오늘·7일…) 고르기가 필요 없는 토글
 function t5Get() { try { return JSON.parse(localStorage.getItem('yp-t5')) || {}; } catch { return {}; } }
 function t5Save(o) { localStorage.setItem('yp-t5', JSON.stringify(Object.assign(t5Get(), o))); }
+const t5Tmp = {};   // 예전 주소로 들어온 토글은 그 페이지에 있는 동안만 (저장 안 함)
 function t5Sub(page) {
   const L = T5_SUBS[page]; if (!L) return '';
-  const s = (t5Get().sub || {})[page];
+  const s = t5Tmp[page] || (t5Get().sub || {})[page];
   return L.some(x => x[0] === s) ? s : L[0][0];
 }
 function t5Here(page, sub) { return location.hash.slice(1) === page && t5Sub(page) === sub; }
-function t5SetSub(page, sub) { const S = Object.assign({}, t5Get().sub); S[page] = sub; t5Save({ sub: S }); }
+function t5SetSub(page, sub) { delete t5Tmp[page]; const S = Object.assign({}, t5Get().sub); S[page] = sub; t5Save({ sub: S }); }
 
 // ---- 카드 자리 바꾸기 (app.js setupPages 맨 앞에서 부름)
 function t5Retag() {
@@ -68,7 +69,7 @@ function t5Retag() {
 let t5Focus = '';
 function t5Alias() {
   const A = T5_ALIAS[location.hash.slice(1)]; if (!A) return false;
-  t5SetSub(A[0], A[1]); t5Focus = A[2] || '';
+  t5Tmp[A[0]] = A[1]; t5Focus = A[2] || '';
   location.replace('#' + A[0]);
   return true;
 }
@@ -108,6 +109,7 @@ function t5Apply(page, user) {
 }
 function t5Route() {
   const id = location.hash.slice(1);
+  Object.keys(t5Tmp).forEach(k => { if (k !== id) delete t5Tmp[k]; });
   if (T5_SUBS[id]) t5Apply(id);
   else { const seg = document.getElementById('seg'); if (seg) seg.classList.remove('t5-off'); }
   if (t5Focus) { const el = document.getElementById(t5Focus); t5Focus = ''; if (el) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); }
