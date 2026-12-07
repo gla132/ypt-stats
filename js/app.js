@@ -56,6 +56,7 @@ const PAGES = [
   { id: 'calendar', icon: '📅', name: '달력' },
   { id: 'rank', icon: '🏆', name: '순위·그룹' },
   { id: 'cheer', icon: '💪', name: '응원' },
+  { id: 'quiz', icon: '✏️', name: '문법 퀴즈' },
   { id: 'settings', icon: '⚙️', name: '설정', noTile: true },
 ];
 (function setupPages() {

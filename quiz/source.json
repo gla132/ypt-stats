@@ -1,0 +1,9 @@
+{
+ "artifact": "https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL",
+ "version": "1796665762-e65e",
+ "synced": "2026-12-08 02:55 KST",
+ "sha256": {
+  "index.html": "83cc98738e70c0112c13193268f00415152a68f282f88f612ef475aa81077d16",
+  "bank.js": "e2e591ee8a08503912f986ce16a600fe3ee6aef37a5b6a6c1698a9de855e7d7d"
+ }
+}
