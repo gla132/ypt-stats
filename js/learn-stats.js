@@ -3,8 +3,11 @@
 // - 새 학습기를 붙일 땐 LEARN_SRC 해당 과목에 한 줄 추가 (att = 풀이 기록 키, state = 진행 키, bank = 문항 파일, open = 여는 주소)
 // - 저장 키 새로 만들지 않음: 퀴즈가 쓴 gq2-att / gq2-state 를 읽기만. 고른 과목만 SET 대신 yp-learn-subj 에 기억
 const LEARN_SRC = {
-  en: { name: '🔤 영어', list: [{ id: 'gq2', name: '✏️ 문법 퀴즈', att: 'gq2-att', state: 'gq2-state', bank: 'quiz/bank.js', open: '#quiz' }] },
-  ma: { name: '📐 수학', list: [] },
+  en: { name: '🔤 영어', list: [{ id: 'gq2', name: '✏️ 문법 퀴즈', att: 'gq2-att', state: 'gq2-state', bank: 'quiz/bank.js', open: '#quiz',
+    units: () => (window.BANK || []).map(u => ({ id: u.id, name: u.name, freq: (window.FREQ || {})[u.id] || 1 })), qinfo: qid => lsQinfo(qid) }] },
+  ma: { name: '📐 수학', list: [{ id: 'mq', name: '📐 미분학 공식 카드', att: 'mq-att', state: 'mq-state', open: '#mathq', wrongBtn: false,
+    units: () => (typeof MQ_UNITS === 'undefined' ? [] : MQ_UNITS.map(u => ({ id: u.id, name: u.name, freq: 1 }))),
+    qinfo: qid => { const m = /^(M\d+)-(\d+)$/.exec(qid || ''), u = m && typeof MQ_UNITS !== 'undefined' && MQ_UNITS.find(x => x.id === m[1]), c = u && u.c[+m[2]]; return c ? { t: c[0] } : null; } }] },
 };
 const LS_DAYS = 14;
 let lsOpenUnit = null;
@@ -36,21 +39,21 @@ function lsStats(src) {
   const byDay = days.map(d => { const l = recent.filter(a => lsDay(a.ts) === d); return { d, n: l.length, r: rate(l.filter(isTest)) }; });
   // 단원별 (시험 풀이만)
   const units = {}, order = [];
-  (window.BANK || []).forEach(u => { units[u.id] = { id: u.id, name: u.name, tries: [] }; order.push(u.id); });
+  (src.units ? src.units() : []).forEach(u => { units[u.id] = { id: u.id, name: u.name, freq: u.freq, tries: [] }; order.push(u.id); });
   att.filter(isTest).forEach(a => { if (!units[a.unit]) { units[a.unit] = { id: a.unit, name: a.unitName || a.unit, tries: [] }; order.push(a.unit); } units[a.unit].tries.push(a); });
-  const U = order.map(id => { const u = units[id], t = u.tries; return Object.assign(u, { rate: rate(t), best: t.length ? Math.max(...t.map(a => a.score)) : null, total: t.length ? t[0].total : set.count, last: t.length ? Math.max(...t.map(a => a.ts)) : null, passed: !!(prog[id] && prog[id].passed), freq: (window.FREQ || {})[id] || 1 }); });
+  const U = order.map(id => { const u = units[id], t = u.tries; return Object.assign(u, { rate: rate(t), best: t.length ? Math.max(...t.map(a => a.score)) : null, total: t.length ? t[0].total : set.count, last: t.length ? Math.max(...t.map(a => a.ts)) : null, passed: !!(prog[id] && prog[id].passed), freq: u.freq || 1 }); });
   // 남은 오답 (문항별 가장 최근 결과가 오답)
   const lastBy = {};
   att.slice().sort((a, b) => a.ts - b.ts).forEach(a => (a.answers || []).forEach(r => { lastBy[r.qid] = r.ok; }));
   // 약점: 유형·난이도별 정답률 (모든 풀이의 문항)
   const ty = {}, lv = {};
   att.forEach(a => (a.answers || []).forEach(r => {
-    const q = lsQinfo(r.qid); if (!q) return;
+    const q = src.qinfo ? src.qinfo(r.qid) : null; if (!q) return;
     const tk = q.t === '구조' ? '해석' : q.t;
-    for (const [o, k] of [[ty, tk], [lv, q.d]]) { o[k] = o[k] || [0, 0]; o[k][1]++; if (r.ok) o[k][0]++; }
+    for (const [o, k] of [[ty, tk], [lv, q.d]]) { if (!k) continue; o[k] = o[k] || [0, 0]; o[k][1]++; if (r.ok) o[k][0]++; }
   }));
   return { set, today, recent, byDay, U, wrong: Object.values(lastBy).filter(ok => !ok).length,
-    avg: rate(recent.filter(isTest)), passed: U.filter(u => u.passed).length, ready: (window.BANK || []).length || U.length, ty, lv };
+    avg: rate(recent.filter(isTest)), passed: U.filter(u => u.passed).length, ready: (src.units ? src.units().length : 0) || U.length, ty, lv };
 }
 
 function lsChart(byDay) {
@@ -62,7 +65,7 @@ function lsChart(byDay) {
     const h = x.n / maxN * H * .75;
     if (x.n) s += `<rect x="${i * bw + 3}" y="${H - h}" width="${bw - 6}" height="${h}" rx="3" class="ls-bar"><title>${x.d.slice(5)} · ${x.n}번${x.r != null ? ' · ' + x.r + '%' : ''}</title></rect>`;
     if (x.r != null) pts.push([i * bw + bw / 2, H - x.r * H / 100]);
-    if (i === 0 || i === byDay.length - 1 || i % 4 === 0) s += `<text x="${i * bw + bw / 2}" y="${H + 13}" class="ls-ax">${+x.d.slice(5, 7)}/${+x.d.slice(8)}</text>`;
+    if (i === byDay.length - 1 || (i % 4 === 0 && i < byDay.length - 2)) s += `<text x="${i * bw + bw / 2}" y="${H + 13}" class="ls-ax">${+x.d.slice(5, 7)}/${+x.d.slice(8)}</text>`;
   });
   if (pts.length > 1) s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" class="ls-line"/>`;
   pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="3" class="ls-dot"/>`; });
@@ -85,7 +88,7 @@ function lsSourceHtml(src) {
       <span class="ls-v">${u.rate == null ? '-' : u.rate + '%'}</span></button>${tries}`;
   }).join('');
   const weakU = S.U.filter(u => u.tries.length && !u.passed && u.rate != null).sort((a, b) => a.rate - b.rate)[0];
-  const tyRows = ['빈칸', '틀린 곳', '해석'].filter(k => S.ty[k]).map(k => [k === '해석' ? '해석·구조' : k, S.ty[k]]);
+  const tyRows = Object.keys(S.ty).map(k => [k === '해석' ? '해석·구조' : k, S.ty[k]]);
   const lvRows = ['하', '중', '상'].filter(k => S.lv[k]).map(k => ['난이도 ' + k, S.lv[k]]);
   const wk = [...tyRows, ...lvRows].map(([k, [ok, n]]) => { const p = Math.round(ok / n * 100); return `<div class="ls-row ls-wk"><span class="ls-n">${k} <small>${n}문항</small></span><span class="ls-track"><i style="width:${p}%;background:${lsCol(p)}"></i></span><span class="ls-v">${p}%</span></div>`; }).join('');
   const weakT = [...tyRows].map(([k, [ok, n]]) => [k, ok / n]).sort((a, b) => a[1] - b[1])[0];
@@ -96,16 +99,16 @@ function lsSourceHtml(src) {
     <h3 class="ls-h">단원별 정답률 <small>세로선 = 통과 기준 · 누르면 회차</small></h3>${rows}
     ${wk ? `<h3 class="ls-h">약점 <small>유형·난이도별 정답률</small></h3>${wk}` : ''}
     ${hint ? `<div class="ls-hint">${hint}</div>` : ''}
-    <div class="ls-btns"><button class="ls-go" data-open="${src.open}">퀴즈 열기</button>${S.wrong ? `<button class="ls-go ls-sub" data-open="${src.open}">오답 ${S.wrong}개 다시 풀기</button>` : ''}</div>
+    <div class="ls-btns"><button class="ls-go" data-open="${src.open}">퀴즈 열기</button>${S.wrong && src.wrongBtn !== false ? `<button class="ls-go ls-sub" data-open="${src.open}">오답 ${S.wrong}개 다시 풀기</button>` : ''}</div>
     <div class="ls-foot">평균은 시험 풀이만(연습·오답노트 다시 풀기 빼고) · 날짜는 새벽 5시 기준 · 기록은 이 폰에만</div></div>`;
 }
 
 function renderLearnStats() {
   const box = document.getElementById('learnBody'); if (!box) return;
   const subj = LEARN_SRC[localStorage.getItem('yp-learn-subj')] ? localStorage.getItem('yp-learn-subj') : 'en', g = LEARN_SRC[subj];
-  g.list.forEach(lsLoadBank);
+  g.list.filter(x => x.bank).forEach(lsLoadBank);
   const seg = `<div class="seg small ls-seg">${Object.entries(LEARN_SRC).map(([k, v]) => `<button data-ls="${k}" class="${k === subj ? 'on' : ''}">${v.name}${v.list.length ? '' : ' <small>(곧)</small>'}</button>`).join('')}</div>`;
-  box.innerHTML = seg + (g.list.length ? g.list.map(lsSourceHtml).join('') : `<div class="card"><p class="ls-empty">${g.name.slice(3)} 퀴즈는 곧 추가돼요. 수학 학습기가 생기면 여기에 같은 모양으로 기록이 쌓여요.</p></div>`);
+  box.innerHTML = seg + (g.list.length ? g.list.map(lsSourceHtml).join('') : `<div class="card"><p class="ls-empty">${g.name.slice(3)} 퀴즈는 곧 추가돼요.</p></div>`);
   box.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => { localStorage.setItem('yp-learn-subj', b.dataset.ls); renderLearnStats(); });
   box.querySelectorAll('.ls-row[data-u]').forEach(b => b.onclick = () => { lsOpenUnit = lsOpenUnit === b.dataset.u ? null : b.dataset.u; renderLearnStats(); });
   box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { location.hash = b.dataset.open.slice(1); });
@@ -114,10 +117,10 @@ function renderLearnStats() {
 (function lsSetup() {
   const anchor = document.querySelector('[data-page]'); if (!anchor) return;
   const sec = document.createElement('section');
-  sec.dataset.page = 'stats'; sec.dataset.ord = '9'; sec.id = 'secLearnStats';
+  sec.dataset.page = 'stats'; sec.dataset.sub = 'learn'; sec.dataset.ord = '9'; sec.id = 'secLearnStats';
   sec.innerHTML = '<h2 class="ls-title">📒 퀴즈 기록</h2><div id="learnBody"></div>';
   anchor.parentNode.appendChild(sec);
 })();
 window.addEventListener('load', renderLearnStats);
 window.addEventListener('hashchange', () => { if (location.hash === '#stats') renderLearnStats(); });
-window.addEventListener('storage', e => { if (e.key && /^gq2-/.test(e.key)) renderLearnStats(); });
+window.addEventListener('storage', e => { if (e.key && /^(gq2|mq)-/.test(e.key)) renderLearnStats(); });

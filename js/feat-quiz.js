@@ -86,3 +86,28 @@ window.addEventListener('resize', quizFit);
 window.addEventListener('storage', e => { if (e.key && e.key.startsWith('gq2-')) quizRenderSum(); });   // 퀴즈에서 풀면 바로 반영
 new MutationObserver(quizTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 window.addEventListener('load', () => { quizRenderSum(); quizShow(); });
+
+// ③ 퀴즈 약한 단원 → 『김영편입 문법 기출 1단계』 같은 단원 TEST를 오늘 할 일 제안에 (extraSuggest 감쌈)
+//   약한 단원 = 시험 풀이가 있는 단원 중 아직 통과 못 했거나 정답률 85% 미만, 정답률 낮은 순. 최대 2개.
+//   기출 1단계 단원별 TEST 수 = 빈출도(quiz/bank.js FREQ와 같은 근거: 3·2·1세트)
+const QZ_GICHUL = { U1: ['동사와 문형', 3], U2: ['시제', 3], U3: ['수동태', 2], U4: ['조동사', 1], U5: ['가정법', 1], U6: ['부정사', 1], U7: ['동명사', 1], U8: ['분사', 2],
+  U9: ['접속사', 2], U10: ['관계사', 3], U11: ['명사·관사', 1], U12: ['대명사', 1], U13: ['형용사', 1], U14: ['부사', 1], U15: ['비교', 2], U16: ['전치사', 1], U17: ['일치', 3], U18: ['병치', 2], U19: ['도치', 1] };
+function quizWeakUnits() {
+  const att = (quizRead('gq2-att') || []).filter(a => a && a.mode === 'test' && a.counted !== false), prog = (quizRead('gq2-state') || {}).progress || {};
+  const by = {};
+  att.forEach(a => { const u = by[a.unit] = by[a.unit] || { id: a.unit, name: a.unitName, s: 0, t: 0 }; u.s += a.score; u.t += a.total; });
+  return Object.values(by).filter(u => QZ_GICHUL[u.id] && u.t).map(u => Object.assign(u, { rate: Math.round(u.s / u.t * 100), passed: !!(prog[u.id] && prog[u.id].passed) }))
+    .filter(u => !u.passed || u.rate < 85).sort((a, b) => (a.passed - b.passed) || (a.rate - b.rate)).slice(0, 2);
+}
+if (typeof extraSuggest === 'function') {
+  const _qzExtraSuggest = extraSuggest;
+  extraSuggest = function (d, days, push) {
+    _qzExtraSuggest(d, days, push);
+    try {
+      quizWeakUnits().forEach(u => {
+        const [ch, n] = QZ_GICHUL[u.id];
+        push(days[0], `문법 기출 1단계 · ${ch} TEST ${n > 1 ? `01~0${n}` : '01'}`, '문법', `퀴즈 약한 단원 (정답률 ${u.rate}%)`, 'next', 3);
+      });
+    } catch (e) { console.warn(e); }
+  };
+}
