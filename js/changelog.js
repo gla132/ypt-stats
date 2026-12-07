@@ -1,0 +1,34 @@
+// 설정 맨 위 '🆕 바뀐 점': 올릴 때마다 맨 위에 한 묶음 추가 (배포 담당 스레드가 씀)
+const CHANGELOG_LIST = [
+  { id: '2026-12-08b', when: '12월 8일 · 이번에 올린 것', items: [
+    '공부 시간·가장 긴 집중 숫자를 열품타 앱과 똑같이 맞췄어요',
+    '자주 여는 카드를 폰에 기록해서, 덜 쓰는 카드는 접기·숨기기를, 많이 쓰는 카드는 맨 위로 올리기를 제안해요',
+    '설정 맨 위에 이 "바뀐 점" 목록이 생겼어요'] },
+  { id: '2026-12-08a', when: '12월 8일 · 앞서 올린 것', items: [
+    '교재 5권(문법이론·CODE 30·MD 33000·MD 수능·장황수학)이 처음 켤 때 자동으로 들어가요',
+    '수학 교재는 앞 책을 끝내야 다음 책(적분학 → 급수 → 선형대수 …)이 제안돼요',
+    '할 일이 가장 잘 끝나는 시간대를 "언제 잘 되나"에서 보여 줘요',
+    '홈 "오늘 한눈에"의 줄 순서를 바꾸거나 숨길 수 있어요 (✏️ 편집)',
+    '📌 고정한 할 일에 진행 막대, 할 일이 없으면 내일 것을 오늘로 당겨 오기',
+    '끝낸 할 일의 실제 걸린 시간으로 다음 예상 시간을 고쳐요'] },
+  { id: '2026-12-06', when: '12월 6일', items: [
+    '공부 중인 과목의 할 일이 홈 맨 위에 떠요 (바로 체크·빨리 넣기)',
+    '응원 문구가 자동으로 넘어가고, 라이벌 따라잡기 문구에 색이 생겼어요',
+    '낮에도 "하루 마무리"를 미리 볼 수 있어요',
+    '주간 할 일 결산, 시간표 목표 달성 지점, 달력에 끝낸 할 일 수',
+    '이번 달 결산, 1년 공부 잔디, 한 번 앉은 길이, 평일·주말 비교'] },
+];
+
+function changelogGroup() {
+  const sb = $('setBody'); if (!sb || $('sChangelog') || !CHANGELOG_LIST.length) return;
+  const seen = xGet('yp-cl-seen', ''), [top, ...rest] = CHANGELOG_LIST;
+  const list = r => `<ul class="cl-list">${r.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+  sb.insertAdjacentHTML('afterbegin', `<div class="set-group" id="sChangelog"><h3>🆕 바뀐 점 ${seen !== top.id ? '<span class="cl-new">새로</span>' : ''}</h3>
+    <div class="cl-day">${esc(top.when)}</div>${list(top)}
+    ${rest.length ? `<details class="cl-more"><summary>지난 바뀐 점</summary>${rest.map(r => `<div class="cl-day">${esc(r.when)}</div>${list(r)}`).join('')}</details>` : ''}</div>`);
+  xSet('yp-cl-seen', top.id);
+}
+if (typeof settingsExtra === 'function') {
+  const _settingsExtraCl = settingsExtra;
+  settingsExtra = function () { _settingsExtraCl(); try { changelogGroup(); } catch (e) { console.error(e); } };
+}
