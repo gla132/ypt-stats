@@ -62,3 +62,11 @@
 .hce-row button { font: inherit; font-size: 12px; width: 34px; height: 30px; color: var(--ink2); background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .hce-row button:disabled { opacity: .3; cursor: default; }
 .hce-foot { display: flex; justify-content: space-between; margin-top: 10px; }
+
+/* 설정 '🆕 바뀐 점' (js/changelog.js) */
+.cl-new { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.cl-day { font-size: 12px; color: var(--mute); margin: 8px 0 2px; }
+.cl-list { margin: 0 0 8px; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+.cl-list li { margin: 2px 0; }
+.cl-more { padding: 4px 0 8px; }
+.cl-more summary { font-size: 13px; color: var(--mute); cursor: pointer; padding: 6px 0; }
