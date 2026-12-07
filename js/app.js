@@ -47,19 +47,15 @@ async function load(force) {
 }
 
 // ---- 바둑판 메뉴와 페이지 (주소 끝 #이름 으로 이동 → 아이폰 뒤로 가기 동작도 됨)
-const PAGES = [
-  { id: 'stats', icon: '📊', name: '통계·리포트', seg: true },
+const PAGES = [   // 아래 탭 5개(홈 + 4) + 설정. 예전 페이지 주소(#timetable·#pattern 등)는 feat-tabs5.js가 해당 탭 토글로 보냄
   { id: 'todo', icon: '📝', name: '할 일' },
-  { id: 'timetable', icon: '🗓️', name: '시간표' },
-  { id: 'goals', icon: '🎯', name: '목표·과목', seg: true },
-  { id: 'pattern', icon: '⏰', name: '공부 패턴', seg: true },
-  { id: 'calendar', icon: '📅', name: '달력' },
-  { id: 'rank', icon: '🏆', name: '순위·그룹' },
-  { id: 'cheer', icon: '💪', name: '응원' },
-  { id: 'quiz', icon: '✏️', name: '문법 퀴즈' },
+  { id: 'study', icon: '📚', name: '진도' },
+  { id: 'stats', icon: '📊', name: '기록', seg: true },
+  { id: 'goals', icon: '🎓', name: '편입', seg: true },
   { id: 'settings', icon: '⚙️', name: '설정', noTile: true },
 ];
 (function setupPages() {
+  if (typeof t5Retag === 'function') t5Retag();   // 카드들을 새 5탭·토글 자리로 (feat-tabs5.js)
   const holder = $('pages');
   PAGES.forEach(pg => {
     const div = document.createElement('div');
@@ -156,6 +152,7 @@ function renderSettings() {
   if (typeof settingsExtra === 'function') settingsExtra();   // 백업 · 앱 아이콘 숫자
 }
 function route() {
+  if (typeof t5Alias === 'function' && t5Alias()) return;   // 예전 주소 → 새 탭 토글
   const id = location.hash.slice(1), pg = PAGES.find(p => p.id === id);
   document.body.classList.toggle('in-page', !!pg);
   PAGES.forEach(p => $('page-' + p.id).hidden = p !== pg);

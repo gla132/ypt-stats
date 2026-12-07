@@ -459,9 +459,9 @@ function openSheet(title, html) {
 }
 function closeSheet() { const s = $('sheet'); if (!s) return; s.classList.remove('open'); setTimeout(() => { s.hidden = true; }, 220); }
 
-// ---- 1) 아래 탭 바: 홈 · 통계 · 시간표 · 할 일 · 패턴 · 더보기
-const TABS = [['', '🏠', '홈'], ['stats', '📊', '통계'], ['timetable', '🗓️', '시간표'], ['todo', '📝', '할 일'], ['pattern', '⏰', '패턴']];
-const MORE = ['goals', 'calendar', 'rank', 'cheer', 'settings'];
+// ---- 1) 아래 탭 바: 홈 · 할 일 · 진도 · 기록 · 편입 (더보기 없음 — 나머지는 페이지 위 토글, feat-tabs5.js)
+const TABS = [['', '🏠', '홈'], ['todo', '📝', '할 일'], ['study', '📚', '진도'], ['stats', '📊', '기록'], ['goals', '🎓', '편입']];
+const MORE = [];   // 예전 더보기 목록 (비어 있으면 더보기 버튼 안 만듦)
 function goTab(id) {
   closeSheet();
   const cur = location.hash.slice(1);
@@ -471,14 +471,14 @@ function goTab(id) {
 }
 function setupTabbar() {
   const bar = document.createElement('nav'); bar.className = 'tabbar'; bar.id = 'tabbar'; bar.setAttribute('aria-label', '아래 메뉴');
-  bar.innerHTML = TABS.map(([id, ic, nm]) => `<button data-tab="${id}"><span class="ti">${ic}</span><span>${nm}</span></button>`).join('') + '<button data-tab="more"><span class="ti">☰</span><span>더보기</span></button>';
+  bar.innerHTML = TABS.map(([id, ic, nm]) => `<button data-tab="${id}"><span class="ti">${ic}</span><span>${nm}</span></button>`).join('') + (MORE.length ? '<button data-tab="more"><span class="ti">☰</span><span>더보기</span></button>' : '');
   document.body.appendChild(bar);
   bar.querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.dataset.tab !== 'more') return goTab(b.dataset.tab);
     openSheet('더보기', `<div class="more-grid">${MORE.map(id => PAGES.find(p => p.id === id)).map(p => `<button class="gtile" data-more="${p.id}"><span class="gi">${p.icon}</span><span class="gn">${p.name}</span></button>`).join('')}</div>`);
     $('sheetBody').querySelectorAll('[data-more]').forEach(x => x.onclick = () => goTab(x.dataset.more));
   });
-  const mark = () => { const id = location.hash.slice(1), t = MORE.includes(id) ? 'more' : id; bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); };
+  const mark = () => { const id = location.hash.slice(1), t = MORE.includes(id) ? 'more' : (typeof T5_ALIAS !== 'undefined' && T5_ALIAS[id] ? T5_ALIAS[id][0] : id); bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); };
   window.addEventListener('hashchange', mark); mark();
   document.body.classList.add('has-tabbar');
 }
