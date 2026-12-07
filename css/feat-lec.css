@@ -1,0 +1,12 @@
+/* 📺 강의 진도 카드 (js/feat-lec.js) */
+.lec .bk-sub select { padding: 1px 4px; font-size: 12px; }
+.lec .bk-btns a.btn { text-decoration: none; color: inherit; }
+.lec-list { margin-top: 8px; max-height: 320px; overflow-y: auto; border: 1px solid var(--line, rgba(255,255,255,.08)); border-radius: 10px; padding: 4px; }
+.lec-row { display: flex; gap: 6px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 12.5px; padding: 6px 6px; border-radius: 8px; cursor: pointer; }
+.lec-row + .lec-row { border-top: 1px solid var(--line, rgba(255,255,255,.06)); }
+.lec-row > span { width: 14px; flex: none; color: #8fd18f; }
+.lec-row > b { flex: none; min-width: 34px; }
+.lec-row small { margin-left: auto; flex: none; color: var(--mute); }
+.lec-row.on { opacity: .6; }
+.lec-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .lec-btns .btn { font-size: 12px; padding: 4px 10px; }
+.src.s-lec { color: #7fd3e6; } [data-theme=light] .src.s-lec { color: #0f7489; }
