@@ -80,3 +80,20 @@ em.up { color: var(--good); } em.down { color: var(--down); }
 .sit-v { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; } .sit-v b { color: var(--ink2); }
 .wke-sub { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; font-size: 12px; color: var(--mute); margin: 8px 0 2px; }
 .wke-stack { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: var(--track); }
+/* 13차: 할 일이 잘 끝나는 시간대 */
+.dt-g { display: flex; gap: 3px; align-items: flex-end; margin-top: 6px; }
+.dt-c { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.dt-c .trk { position: relative; display: block; width: 100%; height: 56px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.dt-c .trk i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--blue); opacity: .45; border-radius: 4px 4px 0 0; }
+.dt-c .trk i.real { opacity: 1; }
+.dt-c.dt-top .trk i { background: var(--good); }
+.dt-c.dt-best .trk { box-shadow: inset 0 0 0 1.5px var(--warn); }
+.dt-c small { font-size: 10px; color: var(--mute); min-height: 12px; font-variant-numeric: tabular-nums; }
+.dt-ax { position: relative; height: 13px; font-size: 10px; color: var(--mute); }
+.dt-ax span { position: absolute; white-space: nowrap; }
+.dt-sub { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: var(--mute); margin-top: 6px; }
+.dt-sub span { display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); }
+.dt-note { display: block; color: var(--mute); font-size: 11px; margin-top: 4px; }
+.dt-leg { display: flex; gap: 12px; font-size: 11px; color: var(--mute); margin-top: 2px; }
+.dt-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.dt-leg i.g { background: var(--good); } .dt-leg i.b { box-shadow: inset 0 0 0 1.5px var(--warn); }
