@@ -264,7 +264,8 @@ function ypDaysFrom(grp) {
   const me = grp && (grp.members || []).find(m => m.is_me), out = {};
   if (!me) return out;
   const toMin = t => { if (!t) return null; const [h, m] = t.split(':').map(Number); let v = h * 60 + m - DAY_START * 60; if (v < 0) v += 1440; return v; };
-  (me.daily || []).forEach(x => { const s = toMin(x.started_at), e = toMin(x.stopped_at); if (s != null && e != null) out[String(x.date).slice(0, 10)] = { first: s, last: Math.max(s, e) }; });
+  (me.daily || []).forEach(x => { const s = toMin(x.started_at); let e = toMin(x.stopped_at); if (e != null && s != null && e < s) e += 1440;   // 새벽 5시 정각에 끝나면 0분이 되므로 하루 끝(1440)으로
+    if (s != null && e != null) out[String(x.date).slice(0, 10)] = { first: s, last: e }; });
   return out;
 }
 
