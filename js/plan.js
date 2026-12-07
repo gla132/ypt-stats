@@ -136,7 +136,7 @@ function renderSparks(d) {
   const ma = dates.map(x => { let s = 0; for (let i = 0; i < 7; i++) s += w[addDays(x, -i)] || 0; return Math.round(s / 7); });
   $('kAvg').insertAdjacentHTML('beforeend', spark(ma, { label: '7일 평균 추이' }) + `<div class="spark-cap"><span>7일 평균 흐름</span><span>${ma[ma.length - 1] >= ma[0] ? '▲' : '▼'}</span></div>`);
   $('kDays').insertAdjacentHTML('beforeend', `<div class="sparkdays" role="img" aria-label="공부한 날 표시">${daily.map((v, i) => `<i class="${v ? 'on' : ''}" title="${dates[i].slice(5)} ${hm(v)}"></i>`).join('')}</div>` + cap);
-  if (H) { const lf = dates.map(x => (H.longestByDay || {})[x] || 0); $('kFocus').insertAdjacentHTML('beforeend', spark(lf, { goal: H.focusLen, label: '날짜별 최장 집중, 점선은 목표 집중' }) + cap); }
+  if (H) { const lf = dates.map(x => Math.max(0, ...(H.blocksByDay[x] || []).map(b => b.e - b.s))); $('kFocus').insertAdjacentHTML('beforeend', spark(lf, { goal: H.focusLen, label: '날짜별 최장 집중, 점선은 목표 집중' }) + cap); }
 }
 
 // ---- 페이지 맨 위 핵심 숫자 3개

@@ -45,18 +45,6 @@ function cleanBlocks(tl) {
   });
 }
 
-// 하루 과목별 분: 열품타가 하루치로 계산해 준 숫자를 그대로 씀 (블록마다 반올림해 더하면 1분씩 어긋남)
-// 열품타가 과목을 안 준 날(오늘 진행 중 등)만 블록을 더해서 계산
-function daySubj(day) {
-  const ys = ((day && day.subjects) || []).filter(s => s.study_minutes > 0);
-  if (!ys.length) return subjMinutes(day && day.timeline);
-  const o = {}; ys.forEach(s => o[s.subject || '기타'] = (o[s.subject || '기타'] || 0) + s.study_minutes); return o;
-}
-// 하루 최장 집중: 열품타 기준(이어서 한 블록은 하나로 침), 없으면 가장 긴 블록
-function dayLongest(day) {
-  return day && day.longest_focus_minutes != null ? day.longest_focus_minutes : Math.max(0, ...cleanBlocks(day && day.timeline).map(b => b.minutes));
-}
-
 function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
   const startDay = addDays(endDay, -(nDays - 1));
   const per = {};
@@ -77,7 +65,7 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
     const rawStudy = (d.timeline || []).filter(b => b.type === 'study' && b.start_at).map(b => {
       const s0 = Date.parse(b.start_at); return { s: s0, e: b.end_at ? Date.parse(b.end_at) : s0 + (b.duration_min || 0) * 60e3 };
     });
-    Object.assign(sub, daySubj(d));
+    bs.forEach(b => sub[b.subject] = (sub[b.subject] || 0) + b.minutes);
     const sorted = bs.slice().sort((x, y) => Date.parse(x.start) - Date.parse(y.start));
     for (let j = 1; j < sorted.length; j++) {
       const from = Date.parse(sorted[j - 1].end), to = Date.parse(sorted[j].start), m = Math.round((to - from) / 60e3);
@@ -100,7 +88,7 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
       hours[kstHour(t)] += take; left -= take; t += take * 60e3;
     }
   });
-  const longest = Math.max(0, ...(tls.days || []).map(dayLongest));
+  const longest = Math.max(0, ...blocks.map(b => b.minutes));
 
   const wsum = Array(7).fill(0), wcnt = Array(7).fill(0);
   daily.forEach(d => { const i = WD.indexOf(d.weekday); wsum[i] += d.minutes; wcnt[i]++; });
@@ -246,7 +234,7 @@ async function fetchRaw() {
     gid ? tool(key, 'groups_all', { group_id: gid, start_date: start, end_date: end }).catch(() => null) : null,   // 열품타 기준 시작·종료 시각
     pmFirst < start ? tool(key, 'study_full_timelines', { start_date: pmFirst, end_date: addDays(start, -1) }).catch(() => null) : null,
   ]);
-  return { at: Date.now(), end, me, tls, wide, prev30, todos: meRange.todos || null, ypDays: ypDaysFrom(grp), old: old && old.days ? { days: old.days.map(x => ({ date: x.date, sub: daySubj(x) })) } : null };
+  return { at: Date.now(), end, me, tls, wide, prev30, todos: meRange.todos || null, ypDays: ypDaysFrom(grp), old: old && old.days ? { days: old.days.map(x => ({ date: x.date, sub: subjMinutes(x.timeline) })) } : null };
 }
 // 하루 타임라인 → 과목별 분 (오래된 날은 과목 합계만 저장해 폰 저장 공간을 아낌)
 function subjMinutes(tl) {
@@ -265,7 +253,9 @@ function ypDaysFrom(grp) {
 function subjectsFrom(dayList) {
   const m = {}, dcount = {};
   dayList.forEach(day => {
-    Object.entries(daySubj(day)).forEach(([k, v]) => { if (v > 0) { m[k] = (m[k] || 0) + v; dcount[k] = (dcount[k] || 0) + 1; } });
+    const seen = new Set();
+    cleanBlocks(day.timeline).forEach(b => { m[b.subject] = (m[b.subject] || 0) + b.minutes; seen.add(b.subject); });
+    seen.forEach(k => dcount[k] = (dcount[k] || 0) + 1);
   });
   return Object.keys(m).map(k => ({ subject: k, study_minutes: m[k], days_studied: dcount[k] }));
 }
