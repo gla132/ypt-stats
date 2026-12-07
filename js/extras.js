@@ -161,7 +161,7 @@ function renderBooks(d) {
     `<div class="goalform bk-form" id="bookForm" ${bookFormOpen ? '' : 'hidden'}>
       <label>목록에서 고르기 <select id="bkPreset" style="max-width:190px"><option value="">직접 입력</option>${Object.entries(BOOK_TOC).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select></label>
       <div class="bk-note" id="bkNote" hidden></div>
-      <label>교재 이름 <input type="text" id="bkName" placeholder="예: 보카 바이블" style="width:150px;text-align:left"></label>
+      <label>교재 이름 <input type="text" id="bkName" placeholder="예: MVP VOCA" style="width:150px;text-align:left"></label>
       <label>과목 <select id="bkSub">${subs.map(s => `<option>${esc(s)}</option>`).join('')}</select>
         단위 <select id="bkUnit">${Object.keys(UNITS).map(u => `<option>${u}</option>`).join('')}</select></label>
       <label>전체 <input type="number" id="bkTotal" min="1" inputmode="numeric" value="30"> 이미 한 것 <input type="number" id="bkDone" min="0" inputmode="numeric" value="0"></label>

@@ -11,6 +11,23 @@
     note: 'Part 1 다의어 · Part 2 어원 · Part 3 주제별 어휘. 전체 Day 수는 추정(50)이라 책과 다르면 수정에서 전체 수를 고쳐 주세요.', guess: true,
   });
 
+  // MD VOCA 33000 (문덕·지수, 2021 개정판 전2권): 본권 Part Ⅰ 주요 접두어편 1~42강 + Part Ⅱ 기타 접두어편 43~45강
+  // 출처: 편입N(문덕 교수 학원) 교재 목차. 보카바이블(허민)과는 다른 책. Part Ⅲ 기본 어휘편·실력팩은 강 번호가 없어 뺌
+  BOOK_TOC['md-33000'] = Object.assign({}, BOOK_TOC['md-33000'], {
+    name: 'MD VOCA 33000',
+    items: ['AB (abdicate~avert)', 'AD (abandon~acquit)', 'AD (addict~adverse)', 'AD (advert~amenable)', 'AD (annex~arbitrary)', 'AD (arraign~famish)',
+      'AN·A·ANT (adamant~antiseptic)', 'BE·BENE (befall~bounteous)', 'CIRCUM·COM (circuit~commodious)', 'COM (commonplace~compunction)', 'COM (concede~conglomerate)',
+      'COM (congregate~contemn)', 'COM (convert~convoy)', 'CONTRA·DE (contraband~defer)', 'DE (defile~depredate)', 'DE (depress~detrimental)', 'DE·DIS (deviate~disorient)',
+      'DIS (disparage~divulge)', 'EN (embargo~enhance)', 'EN·EPI (enjoin~epoch)', 'EX (allege~evaporate)', 'EX (evoke~scourge)', 'IN 부정 (enmity~impudent)',
+      'IN 부정 (impunity~infinitesimal)', 'IN 부정 (infirm~irrevocable)', 'IN 안 (ambush~incarnate)', 'IN 안 (incense~inhale)', 'IN 안 (inherent~irrigate)',
+      'INTER·MAL·MIS (entertain~misuse)', 'OB (hostage~ostentatious)', 'OVER (overall~overwhelm)', 'OUT·PARA (outburst~paraphrase)', 'PER (peremptory~pervert)',
+      'PRE (precept~prevail)', 'PRO (proclivity~prosecute)', 'PRO·RE (prospective~recompense)', 'RE (reconcile~remnant)', 'RE (remonstrate~revise)',
+      'SE·SUB (seclude~susceptible)', 'SUPER·TRANS (superb~trespass)', 'UN (unarmed~unscrupulous)', 'UN·UNDER·UP (unseemly~uproot)',
+      'AMBI·DIA (ambiguous~dialectic)', 'EU·MONO (eulogy, monotony)', 'MULTI·WITH (multiloquent~withstand)']
+      .map((t, i) => [`${i + 1}강`, (i < 42 ? 'Part Ⅰ 주요 접두어 ' : 'Part Ⅱ 기타 접두어 ') + t]),
+    note: '본권 Part Ⅰ 주요 접두어편(1~42강) · Part Ⅱ 기타 접두어편(43~45강). Part Ⅲ 기본 어휘편과 실력팩은 따로 넣어 주세요.',
+  });
+
   // 수학: 출판사(김영편입) 교재 소개의 Chapter 이름은 확인, Chapter 안의 작은 단계는 장황 교수 인강 순서로 나눔(추정)
   const S = { by: '장황수학 · 김영편입', sub: '수학', unit: '개' };
   const add = (k, name, chs, note) => {
@@ -78,6 +95,7 @@
       if (!has(B, k)) B.push(mk(k, per, today));   // 이미 직접 넣은 책은 그대로
     });
     CHAIN.forEach(c => { if (seen.includes(c[0])) return; seen.push(c[0]); changed = true; Q.push(c); });
+    B.forEach(b => { if (b.seeded && b.toc === 'md-33000' && b.name === 'MD Vocabulary 33000') { b.name = 'MD VOCA 33000'; changed = true; } });   // 이름만 책 표지대로
     if (changed) { xSet('yp-books', B); xSet('yp-books-seed', seen); xSet('yp-books-queue', Q); }
     fbkAdvance(today);
   } catch (e) { console.warn(e); }
