@@ -13,9 +13,6 @@
 
   const S = { by: '장황수학 · 김영편입', sub: '수학', unit: '강' };
   const add = (k, name, items, note) => { BOOK_TOC[k] = Object.assign({ name, items: L(items, '강'), note }, S); };
-  add('jh-basic', 'THE 개념 기초수학', ['Ch1 수와 식: 이론과 대표예제', 'Ch1 수와 식: 단원별 문제', 'Ch2 방정식과 함수: 이론과 대표예제', 'Ch2 방정식과 함수: 단원별 문제',
-    'Ch3 도형의 방정식과 부등식: 이론과 대표예제', 'Ch3 도형의 방정식과 부등식: 단원별 문제', 'Ch4 수열과 급수: 이론과 대표예제', 'Ch4 수열과 급수: 단원별 문제'],
-    '4 Chapter × (이론·문제). 출판사 목차 그대로');
   add('jh-diff', 'THE 개념 미분학', ['미분학 기초 정리 (1)', '미분학 기초 정리 (2)', '입실론-델타 논법', '역삼각함수', '1단원 문제풀이',
     '연속과 미분가능성', '여러 가지 함수의 미분법', '여러 가지 곡선', '고계도함수', '로피탈 정리', '로피탈 정리 문제풀이', '3단원 문제풀이',
     '평균값 정리', '그래프 개형', '최적화·속도와 가속도·점근선', '4단원 심화 문제'], '4단원 · 16강 (인강 강의 순서 기준)');
@@ -37,20 +34,59 @@
     '벡터함수와 보존적 벡터장', '스칼라·벡터함수의 선적분', '벡터함수의 선적분 (2)', '특이점을 포함한 선적분', '스칼라 함수의 면적분', '벡터함수의 면적분', '스톡스 정리', '6단원 유형 문제 (1)', '6단원 유형 문제 (2)'],
     '6 Chapter · 42강 (인강 강의 순서 기준)');
 
-  // 미리 넣을 책: [목차 키, 하루 분량] → 마감일 = 오늘 + 전체 ÷ 하루 분량 (나중에 '수정'에서 바꿀 수 있음)
+  add('jh-eng', 'THE 개념 공학수학', ['1계 미분방정식 (1)', '1계 미분방정식 (2)', '직교궤적, 해의 존재와 유일성', '상수계수 미분방정식', '코시-오일러 방정식', '연산자법·미정계수법', 'RLC 회로',
+    '론스키안', '급수해', '프로베니우스 방법', '연립 미분방정식', '베셀·르장드르 방정식', '라플라스 변환 (1)', '라플라스 변환 (2) 추가 공식', '특수함수의 라플라스 변환, 임펄스 함수',
+    '합성곱, 이상적분 응용', '행렬지수함수', '푸리에 급수', '푸리에 적분과 변환', '복소 푸리에 급수', '1단원 심화 문제', '2단원 심화 문제'],
+    '미분방정식 · 라플라스 · 푸리에 22강 (인강 강의 주제 기준, 일부 추정)');
+  // 미리 넣을 책: [목차 키, 하루 분량] → 마감일 = 시작일 + 전체 ÷ 하루 분량 (나중에 '수정'에서 바꿀 수 있음)
+  // 수학은 한 권씩: 앞 책을 다 끝내면(또는 지우면) 다음 책이 진도표·할 일 제안에 들어옴 (yp-books-queue)
   const SEED = [['kim-grammar', 2], ['kim-code30', 2], ['md-33000', 1], ['md-suneung', 1], ['jh-diff', 1]];
+  const CHAIN = [['jh-integ', 1, 'jh-diff'], ['jh-series', 1, 'jh-integ'], ['jh-linear', 1, 'jh-series'], ['jh-multi', 1, 'jh-linear'], ['jh-eng', 1, 'jh-multi']];
+  const norm = s => String(s || '').replace(/\s/g, '').toLowerCase();
+  const has = (B, k) => B.find(b => b.toc === k || norm(b.name) === norm(BOOK_TOC[k].name));
+  const mk = (k, per, start) => { const P = BOOK_TOC[k], total = P.items.length, due = addDays(start, Math.ceil(total / per));
+    return { id: xUid(), name: P.name.slice(0, 30), sub: P.sub, unit: P.unit, total, done: 0, due, rev: P.sub === '단어', round: 1, rounds: [], start, log: [], plan: { from: start, done: 0, due }, toc: k, seeded: true }; };
+  // 대기 중인 수학 책 꺼내기: 앞 책이 없거나 다 끝났으면 오늘부터 시작
+  window.fbkAdvance = today => {
+    let Q = xGet('yp-books-queue', []), B = xGet('yp-books', []), ch = false;
+    while (Q.length) {
+      const [k, per, after] = Q[0], A = has(B, after);
+      if (A && A.done < A.total) break;
+      Q.shift(); ch = true;
+      if (!has(B, k)) B.push(mk(k, per, today));
+    }
+    if (ch) { xSet('yp-books', B); xSet('yp-books-queue', Q); }
+    return ch;
+  };
   try {
     const ymd = t => { const x = new Date(t - 5 * 3600e3); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };   // 하루는 새벽 5시 시작
-    const today = ymd(Date.now()), seen = xGet('yp-books-seed', []), B = xGet('yp-books', []);
-    const norm = s => String(s || '').replace(/\s/g, '').toLowerCase();
+    const today = ymd(Date.now()), seen = xGet('yp-books-seed', []), B = xGet('yp-books', []), Q = xGet('yp-books-queue', []);
     let changed = false;
     SEED.forEach(([k, per]) => {
-      const P = BOOK_TOC[k]; if (!P || !P.items || seen.includes(k)) return;
-      seen.push(k); changed = true;
-      if (B.some(b => b.toc === k || norm(b.name) === norm(P.name))) return;   // 이미 직접 넣은 책은 그대로
-      const total = P.items.length, due = addDays(today, Math.ceil(total / per));
-      B.push({ id: xUid(), name: P.name.slice(0, 30), sub: P.sub, unit: P.unit, total, done: 0, due, rev: P.sub === '단어', round: 1, rounds: [], start: today, log: [], plan: { from: today, done: 0, due }, toc: k, seeded: true });
+      if (seen.includes(k)) return; seen.push(k); changed = true;
+      if (!has(B, k)) B.push(mk(k, per, today));   // 이미 직접 넣은 책은 그대로
     });
-    if (changed) { xSet('yp-books', B); xSet('yp-books-seed', seen); }
+    CHAIN.forEach(c => { if (seen.includes(c[0])) return; seen.push(c[0]); changed = true; Q.push(c); });
+    if (changed) { xSet('yp-books', B); xSet('yp-books-seed', seen); xSet('yp-books-queue', Q); }
+    fbkAdvance(today);
   } catch (e) { console.warn(e); }
 })();
+
+// 렌더 때마다 다음 수학 책 차례인지 확인 + 교재 진도표 아래에 '다음 차례' 줄
+if (typeof renderBooks === 'function') {
+  const fbkRenderBooks0 = renderBooks;
+  renderBooks = function (d) {
+    if (d && d.period) fbkAdvance(d.period.end);
+    fbkRenderBooks0.apply(this, arguments);
+    const box = $('bookBody'), Q = xGet('yp-books-queue', []); if (!box || !Q.length) return;
+    const nm = k => esc(BOOK_TOC[k].name.replace('THE 개념 ', ''));
+    const add = box.querySelector('#bkAdd'), row = add && add.parentElement;
+    const html = `<div class="bk-sub" style="margin-top:10px">🔒 다음 수학 교재: <b>${nm(Q[0][0])}</b>${Q.length > 1 ? ' → ' + Q.slice(1).map(q => nm(q[0])).join(' → ') : ''}<br><small style="color:var(--mute)">${nm(Q[0][2])}을 다 끝내면 진도표와 할 일 제안에 들어와요.</small></div>`;
+    if (row) row.insertAdjacentHTML('beforebegin', html); else box.insertAdjacentHTML('beforeend', html);
+  };
+}
+// 화면 그리기 전에 먼저 확인 (할 일 제안이 같은 화면에서 바로 바뀌게)
+if (typeof render === 'function') {
+  const fbkRender0 = render;
+  render = function (d) { try { if (d && d.period) fbkAdvance(d.period.end); } catch (e) { console.warn(e); } return fbkRender0.apply(this, arguments); };
+}
