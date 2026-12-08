@@ -69,8 +69,8 @@ function quizTheme() {
 function quizFit() {
   const f = document.getElementById('quizFrame');
   if (!f || f.offsetParent === null) return;
-  const top = f.getBoundingClientRect().top + window.scrollY, bar = document.getElementById('tabbar');
-  const h = window.innerHeight - (top - window.scrollY) - (bar ? bar.offsetHeight : 0) - 8;
+  const bar = document.getElementById('tabbar') || document.querySelector('.tabbar');
+  const h = window.innerHeight - (bar ? bar.offsetHeight : 0) - 24;   // 화면 한 장 높이: 내려서 보면 퀴즈가 화면을 꽉 채움
   f.style.height = Math.max(420, h) + 'px';
 }
 function quizShow() {
