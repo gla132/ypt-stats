@@ -31,7 +31,7 @@
 .t5-morebtn { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 16px; margin: 0 0 12px; cursor: pointer; }
 .t5-morebtn small { color: var(--mute); font-weight: 500; font-size: 12.5px; }
 /* ⑤ 달력 편입 일정 스위치 */
-.t5-sched { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; padding: 2px 0 10px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.t5-sched { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; font-weight: 600; padding: 2px 0 10px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 body.t5-nosched .rm-cm, body.t5-nosched #rmCal { display: none !important; }
 #rmCal.t5-inner { background: none; border: 0; box-shadow: none; padding: 10px 0 0; margin: 10px 0 0; border-top: 1px solid var(--line); border-radius: 0; }
 #rmCal.t5-inner > h2 { font-size: 14px; }
@@ -71,3 +71,6 @@ body.t5-nosched .rm-cm, body.t5-nosched #rmCal { display: none !important; }
 .rs-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .rs-go b { color: var(--accent, #4c9bff); white-space: nowrap; flex: none; }
 .rs-sum:empty { display: none; }
+
+.t5-sched > span { margin-right: auto; color: var(--muted, #8d99b3); }
+.t5-sched label { display: flex; align-items: center; gap: 8px; }
