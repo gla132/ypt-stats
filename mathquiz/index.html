@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>편입수학 공식 노트</title>
-<meta name="claude:search" content="편입수학 빈출 공식 68개를 THE 개념 시리즈 순서(미분학, 적분학, 급수, 선형대수, 다변수미적분, 공학수학)로 정리한 공식집과 암기 퀴즈. 빈칸 채우기, 객관식, 플래시카드, 오답 재풀이로 공식을 외우고 정답률 기록을 본다. 모눈 공책 위 단어장 카드처럼 생겼고 권별, 공식별 고정 링크로 바로 열 수 있다.">
+<meta name="claude:search" content="편입수학 빈출 공식 68개를 THE 개념 시리즈 순서(미분학, 적분학, 급수, 선형대수, 다변수미적분, 공학수학)로 정리한 공식집과 암기 퀴즈. 빈칸 채우기, 객관식, 플래시카드, 오답 재풀이로 공식을 외우고 정답률 기록을 PC와 폰에서 이어 본다. 모눈 공책 위 단어장 카드처럼 생겼고 권별, 공식별 고정 링크로 바로 열 수 있다.">
 <link rel="stylesheet" href="katex/katex.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -96,7 +96,7 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 </header>
 <main id="app"><p class="empty">불러오는 중…</p></main>
 <details id="linkbox"><summary>앱 연동용 고정 링크</summary><p class="meta">이 페이지 주소 끝에 아래 표의 #값을 붙이면 해당 화면이 바로 열립니다. 공식 ID는 공식 데이터 페이지와 같습니다.</p><div class="scroll"><table class="links"><thead><tr><th>#값</th><th>열리는 화면</th></tr></thead><tbody id="links"></tbody></table></div></details>
-<p class="foot">빈출도(★)는 조사 스레드의 편입 출제경향 정리 기준입니다. 풀이 기록은 이 브라우저에만 저장됩니다.</p>
+<p class="foot">빈출도(★)는 조사 스레드의 편입 출제경향 정리 기준입니다. <span id="sync">풀이 기록은 이 브라우저에 저장됩니다.</span></p>
 </div>
 <script type="text/plain" id="data">
 DF-01@@극한@@로피탈 정리@@3@@\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{f'(x)}{g'(x)}@@$\frac00$ 또는 $\frac\infty\infty$ 꼴이고 우변 극한이 존재할 때@@$0\cdot\infty,\ \infty-\infty,\ 1^\infty,\ 0^0,\ \infty^0$ 꼴은 먼저 분수 꼴로 변형. 몫의 미분과 혼동 금지@@\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}⬚@@\frac{f'(x)}{g'(x)}@@\left(\frac{f(x)}{g(x)}\right)';;\frac{f'g-fg'}{g^2};;\frac{f'(x)}{g(x)}
@@ -186,7 +186,33 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const KEY='tfq-v1';
 let R;try{R=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){R={}}
 R.s=R.s||{};R.wrong=R.wrong||[];R.log=R.log||[];R.pref=R.pref||{hot:false,n:10};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
+const save=()=>{R.u=Date.now();keep();if(SY.ref){clearTimeout(SY.tm);SY.tm=setTimeout(push,1200)}};
+const SY={ref:null,busy:false,again:false,tm:0,first:false};
+const stat=t=>{const e=document.getElementById('sync');if(e)e.textContent=t};
+function merge(a,b){const reset=Math.max(a.reset||0,b.reset||0),s={},wr=[];
+ for(const src of [a,b])for(const [k,v] of Object.entries(src.s||{})){if(!v||(v.t||0)<reset||!BY[k])continue;if(!s[k]||(v.t||0)>(s[k].t||0)){s[k]={c:+v.c||0,w:+v.w||0,t:+v.t||0};wr[k]=(src.wrong||[]).includes(k)}}
+ const nw=(a.u||0)>=(b.u||0)?a:b,seen={};
+ const log=[...(a.log||[]),...(b.log||[])].filter(l=>l&&l.d>=reset&&!seen[l.d]&&(seen[l.d]=1)).sort((x,y)=>y.d-x.d).slice(0,30);
+ return {s,wrong:Object.keys(s).filter(k=>wr[k]),log,pref:nw.pref||{hot:false,n:10},u:Math.max(a.u||0,b.u||0),reset}}
+async function push(){if(!SY.ref)return;if(SY.busy){SY.again=true;return}SY.busy=true;
+ try{await SY.ref.set(JSON.parse(JSON.stringify(R)));stat('PC·폰 동기화 켜짐 · 방금 저장됨')}
+ catch(e){if(e&&e.code==='invalid_argument'){SY.ref=null;stat('이 계정은 기록을 저장할 수 없어 이 브라우저에만 저장됩니다')}else stat('동기화 저장 실패 · 다음 풀이 때 다시 시도합니다')}
+ SY.busy=false;if(SY.again){SY.again=false;push()}}
+async function sync(){
+ if(!window.claude||!window.claude.use){stat('이 화면에서는 동기화를 쓸 수 없어 이 브라우저에만 저장됩니다');return}
+ const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+ const id=db&&user?await user.id():null;
+ if(!id){stat('로그인하면 PC·폰 기록이 동기화됩니다 · 지금은 이 브라우저에만 저장');return}
+ SY.ref=db.doc('data/users/'+id+'/progress');stat('동기화 연결 중…');
+ let to=setTimeout(()=>stat('동기화 서버에 아직 연결되지 않았어요 · 기록은 이 브라우저에 보관 중'),10000);
+ SY.ref.onSnapshot(snap=>{
+  const remote=snap.exists?snap.data():null;
+  if(remote){const m=merge(R,remote);if(JSON.stringify(m)!==JSON.stringify(R)){R=m;keep();if(V!=='book')draw()}}
+  if(!snap.metadata.fromCache){clearTimeout(to);
+   if(!SY.first){SY.first=true;const has=Object.keys(R.s).length||R.log.length;
+    if(has&&(!remote||JSON.stringify(merge(R,remote))!==JSON.stringify(merge(remote,remote))))push();else stat('PC·폰 동기화 켜짐')}}
+ },e=>{clearTimeout(to);stat('동기화 연결이 끊겼어요 · 기록은 이 브라우저에 보관 중')})}
 function mark(id,ok,fromWrong){const s=R.s[id]||(R.s[id]={c:0,w:0});ok?s.c++:s.w++;s.t=Date.now();if(!ok&&!R.wrong.includes(id))R.wrong.push(id);if(ok&&fromWrong)R.wrong=R.wrong.filter(x=>x!==id);save()}
 const app=document.getElementById('app');
 let Q=null;
@@ -250,7 +276,7 @@ function statsView(){
  <h2 style="margin-top:20px">최근 풀이</h2>${R.log.length?`<div class="scroll"><table><thead><tr><th>시각</th><th>범위</th><th>방식</th><th class="r">점수</th></tr></thead><tbody>${R.log.slice(0,10).map(l=>`<tr><td>${dt(l.d)}</td><td>${esc(l.bk==='all'?'전체':BN[l.bk]||'')}</td><td>${esc(MODES[l.mode]||'')}</td><td class="r">${+l.ok}/${+l.n}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">아직 끝낸 퀴즈가 없어요.</p>'}</section>
  <aside class="panel"><h2>자주 틀리는 공식</h2>${weak.length?weak.map(f=>`<p style="margin:0 0 8px"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a> ${esc(f.name)} <span class="mine">오답 ${R.s[f.id].w}</span></p>`).join('')+`<a class="btn" href="#wrong">오답 재풀이</a>`:'<p class="empty">틀린 공식이 아직 없어요.</p>'}
  <div class="set" style="margin-top:20px"><button class="btn ghost" id="reset">기록 초기화</button></div></aside></div>`;
- const rb=document.getElementById('reset');rb.onclick=()=>{if(rb.dataset.c){R={s:{},wrong:[],log:[],pref:R.pref};save();statsView()}else{rb.dataset.c=1;rb.textContent='한 번 더 누르면 모두 지워집니다';rb.classList.add('redb')}}}
+ const rb=document.getElementById('reset');rb.onclick=()=>{if(rb.dataset.c){R={s:{},wrong:[],log:[],pref:R.pref,reset:Date.now()};save();statsView()}else{rb.dataset.c=1;rb.textContent='한 번 더 누르면 모두 지워집니다';rb.classList.add('redb')}}}
 let V='quiz';
 function draw(){for(const a of document.querySelectorAll('#tabs a'))a.setAttribute('aria-current',a.dataset.v===V);if(V==='quiz')quizView();else if(V==='book')bookView();else statsView()}
 const KS='(all|df|in|sr|la|mv|em)';
@@ -273,6 +299,6 @@ document.addEventListener('keydown',e=>{if(V!=='quiz'||!Q||e.target.tagName==='I
  else if(e.key===' '&&Q.mode==='flash'&&!Q.done){e.preventDefault();if(!Q.flip){Q.flip=true;draw()}}});
 const LK=[["#quiz","퀴즈 (마지막 설정, 기본은 전체 빈칸)"],["#quiz-all-blank","전체 빈칸 채우기"],["#quiz-all-mc","전체 객관식"],["#quiz-all-flash","전체 플래시카드"],...BK.map(b=>["#quiz-"+b[0]+"-blank",b[2]+" 빈칸 (-mc, -flash로 바꾸면 객관식, 플래시카드)"]),["#wrong","오답 재풀이 (권별: #wrong-df 등)"],["#book","공식집 전체"],...BK.map(b=>["#"+b[0],b[2]+" 공식집 (#book-"+b[0]+"도 같음)"]),["#df-01","공식 하나 바로 열기 (예: #df-01 … #em-11)"],["#stats","기록"]];
 document.getElementById('links').innerHTML=LK.map(([h,d])=>`<tr><td><code>${h}</code></td><td>${esc(d)}</td></tr>`).join('');
-window.addEventListener('hashchange',route);route();
+window.addEventListener('hashchange',route);route();sync();
 }</script>
 </body></html>

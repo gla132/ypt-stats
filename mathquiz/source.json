@@ -1,9 +1,9 @@
 {
  "artifact": "https://claude.ai/artifact/36wrViHs9CQS8XEZo5MJtL",
- "version": "1796685041-d618",
- "synced": "2026-12-08 18:44 KST",
+ "version": "1796723372-f18e",
+ "synced": "2026-12-08 23:02 KST",
  "formulas": 68,
  "sha256": {
-  "index.html": "f8d53ce0e41651a15c3c87e1e15e6ce7197c9865fc5965b98f1843e9966177be"
+  "index.html": "15e24f75ac3b461dee10e45c073c6664d628612535ccf527cc2614ca77454add"
  }
 }
