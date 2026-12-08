@@ -1,6 +1,6 @@
 // 📺 강의 진도: 김영편입·편입N 인강을 몇 강까지 들었는지 체크하고, 오늘 들을 강의를 할 일·홈에 띄움
 // - 강의 목록은 lec-data.js (학원 사이트 강의목차)
-// - 교재와 이어진 강좌(장황 THE 개념, 김영 문법이론)는 강을 들으면 교재 진도표의 그 Chapter도 같이 차고,
+// - 교재와 이어진 강좌(장황 THE 개념)는 강을 들으면 교재 진도표의 그 Chapter도 같이 차고,
 //   오늘 할 일에는 교재 줄 대신 강의 줄 하나만 나옴 (같은 공부가 두 번 뜨지 않게)
 // 저장: yp-lec { on:[강좌 키], done:{키:들은 강 수}, per:{키:하루 강 수}, log:[{date,k,n,bk:[[교재id,n]]}] }
 (() => {
@@ -15,12 +15,19 @@
   const fin = (S, k) => (S.done[k] || 0) >= C[k].rows.length;
   const todayN = (S, k, end) => S.log.filter(l => l.date === end && l.k === k).reduce((a, l) => a + l.n, 0);
 
-  // 처음 한 번: Yoon이 쓰는 교재(장황 THE 개념 · 김영 문법이론)에 맞는 강좌를 켜 둠
+  // 처음 한 번: Yoon이 쓰는 교재(장황 THE 개념)에 맞는 강좌를 켜 둠
+  // (윤여홍 문법 강의는 Yoon 요청으로 뺌 2026-12-08 — 예전에 켜진 게 있으면 지움)
   try {
     if (!xGet('yp-lec-seed', false)) {
-      const S = ST(); ['ky-calc-w', 'ky-grammar'].forEach(k => { if (!S.on.includes(k)) S.on.push(k); S.per[k] = S.per[k] || 1; });
+      const S = ST(); ['ky-calc-w'].forEach(k => { if (!S.on.includes(k)) S.on.push(k); S.per[k] = S.per[k] || 1; });
       save(S); xSet('yp-lec-seed', true);
     }
+    // 2026-12-08 Yoon: 영어는 편입N 강민형 문법 · 송지민 독해로 (기초훈련부터, 한 번만 켬)
+    if (!xGet('yp-lec-seed2', false)) {
+      const S = ST(); ['tn-gr-1', 'tn-rd-1'].forEach(k => { if (C[k] && !S.on.includes(k)) S.on.push(k); S.per[k] = S.per[k] || 1; });
+      save(S); xSet('yp-lec-seed2', true);
+    }
+    const S0 = ST(); if (S0.on.some(k => !C[k])) { S0.on = S0.on.filter(k => C[k]); save(S0); }
   } catch (e) { console.warn(e); }
 
   // 이어 듣기: 앞 강좌를 다 들으면 같은 줄의 다음 강좌를 켬
@@ -70,6 +77,24 @@
     const S = ST(), i = S.log.map(l => l.date === end && l.k === k).lastIndexOf(true); if (i < 0) return;
     const l = S.log.splice(i, 1)[0]; S.done[k] = Math.max(0, (S.done[k] || 0) - l.n);
     (l.bk || []).forEach(([id]) => bookUndo(id, end));
+    save(S);
+  };
+
+  // White ↔ Black 바꾸기: 들은 강을 교재 목차 위치로 바꿔서, 다른 반에서 몇 강부터 들으면 되는지 찾음
+  const twin = k => /^ky-.*-[wb]$/.test(k) ? k.replace(/-([wb])$/, (m, x) => x === 'w' ? '-b' : '-w') : null;
+  const twinStart = (k, done) => {
+    const o = twin(k), A = C[k], B = o && C[o]; if (!B || !A.seg || !B.seg) return null;
+    const T = bookTarget(A, done), sum = X => Object.values(X).reduce((a, v) => a + v, 0);
+    if (!done || !sum(T)) return 0;
+    let p = 0;
+    for (let i = 1; i <= B.rows.length; i++) { const U = bookTarget(B, i); if (Object.keys(U).every(key => (U[key] || 0) <= (T[key] || 0))) p = i; else break; }
+    return p;
+  };
+  const switchTwin = k => {
+    const S = ST(), o = twin(k); if (!o || !C[o]) return;
+    const p = twinStart(k, S.done[k] || 0);
+    S.on = S.on.map(x => x === k ? o : x); S.done[o] = Math.max(S.done[o] || 0, p); S.per[o] = S.per[k] || 1;
+    S.skip = [...new Set([...(S.skip || []).filter(x => x !== o), k])];
     save(S);
   };
 
@@ -154,17 +179,19 @@
         <div class="bk-sub">${f ? '🎉 다 들었어요!' : `하루 <select data-lper>${[1, 2, 3, 4].map(n => `<option ${n === per ? 'selected' : ''}>${n}</option>`).join('')}</select>강씩 · ${ed ? `${xMd(ed)}쯤 끝` : ''}`}${tn ? ` · 오늘 +${tn}${tn >= per ? ' ✓' : ''}` : ''}</div>
         ${nx ? `<div class="bk-sub">다음: <b>${nx[0]}강</b> ${esc(clean(nx[1]))} <small style="color:var(--mute)">${nx[2] || 40}분</small></div>` : ''}
         ${B ? `<div class="bk-sub">📘 ${esc(B.name)} Ch${nb.ch} 연결 · ${bk ? '들으면 교재 진도도 같이 차요' : '교재가 진도표에 들어오면 같이 차요'}</div>` : `<div class="bk-sub" style="color:var(--mute)">교재: ${esc(c.book)}</div>`}
+        ${!f && twin(k) && C[twin(k)] ? (() => { const o = twin(k), p = twinStart(k, done); return `<div class="bk-sub">⇄ ${o.endsWith('-b') ? 'Black(THE 쎄다)' : 'White(THE 단단)'}으로 바꾸면 <b>${p >= C[o].rows.length ? '다 들은 것' : `${C[o].rows[p][0]}강`}</b>부터 들으면 돼요 <button class="btn" data-ltwin style="padding:2px 9px;font-size:11.5px">바꾸기</button></div>`; })() : ''}
         ${f && nxt ? `<div class="bk-sub">다음 강좌 <b>${esc(short(C[nxt]))}</b>가 이어서 들어와요.</div>` : ''}
         ${open === k ? `<div class="lec-list">${c.rows.map((r, i) => `<button class="lec-row${i < done ? ' on' : ''}" data-lto="${i + 1}"><span>${i < done ? '✓' : ''}</span><b>${r[0]}강</b> ${esc(clean(r[1]))} <small>${r[2] || 40}분</small></button>`).join('')}<div class="bk-sub" style="color:var(--mute)">강을 누르면 거기까지 들은 걸로 맞춰요. (교재 진도는 진도표에서 따로 맞춰 주세요)</div></div>` : ''}
         <div class="bk-btns">${f ? '' : `<button class="btn" data-lhear>+1강 들음</button>`}${tn ? '<button class="btn" data-lundo>되돌리기</button>' : ''}<button class="btn" data-lopen>${open === k ? '목록 닫기' : '📋 강의 목록'}</button><a class="btn" href="${c.url}" target="_blank" rel="noopener">학원 사이트</a><button class="btn" data-loff>빼기</button></div>
       </div>`;
     };
-    const avail = Object.keys(C).filter(k => !S.on.includes(k));
+    const ordK = Object.values(CHAINS).flat(), avail = Object.keys(C).filter(k => !S.on.includes(k)).sort((a, b) => (ordK.indexOf(a) + 1 || 99) - (ordK.indexOf(b) + 1 || 99));
     const grp = a => avail.filter(k => C[k].acad === a).map(k => `<button class="btn" data-lon="${k}">＋ ${esc(short(C[k]))} <small>${C[k].rows.length}강</small></button>`).join('');
     box.innerHTML = (S.on.length ? S.on.map(card).join('') : '<div class="empty">듣는 인강을 넣으면 오늘 들을 강의가 할 일과 홈에 떠요.</div>') +
       `<div class="lec-add" ${addOpen ? '' : 'hidden'}>
         <div class="bk-sub"><b>김영편입</b> · 장황 White = THE 개념 + THE 단단, Black = THE 개념 + THE 쎄다</div><div class="lec-btns">${grp('김영편입') || '<small>다 넣었어요</small>'}</div>
-        <div class="bk-sub" style="margin-top:8px"><b>편입N</b> (편입N패스 자연계열 강의목차 · 강 길이는 40분으로 잡음)</div><div class="lec-btns">${grp('편입N') || '<small>다 넣었어요</small>'}</div>
+        <div class="bk-sub" style="margin-top:8px"><b>편입N</b> (편입N패스 자연계열 강의목차 · 강민형 문법·송지민 독해는 기초→기본→적용→심화→실전→총정리 순서로 이어져요)</div><div class="lec-btns">${grp('편입N') || '<small>다 넣었어요</small>'}</div>
+        <div class="bk-sub" style="color:var(--mute);margin-top:6px">목록 기준: 2026-12-08 학원 사이트. 매주 월요일에 새 강좌(2028)가 올라왔는지 확인해서 바꿔 드려요.</div>
         <div class="bk-sub" style="color:var(--mute);margin-top:6px">30 CODE 구문독해·MD VOCA는 공개된 인강 목차를 못 찾아서 교재 진도표로만 따라가요.</div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="lecAdd">${addOpen ? '닫기' : '＋ 강의 추가'}</button></div>`;
@@ -175,6 +202,7 @@
       const k = el.dataset.lk, q = s => el.querySelector(s);
       if (q('[data-lhear]')) q('[data-lhear]').onclick = () => { hear(k, 1, end); rr(); };
       if (q('[data-lundo]')) q('[data-lundo]').onclick = () => { undo(k, end); rr(); };
+      if (q('[data-ltwin]')) q('[data-ltwin]').onclick = e => { const b = e.target; if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 바꿔요'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = '바꾸기'; } }, 3000); return; } switchTwin(k); open = null; rr(); };
       q('[data-lopen]').onclick = () => { open = open === k ? null : k; renderLec(d); };
       if (q('[data-lper]')) q('[data-lper]').onchange = e => { const S2 = ST(); S2.per[k] = +e.target.value || 1; save(S2); rr(); };
       q('[data-loff]').onclick = e => armDelete(e.target, () => { const S2 = ST(); S2.on = S2.on.filter(x => x !== k); S2.skip = [...new Set([...(S2.skip || []), k])]; save(S2); rr(); });
