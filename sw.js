@@ -1,11 +1,12 @@
 // 오프라인용 서비스 워커: 인터넷이 없어도 앱 화면이 열리게 해 줌
 // VERSION 은 tools/build.py 가 파일이 바뀔 때마다 새로 적어 넣음 → 새 버전이 자동으로 깔림
-const VERSION = 'f3cf39e915';
+const VERSION = 'eaab3ca981';
 const CORE = `ypt-core-${VERSION}`, FONTS = 'ypt-fonts-v1';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon.svg', './icon.png', './icons/icon-192.png', './icons/icon-512.png',
   './css/tokens.css', './css/app.css', './css/theme-light.css', './css/premium.css', './css/feat-now.css', './css/feat-cards.css', './css/stats.css', './css/ui-home.css', './fonts/pretendard/pretendard.css', './css/feat-tabs5.css', './css/feat-roadmap.css', './css/feat-coach.css', './css/feat-quiz.css', './css/feat-lec.css', './css/learn-stats.css', './css/feat-mathcard.css',
-  './js/core.js', './js/format.js', './js/render.js', './js/plan.js', './js/timetable.js', './js/insights.js', './js/ypt-api.js', './js/cheers.js', './js/booktoc.js', './js/extras.js', './js/feat-books.js', './js/today.js', './js/more5.js', './js/more6.js', './js/more7.js', './js/more8.js', './js/more9.js', './js/feat-now.js', './js/feat-cards.js', './js/ui-home.js', './js/changelog.js', './js/stats-10.js', './js/stats-11.js', './js/stats-12.js', './js/stats-13.js', './js/feat-idioms.js', './js/feat-roadmap.js', './js/feat-coach.js', './js/feat-home-books.js', './js/feat-quiz.js', './js/lec-data.js', './js/feat-lec.js', './js/merge9.js', './js/feat-rec5.js', './js/feat-tabs5.js', './js/mathcard-data.js', './js/feat-mathcard.js', './js/feat-mathnote.js', './js/learn-stats.js', './quiz/index.html', './quiz/bank.js', './mathquiz/index.html', './mathquiz/katex/katex.min.js', './mathquiz/katex/katex.min.css', './mathquiz/katex/fonts/KaTeX_AMS-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Caligraphic-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Caligraphic-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Fraktur-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Fraktur-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Main-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Main-BoldItalic.woff2', './mathquiz/katex/fonts/KaTeX_Main-Italic.woff2', './mathquiz/katex/fonts/KaTeX_Main-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Math-BoldItalic.woff2', './mathquiz/katex/fonts/KaTeX_Math-Italic.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Bold.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Italic.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Script-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size1-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size2-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size3-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size4-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Typewriter-Regular.woff2', './js/app.js',
+  './js/core.js', './js/format.js', './js/render.js', './js/plan.js', './js/timetable.js', './js/insights.js', './js/ypt-api.js', './js/cheers.js', './js/booktoc.js', './js/extras.js', './js/feat-books.js', './js/today.js', './js/more5.js', './js/more6.js', './js/more7.js', './js/more8.js', './js/more9.js', './js/feat-now.js', './js/feat-cards.js', './js/ui-home.js', './js/changelog.js', './js/stats-10.js', './js/stats-11.js', './js/stats-12.js', './js/stats-13.js', './js/feat-idioms.js', './js/feat-roadmap.js', './js/feat-coach.js', './js/feat-home-books.js', './js/feat-quiz.js', './js/lec-data.js', './js/feat-lec.js', './js/merge9.js', './js/feat-rec5.js', './js/feat-tabs5.js', './js/mathcard-data.js', './js/feat-mathcard.js', './js/learn-stats.js', './quiz/index.html', './quiz/bank.js', './js/app.js',
+  './js/feat-mathnote.js', './mathquiz/index.html', './mathquiz/katex/katex.min.js', './mathquiz/katex/katex.min.css', './mathquiz/katex/fonts/KaTeX_AMS-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Caligraphic-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Caligraphic-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Fraktur-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Fraktur-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Main-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Main-BoldItalic.woff2', './mathquiz/katex/fonts/KaTeX_Main-Italic.woff2', './mathquiz/katex/fonts/KaTeX_Main-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Math-BoldItalic.woff2', './mathquiz/katex/fonts/KaTeX_Math-Italic.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Bold.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Italic.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Script-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size1-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size2-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size3-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size4-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Typewriter-Regular.woff2',
 ];
 
 self.addEventListener('install', e => {
@@ -26,12 +27,15 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== location.origin) return;   // 열품타 기록 요청(POST)은 건드리지 않음
 
   // 문법 퀴즈(앱 안 틀): 인터넷 먼저, 안 되면 저장본 — 앱 화면 저장본(index.html)을 덮어쓰지 않게 따로
-  // 수학 공식 노트(mathquiz/)도 같은 방식
-  const lq = req.mode === 'navigate' && (url.pathname.match(/\/(quiz|mathquiz)\//) || [])[1];
-  if (lq) {
-    const key = `./${lq}/index.html`;
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); if (r.ok) caches.open(CORE).then(x => x.put(key, c)); return r; })
-      .catch(() => caches.match(key, { cacheName: CORE })));
+  if (req.mode === 'navigate' && url.pathname.includes('/quiz/')) {
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); if (r.ok) caches.open(CORE).then(x => x.put('./quiz/index.html', c)); return r; })
+      .catch(() => caches.match('./quiz/index.html', { cacheName: CORE })));
+    return;
+  }
+  // 📗 수학 공식 노트(앱 안 틀): 문법 퀴즈와 같은 방식, 저장본은 mathquiz/index.html
+  if (req.mode === 'navigate' && url.pathname.includes('/mathquiz/')) {
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); if (r.ok) caches.open(CORE).then(x => x.put('./mathquiz/index.html', c)); return r; })
+      .catch(() => caches.match('./mathquiz/index.html', { cacheName: CORE })));
     return;
   }
   // 앱 화면: 인터넷 먼저, 안 되면 저장해 둔 화면
