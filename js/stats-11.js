@@ -196,9 +196,9 @@ function renderYear(d, noFetch) {
     <p class="insight">${bm && bm[1] ? `가장 많이 한 달은 <b>${+bm[0].slice(5)}월 ${hm(bm[1])}</b>이에요. ` : ''}${best.n >= 7 ? `${mdy(best.a)}부터 <b>${best.n}일</b> 동안 하루도 안 쉬었어요.` : ''}${unkFrom > start ? (yearBusy ? ' 지난 기록을 받아 오는 중이에요…' : ` 빈 칸은 앱이 아직 못 받은 날이에요 (${mdy(unkFrom)}부터 있어요).`) : ''}</p>`;
   const wrap = $('yrWrap'); if (wrap) wrap.scrollLeft = wrap.scrollWidth;
   setTLDR('yearBody', `1년 ${Math.round(total / 60)}시간 · ${studied}일 · 최장 ${best.n}일 연속`);
-  if (!noFetch && unkFrom > start && location.hash === '#calendar') yearFill(d, start);
+  if (!noFetch && unkFrom > start && (location.hash === '#calendar' || (typeof t5Here === 'function' && t5Here('stats', 'cal')))) yearFill(d, start);
 }
-window.addEventListener('hashchange', () => { if (location.hash === '#calendar' && data) renderYear(data); });
+window.addEventListener('hashchange', () => { if ((location.hash === '#calendar' || (typeof t5Here === 'function' && t5Here('stats', 'cal'))) && data) renderYear(data); });
 
 function renderStats11(d) {
   [renderMonthCard, renderYear].forEach(f => { try { f(d); } catch (e) { console.error(e); } });

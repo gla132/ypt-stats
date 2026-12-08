@@ -3,8 +3,8 @@
 // - 새 학습기를 붙일 땐 LEARN_SRC 해당 과목에 한 줄 추가 (att = 풀이 기록 키, state = 진행 키, bank = 문항 파일, open = 여는 주소)
 // - 저장 키 새로 만들지 않음: 퀴즈가 쓴 gq2-att / gq2-state 를 읽기만. 고른 과목만 SET 대신 yp-learn-subj 에 기억
 const LEARN_SRC = {
-  en: { name: '🔤 영어', list: [{ id: 'gq2', name: '✏️ 문법 퀴즈', att: 'gq2-att', state: 'gq2-state', bank: 'quiz/bank.js', open: '#quiz',
-    units: () => (window.BANK || []).map(u => ({ id: u.id, name: u.name, freq: (window.FREQ || {})[u.id] || 1 })), qinfo: qid => lsQinfo(qid) }] },
+  en: { name: '🔤 영어', list: [{ id: 'gq2', name: '✏️ 영어 퀴즈', att: 'gq2-att', state: 'gq2-state', bank: ['quiz/bank.js', 'quiz/bank2.js'], open: '#quiz',
+    units: () => (window.BANK || []).map(u => ({ id: u.id, name: u.name, freq: (window.FREQ || {})[u.id] || (typeof QZ_GICHUL !== 'undefined' && QZ_GICHUL[u.id] ? QZ_GICHUL[u.id][1] : 1) })), qinfo: qid => lsQinfo(qid) }] },
   ma: { name: '📐 수학', list: [{ id: 'mq', name: '📐 미분학 공식 카드', att: 'mq-att', state: 'mq-state', open: '#mathq', wrongBtn: false,
     units: () => (typeof MQ_UNITS === 'undefined' ? [] : MQ_UNITS.map(u => ({ id: u.id, name: u.name, freq: 1 }))),
     qinfo: qid => { const m = /^(M\d+)-(\d+)$/.exec(qid || ''), u = m && typeof MQ_UNITS !== 'undefined' && MQ_UNITS.find(x => x.id === m[1]), c = u && u.c[+m[2]]; return c ? { t: c[0] } : null; } }] },
@@ -18,7 +18,9 @@ function lsDay(ts) { const d = new Date(ts - 5 * 3600e3); return `${d.getFullYea
 function lsLoadBank(src) {   // 문항 유형·난이도를 알려고 퀴즈 문항 파일을 한 번만 불러옴 (window.BANK)
   if (window.BANK || !src.bank || lsLoadBank.busy) return;
   lsLoadBank.busy = true;
-  const s = document.createElement('script'); s.src = src.bank; s.onload = () => renderLearnStats(); document.head.appendChild(s);
+  const list = [].concat(src.bank), next = () => { const u = list.shift(); if (!u) return renderLearnStats();   // 순서대로 (bank2.js는 bank.js 뒤)
+    const s = document.createElement('script'); s.src = u; s.onload = next; s.onerror = next; document.head.appendChild(s); };
+  next();
 }
 function lsQinfo(qid) {      // qid 'U1-g3' → {t:'빈칸', d:'중'}
   const m = /^(U\d+)-([gr])(\d+)$/.exec(qid || ''); if (!m || !window.BANK) return null;

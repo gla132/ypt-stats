@@ -37,7 +37,7 @@ function todayItems(d) {
   reviewsDue(d, end, true).forEach(r => out.push({ src: 'rev', key: 'r:' + r.key, rk: r.key, title: `${r.label} 복습`, sub: r.sub, done: r.done, note: `${r.step}번째${r.late ? ` · ${r.late}일 밀림` : ''}` }));
   ((d.todos && d.todos.items) || []).filter(x => String(x.date || '').slice(0, 10) === end)
     .forEach((x, i) => out.push({ src: 'ypt', key: 'y:' + i, title: x.title || '', sub: x.subject || '', done: isDoneTodo(x), dur: x.duration || 0 }));
-  if (typeof itemEst === 'function') out.forEach(x => { if (!x.done) x.est = typeof estAdj === 'function' ? estAdj(d, x, itemEst(d, x)) : itemEst(d, x); });
+  if (typeof itemEst === 'function') out.forEach(x => { if (!x.done) x.est = typeof estOf === 'function' ? estOf(d, x) : typeof estAdj === 'function' ? estAdj(d, x, itemEst(d, x)) : itemEst(d, x); });   // estOf = merge9.js 한 계산
   const ord = { rev: 0, book: 1, test: 2, rpt: 3, plan: 4, ypt: 5 };
   const O = typeof tdOrder === 'function' ? tdOrder(end) : [], oi = k => { const i = O.indexOf(k); return i < 0 ? 1e3 : i; };   // 직접 바꾼 순서가 먼저
   return out.map((x, i) => [x, i]).sort(([a, ia], [b, ib]) => a.done - b.done || (O.length ? oi(a.key) - oi(b.key) : 0) || ord[a.src] - ord[b.src] || ia - ib).map(x => x[0]);

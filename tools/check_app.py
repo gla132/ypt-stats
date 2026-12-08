@@ -25,7 +25,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".tmp" / "check"
-PAGES = ["", "stats", "todo", "timetable", "goals", "pattern", "calendar", "rank", "cheer", "settings", "quiz", "mathq"]
+PAGES = ["", "todo", "timetable", "study", "quiz", "mathq", "stats", "pattern", "calendar", "rank", "cheer", "goals", "settings"]   # 예전 주소(timetable·quiz 등)는 새 탭 토글로 감
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

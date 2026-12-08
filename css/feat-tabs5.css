@@ -1,0 +1,76 @@
+/* 시안 1 · 5탭 구조 (js/feat-tabs5.js) */
+.t5-off, .t5-gone, .t5-pop, .t5-more.t5-shut { display: none !important; }
+.t5-seg { margin: 4px 0 12px; overflow-x: auto; scrollbar-width: none; }
+.t5-seg::-webkit-scrollbar { display: none; }
+.t5-seg button { white-space: nowrap; min-width: 56px; padding: 8px 4px; }
+.tabbar button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* 진도 맨 위 영어 · 수학 두 칸 (A안) */
+.t5-learn { padding: 12px; }
+.t5l-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: var(--mute); margin: 0 2px 8px; }
+.t5l-more { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--blue); background: none; border: 0; padding: 4px 2px; cursor: pointer; }
+.t5l-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t5l { border-radius: 14px; padding: 12px; color: #fff; display: flex; flex-direction: column; min-height: 150px; }
+.t5l.en { background: linear-gradient(135deg, #7c3aed, #db2777); }
+.t5l.ma { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+.t5l.ma.wait { opacity: .8; }
+.t5l-k { font-size: 12px; opacity: .9; }
+.t5l-n { font-size: 16px; font-weight: 800; margin: 3px 0 2px; line-height: 1.25; }
+.t5l-s { font-size: 11.5px; opacity: .9; line-height: 1.35; }
+.t5l-weak { font-size: 11.5px; margin-top: 4px; background: rgba(255,255,255,.18); border-radius: 8px; padding: 3px 6px; }
+.t5l-go { margin-top: auto; min-height: 40px; border: 0; border-radius: 10px; background: #fff; color: #6d28d9; font: inherit; font-weight: 800; font-size: 14.5px; cursor: pointer; }
+.t5l.ma .t5l-go { color: #1d4ed8; }
+.t5l-go:disabled { opacity: .7; cursor: default; }
+.t5l .t5l-go { margin-top: 10px; }
+/* 바로 풀기 판 (C안) */
+.t5s-list { display: flex; flex-direction: column; }
+.t5s-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: inherit; font-size: 15px; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 13px 2px; text-align: left; cursor: pointer; }
+.t5s-row small { color: var(--mute); font-size: 12.5px; flex: none; }
+.t5s-row:disabled { opacity: .45; cursor: default; }
+.t5s-tip { font-size: 12px; color: var(--mute); margin: 10px 2px 0; }
+/* ⑥ 패턴 더 보기 */
+.t5-morebtn { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 16px; margin: 0 0 12px; cursor: pointer; }
+.t5-morebtn small { color: var(--mute); font-weight: 500; font-size: 12.5px; }
+/* ⑤ 달력 편입 일정 스위치 */
+.t5-sched { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; font-weight: 600; padding: 2px 0 10px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+body.t5-nosched .rm-cm, body.t5-nosched #rmCal { display: none !important; }
+#rmCal.t5-inner { background: none; border: 0; box-shadow: none; padding: 10px 0 0; margin: 10px 0 0; border-top: 1px solid var(--line); border-radius: 0; }
+#rmCal.t5-inner > h2 { font-size: 14px; }
+/* ② 홈 오늘 진도 한 줄 */
+.t5-bk-tg { font: inherit; font-size: 12.5px; color: var(--blue); background: none; border: 0; padding: 2px 0 6px 2px; cursor: pointer; }
+.t5-now-bk { margin-top: 8px; }
+/* ③ 할 일 버튼 두 개 */
+.td-btns .t5-plus { flex: 1; }
+.td-btns .t5-dots { flex: none; width: 52px; font-weight: 800; }
+.t5-menu { flex-basis: 100%; display: flex; flex-direction: column; background: var(--hero); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.t5-menu button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 14px; text-align: left; cursor: pointer; }
+.t5-menu button:last-child { border-bottom: 0; }
+/* ⑦ 설정 묶음 접기 */
+.set-group.t5-fold > h3 { cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 0; }
+.set-group.t5-fold > h3::before { content: '▸'; font-size: 15px; line-height: 1; color: var(--mute); transition: transform .15s; }
+.set-group.t5-fold.t5-open > h3::before { transform: rotate(90deg); }
+#setBody:not(.t5-finding) .set-group.t5-fold:not(.t5-open) > :not(h3) { display: none !important; }
+#setBody:not(.t5-finding) .set-group.t5-fold:not(.t5-open) { padding-bottom: 6px; }
+/* ⑨ 합치기 (js/merge9.js) */
+.m9-eta { color: inherit; text-decoration: none; }
+.m9-month { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.m9-plan { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.m9-plan .mt-goal { margin: 6px 0; }
+.tag-merge { font-size: 11px; font-weight: 700; background: var(--blue); color: #fff; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+.m9-lv { font-size: 13px; margin-top: 8px; color: var(--ink2); }
+.m9-st { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.m9-st span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m9-st small { color: var(--mute); font-size: 12px; }
+/* 기록 탭 A안 · 📒 공부 성과 (feat-rec5.js) */
+#secRecStudy .rs-part { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+#secRecStudy .rs-part:first-of-type { border-top: 0; padding-top: 0; }
+#secRecStudy .rs-in > .m9-plan { margin-top: 0; padding-top: 0; border-top: 0; }
+#secRecStudy .rs-in > .ut { margin-top: 0; }
+#secRecStudy .rs-in > .est-cmp { margin-top: 0; }
+.rs-sum { margin: 8px 0 2px; }
+.rs-go { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; background: var(--card2, rgba(127,127,127,.08)); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 13px; color: inherit; text-align: left; cursor: pointer; }
+.rs-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rs-go b { color: var(--accent, #4c9bff); white-space: nowrap; flex: none; }
+.rs-sum:empty { display: none; }
+
+.t5-sched > span { margin-right: auto; color: var(--muted, #8d99b3); }
+.t5-sched label { display: flex; align-items: center; gap: 8px; }

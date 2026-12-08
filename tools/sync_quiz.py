@@ -1,21 +1,22 @@
 """영어 학습기(문법 퀴즈 아티팩트) 파일을 앱의 quiz/ 폴더로 옮기는 도구.
 
 사용법:  python tools/sync_quiz.py <아티팩트 파일 폴더> <아티팩트 버전>
-  - 폴더 안에 index.html, bank.js 가 있어야 함
-  - quiz/index.html, quiz/bank.js 를 바꾸고 quiz/source.json 에 버전·지문을 적음
+  - 폴더 안의 파일 전부(index.html 필수)를 quiz/ 로 옮김. 학습기에서 없어진 파일은 quiz/ 에서도 지움(README.md·source.json 빼고)
+  - quiz/source.json 에 버전·지문을 적고, sw.js 오프라인 목록(FILES)의 quiz 줄도 파일 목록에 맞게 고침
   - 바뀐 게 없으면 '그대로' 라고 알려 주고 끝 코드 1 (예약 작업이 커밋을 건너뛰는 데 씀)
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 QUIZ = ROOT / "quiz"
-NAMES = ("index.html", "bank.js")
+KEEP = {"README.md", "source.json"}
 SLUG = "GHGLLNZT2CS9DxwT1PjxjL"
 
 
@@ -28,29 +29,39 @@ def main() -> int:
         print(__doc__)
         return 2
     src, version = Path(sys.argv[1]), sys.argv[2]
-    new = {}
-    for n in NAMES:
-        f = src / n
-        if not f.exists():
-            print(f"! 없는 파일: {f}")
-            return 2
-        new[n] = f.read_bytes()
-    if b"window.BANK" not in new["bank.js"] or b'src="bank.js"' not in new["index.html"]:
-        print("! 퀴즈 파일 모양이 예전과 달라요. 앱 연결(js/feat-quiz.js)을 사람이 확인해야 해요.")
+    if not (src / "index.html").exists():
+        print(f"! 없는 파일: {src / 'index.html'}")
+        return 2
+    new = {f.name: f.read_bytes() for f in sorted(src.iterdir()) if f.is_file() and f.name not in KEEP}
+    html = new["index.html"].decode("utf-8", "replace")
+    missing = [n for n in re.findall(r'<script[^>]+src="([^"]+)"', html) if "://" not in n and n not in new]
+    if missing or b"window.BANK" not in new.get("bank.js", b""):
+        print("! 퀴즈 파일 모양이 예전과 달라요(빠진 파일: %s). 앱 연결(js/feat-quiz.js)을 사람이 확인해야 해요." % ", ".join(missing))
         return 3
-    changed = [n for n in NAMES if not (QUIZ / n).exists() or (QUIZ / n).read_bytes() != new[n]]
+    QUIZ.mkdir(exist_ok=True)
+    old = {f.name for f in QUIZ.iterdir() if f.is_file() and f.name not in KEEP}
+    changed = [n for n in new if not (QUIZ / n).exists() or (QUIZ / n).read_bytes() != new[n]]
+    gone = sorted(old - set(new))
     meta_f = QUIZ / "source.json"
-    if not changed and meta_f.exists():
+    if not changed and not gone and meta_f.exists():
         print("그대로: 바뀐 파일 없음")
         return 1
-    QUIZ.mkdir(exist_ok=True)
     for n in changed:
         (QUIZ / n).write_bytes(new[n])
+    for n in gone:
+        (QUIZ / n).unlink()
+    # sw.js 오프라인 목록: quiz 파일 줄을 지금 목록으로
+    sw = ROOT / "sw.js"
+    t = sw.read_text(encoding="utf-8")
+    line = "  " + ", ".join(f"'./quiz/{n}'" for n in ["index.html"] + sorted(n for n in new if n != "index.html")) + ","
+    t2 = re.sub(r"^  './quiz/[^\n]*,$", lambda m: line, t, count=1, flags=re.M)
+    if t2 != t:
+        sw.write_text(t2, encoding="utf-8")
     kst = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M KST")
     meta = {"artifact": f"https://claude.ai/artifact/{SLUG}", "version": version, "synced": kst,
-            "sha256": {n: sha(new[n]) for n in NAMES}}
+            "files": sorted(new), "sha256": {n: sha(new[n]) for n in sorted(new)}}
     meta_f.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print("바뀜:", ", ".join(changed) or "source.json만")
+    print("바뀜:", ", ".join(changed) or "source.json만", ("· 지움: " + ", ".join(gone)) if gone else "")
     return 0
 
 
