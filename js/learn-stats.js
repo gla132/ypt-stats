@@ -5,11 +5,29 @@
 const LEARN_SRC = {
   en: { name: '🔤 영어', list: [{ id: 'gq2', name: '✏️ 문법 퀴즈', att: 'gq2-att', state: 'gq2-state', bank: 'quiz/bank.js', open: '#quiz',
     units: () => (window.BANK || []).map(u => ({ id: u.id, name: u.name, freq: (window.FREQ || {})[u.id] || 1 })), qinfo: qid => lsQinfo(qid) }] },
-  ma: { name: '📐 수학', list: [{ id: 'mq', name: '📐 미분학 공식 카드', att: 'mq-att', state: 'mq-state', open: '#mathq', wrongBtn: false,
+  ma: { name: '📐 수학', list: [{ id: 'tfq', name: '📗 공식 노트', open: '#mathq', wrongBtn: false, load: lsTfq,
+    units: () => MN_BOOKS_LS.map(([k, n]) => ({ id: k, name: n, freq: 1 })) },
+    { id: 'mq', name: '📐 미분학 공식 카드', att: 'mq-att', state: 'mq-state', open: '#mathq', wrongBtn: false,
     units: () => (typeof MQ_UNITS === 'undefined' ? [] : MQ_UNITS.map(u => ({ id: u.id, name: u.name, freq: 1 }))),
     qinfo: qid => { const m = /^(M\d+)-(\d+)$/.exec(qid || ''), u = m && typeof MQ_UNITS !== 'undefined' && MQ_UNITS.find(x => x.id === m[1]), c = u && u.c[+m[2]]; return c ? { t: c[0] } : null; } }] },
 };
 const LS_DAYS = 14;
+// 수학 공식 노트(tfq-v1, feat-mathnote.js)를 퀴즈 기록 모양으로 바꿔 읽음: 회차 = 학습기 '최근 풀이', 단원 = 권, 통과 = 권 공식을 다 풀어 보고 정답률 80% 이상
+const MN_BOOKS_LS = typeof MN_BOOKS !== 'undefined' ? MN_BOOKS : [['df', '미분학'], ['in', '적분학'], ['sr', '급수'], ['la', '선형대수'], ['mv', '다변수미적분'], ['em', '공학수학']];
+function lsTfq() {
+  const R = lsRead('tfq-v1') || {}, s = R.s || {}, nm = Object.fromEntries(MN_BOOKS_LS);
+  const att = (R.log || []).filter(l => l && l.d).map(l => ({ ts: l.d, unit: l.bk, unitName: l.bk === 'all' ? '전체 섞기' : nm[l.bk] || l.bk,
+    mode: l.mode === 'wrong' ? 'wrong' : 'test', counted: l.mode !== 'flash', score: +l.ok || 0, total: +l.n || 0 })).filter(a => a.total);
+  const ids = typeof MN_IDS !== 'undefined' && MN_IDS ? MN_IDS : null, progress = {};
+  MN_BOOKS_LS.forEach(([k]) => {
+    const mine = Object.keys(s).filter(id => id.slice(0, 2).toLowerCase() === k), c = mine.reduce((a, id) => a + (s[id].c || 0), 0), w = mine.reduce((a, id) => a + (s[id].w || 0), 0);
+    const total = ids ? ids.filter(id => id.slice(0, 2).toLowerCase() === k).length : Infinity;
+    progress[k] = { passed: mine.length >= total && c + w > 0 && c / (c + w) >= .8 };
+  });
+  const unitRate = {};   // 권별 정답률은 공식별 기록(s)으로: '전체' 섞어 푼 것도 권마다 나눠 셈
+  MN_BOOKS_LS.forEach(([k]) => { let c = 0, w = 0; Object.keys(s).forEach(id => { if (id.slice(0, 2).toLowerCase() === k) { c += s[id].c || 0; w += s[id].w || 0; } }); if (c + w) unitRate[k] = Math.round(c / (c + w) * 100); });
+  return { att, state: { progress }, wrong: (R.wrong || []).length, unitRate };
+}
 let lsOpenUnit = null;
 
 function lsRead(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
@@ -29,7 +47,8 @@ function lsQinfo(qid) {      // qid 'U1-g3' → {t:'빈칸', d:'중'}
 }
 
 function lsStats(src) {
-  const att = (lsRead(src.att) || []).filter(a => a && a.ts), st = lsRead(src.state) || {};
+  const raw = src.load ? src.load() : null;
+  const att = ((raw ? raw.att : lsRead(src.att)) || []).filter(a => a && a.ts), st = (raw ? raw.state : lsRead(src.state)) || {};
   const set = Object.assign({ count: 10, pass: 8 }, st.settings || {}), prog = st.progress || {};
   const today = lsDay(Date.now()), days = [];
   for (let i = LS_DAYS - 1; i >= 0; i--) days.push(lsDay(Date.now() - i * 86400e3));
@@ -40,8 +59,8 @@ function lsStats(src) {
   // 단원별 (시험 풀이만)
   const units = {}, order = [];
   (src.units ? src.units() : []).forEach(u => { units[u.id] = { id: u.id, name: u.name, freq: u.freq, tries: [] }; order.push(u.id); });
-  att.filter(isTest).forEach(a => { if (!units[a.unit]) { units[a.unit] = { id: a.unit, name: a.unitName || a.unit, tries: [] }; order.push(a.unit); } units[a.unit].tries.push(a); });
-  const U = order.map(id => { const u = units[id], t = u.tries; return Object.assign(u, { rate: rate(t), best: t.length ? Math.max(...t.map(a => a.score)) : null, total: t.length ? t[0].total : set.count, last: t.length ? Math.max(...t.map(a => a.ts)) : null, passed: !!(prog[id] && prog[id].passed), freq: u.freq || 1 }); });
+  att.filter(isTest).forEach(a => { if (!units[a.unit] && raw) return; if (!units[a.unit]) { units[a.unit] = { id: a.unit, name: a.unitName || a.unit, tries: [] }; order.push(a.unit); } units[a.unit].tries.push(a); });
+  const U = order.map(id => { const u = units[id], t = u.tries; return Object.assign(u, { rate: t.length ? rate(t) : raw && raw.unitRate ? raw.unitRate[id] ?? null : null, best: t.length ? Math.max(...t.map(a => a.score)) : null, total: t.length ? t[0].total : set.count, last: t.length ? Math.max(...t.map(a => a.ts)) : null, passed: !!(prog[id] && prog[id].passed), freq: u.freq || 1 }); });
   // 남은 오답 (문항별 가장 최근 결과가 오답)
   const lastBy = {};
   att.slice().sort((a, b) => a.ts - b.ts).forEach(a => (a.answers || []).forEach(r => { lastBy[r.qid] = r.ok; }));
@@ -52,7 +71,7 @@ function lsStats(src) {
     const tk = q.t === '구조' ? '해석' : q.t;
     for (const [o, k] of [[ty, tk], [lv, q.d]]) { if (!k) continue; o[k] = o[k] || [0, 0]; o[k][1]++; if (r.ok) o[k][0]++; }
   }));
-  return { set, today, recent, byDay, U, wrong: Object.values(lastBy).filter(ok => !ok).length,
+  return { set, today, recent, byDay, U, wrong: raw && raw.wrong != null ? raw.wrong : Object.values(lastBy).filter(ok => !ok).length,
     avg: rate(recent.filter(isTest)), passed: U.filter(u => u.passed).length, ready: (src.units ? src.units().length : 0) || U.length, ty, lv };
 }
 
@@ -87,7 +106,7 @@ function lsSourceHtml(src) {
       <span class="ls-track"><i style="width:${u.rate || 0}%;background:${lsCol(u.rate)}"></i><b style="left:${passPct(u.freq)}%"></b></span>
       <span class="ls-v">${u.rate == null ? '-' : u.rate + '%'}</span></button>${tries}`;
   }).join('');
-  const weakU = S.U.filter(u => u.tries.length && !u.passed && u.rate != null).sort((a, b) => a.rate - b.rate)[0];
+  const weakU = S.U.filter(u => (u.tries.length || src.load) && !u.passed && u.rate != null).sort((a, b) => a.rate - b.rate)[0];
   const tyRows = Object.keys(S.ty).map(k => [k === '해석' ? '해석·구조' : k, S.ty[k]]);
   const lvRows = ['하', '중', '상'].filter(k => S.lv[k]).map(k => ['난이도 ' + k, S.lv[k]]);
   const wk = [...tyRows, ...lvRows].map(([k, [ok, n]]) => { const p = Math.round(ok / n * 100); return `<div class="ls-row ls-wk"><span class="ls-n">${k} <small>${n}문항</small></span><span class="ls-track"><i style="width:${p}%;background:${lsCol(p)}"></i></span><span class="ls-v">${p}%</span></div>`; }).join('');
@@ -123,4 +142,4 @@ function renderLearnStats() {
 })();
 window.addEventListener('load', renderLearnStats);
 window.addEventListener('hashchange', () => { if (location.hash === '#stats') renderLearnStats(); });
-window.addEventListener('storage', e => { if (e.key && /^(gq2|mq)-/.test(e.key)) renderLearnStats(); });
+window.addEventListener('storage', e => { if (e.key && /^(gq2|mq|tfq)-/.test(e.key)) renderLearnStats(); });

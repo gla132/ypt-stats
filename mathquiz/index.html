@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>편입수학 공식 노트</title>
+<meta name="claude:search" content="편입수학 빈출 공식 68개를 THE 개념 시리즈 순서(미분학, 적분학, 급수, 선형대수, 다변수미적분, 공학수학)로 정리한 공식집과 암기 퀴즈. 빈칸 채우기, 객관식, 플래시카드, 오답 재풀이로 공식을 외우고 정답률 기록을 본다. 모눈 공책 위 단어장 카드처럼 생겼고 권별, 공식별 고정 링크로 바로 열 수 있다.">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and exact, like a good 오답노트
+   IDEA 모눈 공책 위에 끼운 암기 카드, 빨간펜 채점과 형광펜 빈출 표시
+   PICTURE the live quiz card itself, large, formula in the middle
+   COLOUR white grid ground, navy ink, highlighter yellow, red pen, green check
+   TYPE Gothic A1 800 titles + Gothic A1 text, KaTeX for formulas
+   LAYOUT laptop: card 2/3 + settings column; phone: title, tabs, card, settings */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf7,#13151b);--ink:light-dark(#15204a,#e4e8f5);--mut:light-dark(#57607f,#9ea7c4);--line:light-dark(#e2e5ee,#252a37);--card:light-dark(#fff,#1b1e28);--hl:light-dark(#fff27a,#6a6214);--red:light-dark(#d32f3a,#ff7a82);--ok:light-dark(#1d7a4c,#5fd49a);--soft:light-dark(#f1f3f9,#232735)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;margin-bottom:18px}
+h1{font-size:clamp(30px,4.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sub{color:var(--mut);margin:4px 0 0;font-size:15px}
+nav.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tabs a,.chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1.5px solid var(--ink);border-radius:9px;color:var(--ink);text-decoration:none;font-weight:600;background:var(--card);cursor:pointer;font-size:15px;white-space:nowrap}
+.tabs a[aria-current=true],.chip[aria-current=true]{background:var(--ink);color:var(--bg)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.qcard{border:1.5px solid var(--ink);border-radius:16px;padding:clamp(18px,3vw,32px);background:var(--card);min-height:440px;display:flex;flex-direction:column;gap:16px;box-shadow:6px 6px 0 var(--hl)}
+.qtop{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--mut);font-size:14px}
+.id{font-weight:800;text-decoration:none;color:var(--ink);background:var(--hl);padding:1px 7px;border-radius:4px;font-size:14px;white-space:nowrap}
+.bar{flex:1 1 120px;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.qname{font-size:clamp(24px,3.4vw,32px);font-weight:800;line-height:1.15;margin:0}
+.ask{color:var(--mut);margin:-8px 0 0}
+.show{font-size:clamp(18px,2.4vw,24px);overflow-x:auto;padding:10px 0;border-block:1px dashed var(--line)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.opt{display:flex;gap:10px;align-items:center;min-height:56px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow-x:auto}
+.opt:hover{border-color:var(--ink)}
+.opt b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:13px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.opt.no{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--card))}
+.opt[disabled]{cursor:default}
+.fb{border-radius:12px;padding:14px 16px;background:var(--soft)}
+.fb h3{margin:0 0 6px;font-size:18px}.fb.ok h3{color:var(--ok)}.fb.no h3{color:var(--red)}
+.note{font-size:15px;margin:4px 0 0}.note.warn{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font:600 16px "Gothic A1",sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.redb{background:var(--red);border-color:var(--red);color:#fff}
+.btn.okb{background:var(--ok);border-color:var(--ok);color:#fff}
+.mt{margin-top:auto}
+h2{font-size:18px;margin:0 0 10px}
+.set+.set{margin-top:16px}
+.set p{margin:0 0 6px;font-size:14px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;font-size:14px}
+label.tg{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+label.tg input{width:20px;height:20px}
+.big{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:18px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:30px;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:14px}
+.hb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.hb .t{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ink)}
+.hb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+input[type=search]{flex:1 1 220px;font:16px "Gothic A1",sans-serif;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+.unit{margin:22px 0 8px;font-size:15px;color:var(--mut);font-weight:600}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;scroll-margin-top:16px}
+.fc:target,.fc.hit{box-shadow:0 0 0 3px var(--hl)}
+.fh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.fh .n{font-weight:800;font-size:17px}.fh .s{margin-left:auto;color:var(--mut);font-size:14px;white-space:nowrap}
+.fx{overflow-x:auto;margin:6px 0;font-size:17px}
+.meta{font-size:14.5px;color:var(--mut);margin:2px 0}.meta.warn{color:var(--red)}
+.mine{font-size:13px;color:var(--mut)}
+.bookh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+details{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.links td{font-size:14px}.links code{overflow-wrap:anywhere}
+.empty{color:var(--mut);padding:16px 0}
+.flip{min-height:150px;display:grid;place-items:center;border:1.5px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mut)}
+.foot{color:var(--mut);font-size:13px;margin-top:18px}
+.katex{font-size:1.08em}
+.fx .katex-display,.fb .katex-display{margin:.45em 0}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}nav.tabs{margin-left:0}}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.qcard{min-height:0;box-shadow:4px 4px 0 var(--hl)}.hb{grid-template-columns:5.5em minmax(0,1fr) 4em}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.qcard{transition:transform .18s}.qcard.pop{transform:translateY(-3px)}}
+</style></head><body>
+<div class="wrap">
+<header>
+<div><h1>편입수학 공식 노트</h1><p class="sub">THE 개념 순서 빈출 공식 68개 · 공식집과 암기 퀴즈</p></div>
+<nav class="tabs" id="tabs"><a href="#quiz" data-v="quiz">퀴즈</a><a href="#book" data-v="book">공식집</a><a href="#stats" data-v="stats">기록</a></nav>
+</header>
+<main id="app"><p class="empty">불러오는 중…</p></main>
+<details id="linkbox"><summary>앱 연동용 고정 링크</summary><p class="meta">이 페이지 주소 끝에 아래 표의 #값을 붙이면 해당 화면이 바로 열립니다. 공식 ID는 공식 데이터 페이지와 같습니다.</p><div class="scroll"><table class="links"><thead><tr><th>#값</th><th>열리는 화면</th></tr></thead><tbody id="links"></tbody></table></div></details>
+<p class="foot">빈출도(★)는 조사 스레드의 편입 출제경향 정리 기준입니다. 풀이 기록은 이 브라우저에만 저장됩니다.</p>
+</div>
+<script type="text/plain" id="data">
+DF-01@@극한@@로피탈 정리@@3@@\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{f'(x)}{g'(x)}@@$\frac00$ 또는 $\frac\infty\infty$ 꼴이고 우변 극한이 존재할 때@@$0\cdot\infty,\ \infty-\infty,\ 1^\infty,\ 0^0,\ \infty^0$ 꼴은 먼저 분수 꼴로 변형. 몫의 미분과 혼동 금지@@\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}⬚@@\frac{f'(x)}{g'(x)}@@\left(\frac{f(x)}{g(x)}\right)';;\frac{f'g-fg'}{g^2};;\frac{f'(x)}{g(x)}
+DF-02@@극한@@대표 극한@@3@@\lim_{x\to0}\frac{\sin x}{x}=1,\ \ \lim_{x\to0}\frac{e^x-1}{x}=1,\ \ \lim_{x\to0}\frac{\ln(1+x)}{x}=1,\ \ \lim_{n\to\infty}\left(1+\frac1n\right)^n=e@@$x$는 라디안@@$1^\infty$ 꼴은 $e^{\lim (f-1)g}$로 계산@@\lim f^{\,g}=⬚\quad(1^\infty\text{ 꼴})@@e^{\lim(f-1)g}@@e^{\lim fg};;e^{\lim(f+1)g};;e^{\lim(g-1)f}
+DF-03@@미분법@@역삼각함수 미분@@3@@(\sin^{-1}x)'=\frac{1}{\sqrt{1-x^2}},\ \ (\cos^{-1}x)'=-\frac{1}{\sqrt{1-x^2}},\ \ (\tan^{-1}x)'=\frac{1}{1+x^2}@@$\sin^{-1},\cos^{-1}$은 $|x|<1$@@$\tan^{-1}$은 근호 없음, $\cos^{-1}$은 부호 −@@(\tan^{-1}x)'=⬚@@\frac{1}{1+x^2}@@\frac{1}{\sqrt{1-x^2}};;\frac{1}{1-x^2};;-\frac{1}{1+x^2}
+DF-04@@미분법@@쌍곡선함수@@2@@\sinh x=\frac{e^x-e^{-x}}2,\ \cosh x=\frac{e^x+e^{-x}}2,\ (\sinh x)'=\cosh x,\ (\cosh x)'=\sinh x,\ \cosh^2x-\sinh^2x=1@@@@삼각함수와 부호가 다름: $(\cosh x)'=+\sinh x$, $\cosh^2x-\sinh^2x=1$@@(\cosh x)'=⬚@@\sinh x@@-\sinh x;;\cosh x;;-\cosh x
+DF-05@@미분법@@로그 미분법@@2@@y=f(x)^{g(x)}\ \Rightarrow\ \frac{y'}{y}=g'(x)\ln f(x)+g(x)\frac{f'(x)}{f(x)}@@$f(x)>0$@@밑과 지수가 모두 변수일 때 $(x^x)'=x\cdot x^{x-1}$처럼 계산하면 틀림@@(x^x)'=⬚@@x^x(\ln x+1)@@x\cdot x^{x-1};;x^x\ln x;;x^x(\ln x-1)
+DF-06@@미분법@@음함수 미분@@3@@F(x,y)=0\ \Rightarrow\ \frac{dy}{dx}=-\frac{F_x}{F_y}@@$F_y\neq0$@@부호 −를 빠뜨리기 쉬움@@F(x,y)=0\Rightarrow\frac{dy}{dx}=⬚@@-\frac{F_x}{F_y}@@\frac{F_x}{F_y};;-\frac{F_y}{F_x};;\frac{F_y}{F_x}
+DF-07@@미분법@@매개변수 미분@@3@@\frac{dy}{dx}=\frac{dy/dt}{dx/dt},\qquad\frac{d^2y}{dx^2}=\frac{\frac{d}{dt}\left(\frac{dy}{dx}\right)}{dx/dt}@@$\frac{dx}{dt}\neq0$@@2계도함수에서 $dx/dt$로 한 번 더 나누기를 빠뜨림. $y''(t)/x''(t)$가 아님@@\frac{d^2y}{dx^2}=⬚@@\dfrac{\frac{d}{dt}\left(\frac{dy}{dx}\right)}{dx/dt}@@\dfrac{y''(t)}{x''(t)};;\frac{d}{dt}\left(\frac{dy}{dx}\right);;\dfrac{\frac{d}{dt}\left(\frac{dy}{dx}\right)}{dy/dt}
+DF-08@@평균값정리@@평균값 정리@@2@@\exists\,c\in(a,b):\ f'(c)=\frac{f(b)-f(a)}{b-a}@@$[a,b]$에서 연속, $(a,b)$에서 미분가능@@조건 하나라도 빠지면 성립 안 함 (예: $[-1,1]$의 $|x|$)@@\exists\,c\in(a,b):\ f'(c)=⬚@@\frac{f(b)-f(a)}{b-a}@@\frac{f(b)+f(a)}{b-a};;\frac{f'(b)-f'(a)}{b-a};;f(b)-f(a)
+DF-09@@곡선@@곡률@@2@@\kappa=\frac{|y''|}{\left(1+y'^2\right)^{3/2}},\qquad\kappa=\frac{\lVert\mathbf r'\times\mathbf r''\rVert}{\lVert\mathbf r'\rVert^3}@@@@지수는 $3/2$, 공간곡선은 분모가 세제곱@@\kappa=\frac{|y''|}{⬚}@@\left(1+y'^2\right)^{3/2}@@\left(1+y'^2\right)^{1/2};;\left(1+y'^2\right)^{2};;1+y'^2
+DF-10@@극좌표@@극좌표 접선 기울기@@1@@\frac{dy}{dx}=\frac{r'\sin\theta+r\cos\theta}{r'\cos\theta-r\sin\theta}@@$x=r\cos\theta,\ y=r\sin\theta$를 $\theta$로 미분@@분모의 부호 −@@\frac{dy}{dx}=\frac{r'\sin\theta+r\cos\theta}{⬚}@@r'\cos\theta-r\sin\theta@@r'\cos\theta+r\sin\theta;;r\cos\theta-r'\sin\theta;;r'\sin\theta-r\cos\theta
+IN-01@@적분기법@@부분적분@@3@@\int u\,dv=uv-\int v\,du@@@@$u$는 LIATE 순서(로그 → 역삼각 → 다항 → 삼각 → 지수)로 선택@@\int u\,dv=uv-⬚@@\int v\,du@@\int u\,dv;;\int uv\,dx;;\int u\,du
+IN-02@@적분기법@@삼각치환@@3@@\sqrt{a^2-x^2}:\ x=a\sin\theta,\quad\sqrt{a^2+x^2}:\ x=a\tan\theta,\quad\sqrt{x^2-a^2}:\ x=a\sec\theta@@@@치환 후 적분 구간과 $dx$도 함께 바꿀 것@@\sqrt{a^2+x^2}:\ x=⬚@@a\tan\theta@@a\sin\theta;;a\sec\theta;;a\cos\theta
+IN-03@@적분기법@@기본 적분표@@3@@\int\frac{dx}{x^2+a^2}=\frac1a\tan^{-1}\frac xa,\ \ \int\frac{dx}{\sqrt{a^2-x^2}}=\sin^{-1}\frac xa,\ \ \int\sec x\,dx=\ln|\sec x+\tan x|@@적분상수 $C$ 생략@@$\tan^{-1}$에는 $\frac1a$가 붙고 $\sin^{-1}$에는 없음@@\int\frac{dx}{x^2+a^2}=⬚+C@@\frac1a\tan^{-1}\frac xa@@\tan^{-1}\frac xa;;a\tan^{-1}\frac xa;;\frac1a\sin^{-1}\frac xa
+IN-04@@적분기법@@왈리스 공식@@3@@\int_0^{\pi/2}\sin^nx\,dx=\frac{n-1}{n}\cdot\frac{n-3}{n-2}\cdots\times\begin{cases}\frac\pi2&n\text{ 짝수}\\1&n\text{ 홀수}\end{cases}@@구간이 $[0,\pi/2]$일 때. $\cos^n x$도 같은 값@@$n$이 짝수일 때만 $\frac\pi2$를 곱함@@\int_0^{\pi/2}\sin^6x\,dx=⬚@@\frac56\cdot\frac34\cdot\frac12\cdot\frac\pi2@@\frac56\cdot\frac34\cdot\frac12;;\frac56\cdot\frac34\cdot\frac12\cdot\pi;;\frac65\cdot\frac43\cdot\frac\pi2
+IN-05@@적분기법@@대칭성(킹 프로퍼티)@@2@@\int_a^b f(x)\,dx=\int_a^b f(a+b-x)\,dx@@@@$\int_0^{\pi/2}\frac{\sin x}{\sin x+\cos x}dx$처럼 두 식을 더해 $2I$를 만드는 문제에 사용@@\int_a^b f(x)\,dx=\int_a^b f(⬚)\,dx@@a+b-x@@b-x;;a-x;;a+b+x
+IN-06@@이상적분@@p-적분@@3@@\int_1^\infty\frac{dx}{x^p}\ \text{수렴}\iff p>1,\qquad\int_0^1\frac{dx}{x^p}\ \text{수렴}\iff p<1@@@@두 경계 조건이 반대. $p=1$은 둘 다 발산@@\int_0^1\frac{dx}{x^p}\ \text{수렴}\iff⬚@@p<1@@p>1;;p\le1;;p\ge1
+IN-07@@이상적분@@감마함수@@3@@\Gamma(n)=\int_0^\infty x^{n-1}e^{-x}dx,\quad\Gamma(n+1)=n\Gamma(n)=n!,\quad\Gamma\left(\tfrac12\right)=\sqrt\pi@@$n>0$@@$\Gamma(n)=(n-1)!$, 지수는 $n-1$@@\int_0^\infty x^{n}e^{-x}dx=⬚@@n!@@(n-1)!;;(n+1)!;;\Gamma(n)
+IN-08@@이상적분@@베타함수@@2@@B(p,q)=\int_0^1x^{p-1}(1-x)^{q-1}dx=\frac{\Gamma(p)\Gamma(q)}{\Gamma(p+q)}@@$p,q>0$@@삼각형: $B(p,q)=2\int_0^{\pi/2}\sin^{2p-1}\theta\cos^{2q-1}\theta\,d\theta$@@B(p,q)=⬚@@\frac{\Gamma(p)\Gamma(q)}{\Gamma(p+q)}@@\Gamma(p)\Gamma(q);;\frac{\Gamma(p+q)}{\Gamma(p)\Gamma(q)};;\frac{\Gamma(p)\Gamma(q)}{\Gamma(pq)}
+IN-09@@이상적분@@가우스 적분@@3@@\int_{-\infty}^{\infty}e^{-x^2}dx=\sqrt\pi@@@@반구간 $\int_0^\infty$는 $\frac{\sqrt\pi}2$@@\int_0^{\infty}e^{-x^2}dx=⬚@@\frac{\sqrt\pi}2@@\sqrt\pi;;\frac\pi2;;\frac{\pi}{4}
+IN-10@@응용@@회전체 부피@@3@@V=\pi\int_a^b[f(x)]^2dx\ (\text{원판, }x\text{축}),\qquad V=2\pi\int_a^b x\,f(x)\,dx\ (\text{원통껍질, }y\text{축})@@@@회전축까지의 거리(반지름)를 먼저 확인@@V_{\text{원통껍질}}=2\pi\int_a^b⬚\,dx@@x\,f(x)@@[f(x)]^2;;f(x);;x^2f(x)
+IN-11@@응용@@곡선 길이@@3@@L=\int\sqrt{1+y'^2}\,dx,\quad L=\int\sqrt{x'^2+y'^2}\,dt,\quad L=\int\sqrt{r^2+r'^2}\,d\theta@@@@극좌표는 $1+$가 아니라 $r^2+$@@L_{\text{극좌표}}=\int\sqrt{⬚}\,d\theta@@r^2+r'^2@@1+r'^2;;r^2-r'^2;;r+r'
+IN-12@@응용@@회전체 겉넓이@@2@@S=2\pi\int_a^b y\sqrt{1+y'^2}\,dx@@$x$축 회전@@둘레 $2\pi y$를 빠뜨리거나 $\sqrt{1+y'^2}$ 대신 $dx$만 씀@@S=2\pi\int_a^b ⬚\,dx@@y\sqrt{1+y'^2}@@\sqrt{1+y'^2};;y^2\sqrt{1+y'^2};;y\,(1+y'^2)
+IN-13@@응용@@극좌표 넓이@@3@@A=\frac12\int_\alpha^\beta r^2\,d\theta@@@@장미곡선 $r=\cos n\theta$ 꽃잎 수: $n$ 홀수면 $n$개, 짝수면 $2n$개@@A=⬚\int_\alpha^\beta r^2\,d\theta@@\frac12@@1;;2;;\pi
+IN-14@@응용@@파푸스 정리@@2@@V=2\pi\,\bar d\cdot A@@$\bar d$: 영역의 무게중심에서 회전축까지 거리, $A$: 영역 넓이@@회전축이 영역을 가로지르면 쓸 수 없음@@V=⬚\cdot A@@2\pi\bar d@@\pi\bar d;;\pi\bar d^2;;2\pi\bar d^2
+SR-01@@테일러@@매클로린 급수(핵심 5개)@@3@@e^x=\sum\frac{x^n}{n!},\ \sin x=\sum\frac{(-1)^nx^{2n+1}}{(2n+1)!},\ \cos x=\sum\frac{(-1)^nx^{2n}}{(2n)!},\ \frac1{1-x}=\sum x^n,\ \ln(1+x)=\sum_{n\ge1}\frac{(-1)^{n+1}x^n}{n}@@$\frac1{1-x}$, $\ln(1+x)$는 $|x|<1$@@$\sin$은 홀수차, $\cos$는 짝수차@@\sin x=\sum_{n=0}^{\infty}⬚@@\frac{(-1)^nx^{2n+1}}{(2n+1)!}@@\frac{(-1)^nx^{2n}}{(2n)!};;\frac{x^{2n+1}}{(2n+1)!};;\frac{(-1)^nx^{2n+1}}{2n+1}
+SR-02@@테일러@@tan⁻¹x 급수@@2@@\tan^{-1}x=\sum_{n=0}^\infty\frac{(-1)^nx^{2n+1}}{2n+1}@@$|x|\le1$@@분모에 팩토리얼 없음 ($\sin x$와 혼동 주의)@@\tan^{-1}x=\sum_{n=0}^\infty⬚@@\frac{(-1)^nx^{2n+1}}{2n+1}@@\frac{(-1)^nx^{2n+1}}{(2n+1)!};;\frac{(-1)^{n+1}x^n}{n};;\frac{x^{2n+1}}{2n+1}
+SR-03@@급수@@급수 판정법 모음@@3@@L=\lim\left|\frac{a_{n+1}}{a_n}\right|\ \text{또는}\ \lim\sqrt[n]{|a_n|}:\ \ L<1\ \text{절대수렴},\ L>1\ \text{발산},\ L=1\ \text{판정 불가}@@그 밖에 $n$항 판정(발산), 비교·극한비교, 적분, 교대급수 판정@@$\lim a_n=0$이어도 수렴한다는 보장은 없음 (조화급수)@@L=1\Rightarrow⬚@@\text{판정 불가}@@\text{수렴};;\text{발산};;\text{조건수렴}
+SR-04@@급수@@수렴반경@@3@@R=\frac{1}{\lim\left|\frac{a_{n+1}}{a_n}\right|}=\frac{1}{\lim\sqrt[n]{|a_n|}}@@$\sum a_n(x-c)^n$@@양 끝점 $x=c\pm R$은 따로 대입해 판정@@R=\lim_{n\to\infty}⬚@@\left|\frac{a_n}{a_{n+1}}\right|@@\left|\frac{a_{n+1}}{a_n}\right|;;|a_n|;;\sqrt[n]{|a_n|}
+SR-05@@급수@@기하·p급수@@3@@\sum_{n=0}^\infty ar^n=\frac{a}{1-r}\ (|r|<1),\qquad\sum_{n=1}^\infty\frac1{n^p}\ \text{수렴}\iff p>1@@@@시작 항 확인: $\sum_{n=1}^\infty r^n=\frac{r}{1-r}$. $p=1$(조화급수)은 발산@@\sum_{n=1}^{\infty}\frac{1}{n^p}\ \text{수렴}\iff⬚@@p>1@@p\ge1;;p<1;;p>0
+LA-01@@행렬식@@행렬식 성질@@3@@\det(AB)=\det A\det B,\ \ \det A^T=\det A,\ \ \det(kA)=k^n\det A,\ \ \det A^{-1}=\frac1{\det A}@@$A$는 $n\times n$@@$\det(kA)$는 $k$가 아니라 $k^n$. $\det(A+B)\ne\det A+\det B$@@\det(kA)=⬚\det A@@k^n@@k;;nk;;k^{n-1}
+LA-02@@역행렬@@2×2 역행렬@@3@@\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\frac{1}{ad-bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}@@$ad-bc\neq0$@@대각 성분은 자리 바꿈, 비대각 성분은 부호만 바꿈@@\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\frac{1}{ad-bc}⬚@@\begin{pmatrix}d&-b\\-c&a\end{pmatrix}@@\begin{pmatrix}a&-b\\-c&d\end{pmatrix};;\begin{pmatrix}d&b\\c&a\end{pmatrix};;\begin{pmatrix}-d&b\\c&-a\end{pmatrix}
+LA-03@@역행렬@@수반행렬@@2@@A^{-1}=\frac{\operatorname{adj}A}{\det A},\qquad\det(\operatorname{adj}A)=(\det A)^{n-1}@@$A$는 $n\times n$, $\det A\ne0$@@$\operatorname{adj}A$는 여인수행렬의 전치@@\det(\operatorname{adj}A)=⬚@@(\det A)^{n-1}@@(\det A)^{n};;\frac1{\det A};;(\det A)^{n+1}
+LA-04@@연립방정식@@크래머 공식@@2@@x_i=\frac{\det A_i}{\det A}@@$A_i$: $A$의 $i$열을 $\mathbf b$로 바꾼 행렬, $\det A\ne0$@@행이 아니라 열을 바꿈@@x_i=⬚@@\frac{\det A_i}{\det A}@@\frac{\det A}{\det A_i};;\det A_i;;\det A_i\det A
+LA-05@@벡터공간@@차원 정리@@3@@\operatorname{rank}A+\operatorname{nullity}A=n@@$A$는 $m\times n$, $n$은 열의 수@@행의 수 $m$과 혼동@@A_{m\times n}:\ \operatorname{rank}A+\operatorname{nullity}A=⬚@@n@@m;;m+n;;\min(m,n)
+LA-06@@벡터공간@@랭크 성질@@2@@\operatorname{rank}A=\operatorname{rank}A^T,\qquad\operatorname{rank}(AB)\le\min(\operatorname{rank}A,\operatorname{rank}B)@@@@행렬을 곱해도 랭크는 늘지 않음@@\operatorname{rank}(AB)\le⬚@@\min(\operatorname{rank}A,\operatorname{rank}B)@@\max(\operatorname{rank}A,\operatorname{rank}B);;\operatorname{rank}A+\operatorname{rank}B;;\operatorname{rank}A\cdot\operatorname{rank}B
+LA-07@@고윳값@@특성방정식@@3@@\det(A-\lambda I)=0,\qquad\sum\lambda_i=\operatorname{tr}A,\qquad\prod\lambda_i=\det A@@중복 고윳값은 중복도만큼 셈@@합은 대각합, 곱은 행렬식@@\lambda_1\lambda_2\cdots\lambda_n=⬚@@\det A@@\operatorname{tr}A;;\operatorname{rank}A;;1
+LA-08@@고윳값@@고윳값 성질@@3@@A^k\to\lambda^k,\quad A^{-1}\to\frac1\lambda,\quad A+cI\to\lambda+c,\quad A^T\to\lambda@@고유벡터는 $A^T$를 빼고 그대로@@$A^T$는 고윳값만 같고 고유벡터는 다름@@A\mathbf v=\lambda\mathbf v\Rightarrow A^{-1}\mathbf v=⬚@@\frac1\lambda\mathbf v@@\lambda\mathbf v;;-\lambda\mathbf v;;\lambda^{-n}\mathbf v
+LA-09@@고윳값@@케일리-해밀턴@@3@@p(\lambda)=\det(A-\lambda I)\Rightarrow p(A)=O;\qquad 2\times2:\ A^2-(\operatorname{tr}A)A+(\det A)I=O@@@@상수항에 $I$를 붙여야 함. 고차 거듭제곱·역행렬 계산에 사용@@2\times2:\ A^2-(\operatorname{tr}A)A+⬚=O@@(\det A)I@@\det A;;(\operatorname{tr}A)I;;I
+LA-10@@대각화@@대각화@@3@@A=PDP^{-1},\qquad A^n=PD^nP^{-1}@@$n$개의 일차독립 고유벡터가 필요. 대칭행렬은 항상 직교대각화 가능@@$P$의 열(고유벡터) 순서와 $D$의 대각 순서를 맞춰야 함@@A^n=⬚@@PD^nP^{-1}@@P^nD^nP^{-n};;P^{-1}D^nP;;D^n
+LA-11@@내적공간@@정사영@@2@@\operatorname{proj}_{\mathbf u}\mathbf v=\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert^2}\mathbf u@@@@분모는 $\lVert\mathbf u\rVert$가 아니라 제곱@@\operatorname{proj}_{\mathbf u}\mathbf v=⬚@@\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert^2}\mathbf u@@\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert}\mathbf u;;\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf v\rVert^2}\mathbf v;;\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert^2}\mathbf v
+LA-12@@내적공간@@최소제곱해@@2@@A^TA\hat{\mathbf x}=A^T\mathbf b@@$A\mathbf x=\mathbf b$의 해가 없을 때의 근사해@@양변에 $A^T$를 곱함 ($AA^T$가 아님)@@⬚\hat{\mathbf x}=A^T\mathbf b@@A^TA@@AA^T;;A;;A^{-1}
+LA-13@@이차형식@@이차형식 판정@@1@@\mathbf x^TA\mathbf x>0\ (\forall\mathbf x\ne\mathbf 0)\iff A\text{의 고윳값이 모두 양수}@@$A$는 대칭행렬@@성분이 모두 양수라고 양의 정부호인 것은 아님@@\mathbf x^TA\mathbf x>0\ (\forall\mathbf x\ne\mathbf 0)\iff⬚@@\text{고윳값이 모두 양수}@@\det A>0;;\operatorname{tr}A>0;;\text{성분이 모두 양수}
+MV-01@@편미분@@연쇄법칙@@3@@\frac{dz}{dt}=\frac{\partial f}{\partial x}\frac{dx}{dt}+\frac{\partial f}{\partial y}\frac{dy}{dt}@@$z=f(x,y),\ x=x(t),\ y=y(t)$@@경로마다 곱하고 모두 더함@@\frac{dz}{dt}=⬚@@f_x\frac{dx}{dt}+f_y\frac{dy}{dt}@@f_x f_y;;f_x+f_y;;f_x\frac{dy}{dt}+f_y\frac{dx}{dt}
+MV-02@@편미분@@방향도함수·그래디언트@@3@@D_{\mathbf u}f=\nabla f\cdot\mathbf u,\qquad\max_{\mathbf u}D_{\mathbf u}f=\lVert\nabla f\rVert@@$\mathbf u$는 단위벡터@@주어진 방향벡터를 단위벡터로 만들기 빠뜨림@@\max_{\mathbf u}D_{\mathbf u}f=⬚@@\lVert\nabla f\rVert@@\nabla f;;\lVert\nabla f\rVert^2;;-\lVert\nabla f\rVert
+MV-03@@편미분@@접평면@@3@@\nabla F(P)\cdot(x-x_0,\,y-y_0,\,z-z_0)=0@@곡면 $F(x,y,z)=0$ 위의 점 $P(x_0,y_0,z_0)$@@$z=f(x,y)$이면 $F=f(x,y)-z$로 놓기@@⬚\cdot(x-x_0,\,y-y_0,\,z-z_0)=0@@\nabla F(P)@@(x_0,y_0,z_0);;F(P);;\nabla F(\mathbf 0)
+MV-04@@극값@@2계 도함수 판정@@3@@D=f_{xx}f_{yy}-f_{xy}^2:\ \ D>0,f_{xx}>0\ \text{극소};\ D>0,f_{xx}<0\ \text{극대};\ D<0\ \text{안장점}@@임계점 $(f_x=f_y=0)$에서@@$D=0$이면 판정 불가@@D<0\Rightarrow⬚@@\text{안장점}@@\text{극대};;\text{극소};;\text{판정 불가}
+MV-05@@극값@@라그랑주 승수법@@3@@\nabla f=\lambda\nabla g,\quad g=0@@제약조건 $g=0$@@제약이 2개면 $\nabla f=\lambda\nabla g+\mu\nabla h$. 경계점도 확인@@\nabla f=⬚,\quad g=0@@\lambda\nabla g@@\nabla g;;\lambda g;;\lambda\nabla f
+MV-06@@중적분@@극좌표 변환@@3@@\iint_R f\,dA=\iint f(r\cos\theta,r\sin\theta)\,r\,dr\,d\theta@@@@야코비안 $r$ 빠뜨림 주의@@dA=⬚@@r\,dr\,d\theta@@dr\,d\theta;;r^2\,dr\,d\theta;;\frac1r\,dr\,d\theta
+MV-07@@중적분@@원기둥·구면좌표@@3@@dV=r\,dz\,dr\,d\theta\ (\text{원기둥}),\qquad dV=\rho^2\sin\phi\,d\rho\,d\phi\,d\theta\ (\text{구면})@@$\phi$는 $z$축에서 잰 각, $0\le\phi\le\pi$@@$\sin\theta$가 아니라 $\sin\phi$@@dV_{\text{구면}}=⬚\,d\rho\,d\phi\,d\theta@@\rho^2\sin\phi@@\rho\sin\phi;;\rho^2\cos\phi;;\rho^2\sin\theta
+MV-08@@중적분@@야코비안@@3@@dx\,dy=\left|\frac{\partial(x,y)}{\partial(u,v)}\right|du\,dv@@@@$\frac{\partial(u,v)}{\partial(x,y)}$를 구했다면 역수를 취함@@dx\,dy=⬚\,du\,dv@@\left|\frac{\partial(x,y)}{\partial(u,v)}\right|@@\left|\frac{\partial(u,v)}{\partial(x,y)}\right|;;\frac{\partial x}{\partial u}\frac{\partial y}{\partial v};;1
+MV-09@@중적분@@적분순서 변경@@2@@\int_0^1\!\!\int_{x}^{1}f\,dy\,dx=\int_0^1\!\!\int_0^{y}f\,dx\,dy@@영역을 먼저 그린 뒤 범위를 다시 설정@@바깥 적분 범위는 상수여야 함@@\int_0^1\!\!\int_{x}^{1}f\,dy\,dx=\int_0^1\!\!\int_0^{⬚}f\,dx\,dy@@y@@1;;x;;1-y
+MV-10@@벡터해석@@발산·회전@@3@@\operatorname{div}\mathbf F=\nabla\cdot\mathbf F,\ \ \operatorname{curl}\mathbf F=\nabla\times\mathbf F,\ \ \nabla\times(\nabla f)=\mathbf 0,\ \ \nabla\cdot(\nabla\times\mathbf F)=0@@@@발산은 스칼라, 회전은 벡터@@\nabla\cdot(\nabla\times\mathbf F)=⬚@@0@@\nabla^2\mathbf F;;\nabla\times\mathbf F;;1
+MV-11@@선적분@@보존장@@3@@\nabla\times\mathbf F=\mathbf 0\ \Rightarrow\ \int_C\mathbf F\cdot d\mathbf r=f(B)-f(A)@@영역이 단순연결, $\mathbf F=\nabla f$@@닫힌 곡선이면 0. 원점 같은 특이점이 있는 영역 주의@@\mathbf F=\nabla f\Rightarrow\int_C\mathbf F\cdot d\mathbf r=⬚@@f(B)-f(A)@@f(A)-f(B);;0;;\nabla f(B)-\nabla f(A)
+MV-12@@선적분@@그린 정리@@3@@\oint_C P\,dx+Q\,dy=\iint_D\left(\frac{\partial Q}{\partial x}-\frac{\partial P}{\partial y}\right)dA@@$C$는 반시계 방향 단순 닫힌 곡선@@순서는 $Q_x-P_y$ (반대로 쓰면 부호 반전)@@\oint_C P\,dx+Q\,dy=\iint_D⬚\,dA@@\left(Q_x-P_y\right)@@\left(P_y-Q_x\right);;\left(P_x+Q_y\right);;\left(Q_y-P_x\right)
+MV-13@@면적분@@스토크스 정리@@3@@\oint_C\mathbf F\cdot d\mathbf r=\iint_S(\nabla\times\mathbf F)\cdot d\mathbf S@@$C$는 $S$의 경계@@$C$의 방향과 $S$의 법선이 오른손 법칙으로 맞아야 함@@\oint_C\mathbf F\cdot d\mathbf r=\iint_S⬚\cdot d\mathbf S@@(\nabla\times\mathbf F)@@(\nabla\cdot\mathbf F);;\mathbf F;;\nabla f
+MV-14@@면적분@@발산정리@@3@@\iint_S\mathbf F\cdot d\mathbf S=\iiint_E\nabla\cdot\mathbf F\,dV@@$S$는 닫힌 곡면, 법선은 바깥 방향@@닫히지 않은 곡면은 뚜껑을 덮어 계산한 뒤 빼기@@\iint_S\mathbf F\cdot d\mathbf S=\iiint_E⬚\,dV@@\nabla\cdot\mathbf F@@\nabla\times\mathbf F;;\lVert\mathbf F\rVert;;\nabla f
+MV-15@@면적분@@면적분 공식@@2@@z=g(x,y):\quad dS=\sqrt{1+g_x^2+g_y^2}\,dA@@@@곡면적은 $\iint_S dS$@@dS=\sqrt{⬚}\,dA@@1+g_x^2+g_y^2@@g_x^2+g_y^2;;1+g_x+g_y;;1-g_x^2-g_y^2
+EM-01@@미분방정식@@1계 선형 ODE@@3@@y'+P(x)y=Q(x):\quad\mu=e^{\int P\,dx},\quad y=\frac1\mu\int\mu Q\,dx@@$y'$의 계수를 1로 만든 뒤 $P$를 읽음@@적분상수 $C$는 적분 안에서 함께 $\frac1\mu$를 곱함@@\mu(x)=⬚@@e^{\int P(x)\,dx}@@e^{-\int P(x)\,dx};;\int P(x)\,dx;;e^{\int Q(x)\,dx}
+EM-02@@미분방정식@@완전미분방정식@@3@@M\,dx+N\,dy=0\ \text{완전}\iff\frac{\partial M}{\partial y}=\frac{\partial N}{\partial x}@@@@$M_x=N_y$로 바꿔 쓰는 실수@@M\,dx+N\,dy=0\ \text{완전}\iff⬚@@M_y=N_x@@M_x=N_y;;M_y=-N_x;;M=N
+EM-03@@미분방정식@@베르누이 방정식@@2@@y'+Py=Qy^n\ \Rightarrow\ v=y^{1-n}@@$n\ne0,1$@@치환 후 1계 선형으로 풂@@v=⬚@@y^{1-n}@@y^{n};;y^{n-1};;y^{1+n}
+EM-04@@미분방정식@@2계 상수계수 동차@@3@@\text{서로 다른 실근: }c_1e^{r_1x}+c_2e^{r_2x},\ \ \text{중근: }(c_1+c_2x)e^{rx},\ \ \alpha\pm\beta i:\ e^{\alpha x}(c_1\cos\beta x+c_2\sin\beta x)@@$ay''+by'+cy=0$, 특성방정식 $ar^2+br+c=0$@@중근에서 $x$를 곱한 항을 빠뜨림@@r_1=r_2=r\Rightarrow y=⬚@@(c_1+c_2x)e^{rx}@@c_1e^{rx}+c_2e^{rx};;(c_1+c_2x^2)e^{rx};;c_1e^{rx}+c_2e^{-rx}
+EM-05@@미분방정식@@코시-오일러@@2@@x^2y''+axy'+by=0\ \Rightarrow\ y=x^m,\ \ m(m-1)+am+b=0@@$x>0$@@$m^2+am+b$로 쓰는 실수 ($m(m-1)$임)@@x^2y''+axy'+by=0:\ ⬚=0@@m(m-1)+am+b@@m^2+am+b;;m(m+1)+am+b;;m(m-1)+a+b
+EM-06@@라플라스@@기본 변환@@3@@\mathcal L\{1\}=\frac1s,\ \mathcal L\{t^n\}=\frac{n!}{s^{n+1}},\ \mathcal L\{e^{at}\}=\frac1{s-a},\ \mathcal L\{\sin bt\}=\frac{b}{s^2+b^2},\ \mathcal L\{\cos bt\}=\frac{s}{s^2+b^2}@@@@$\sin$은 분자 $b$, $\cos$은 분자 $s$@@\mathcal L\{\sin bt\}=⬚@@\frac{b}{s^2+b^2}@@\frac{s}{s^2+b^2};;\frac{b}{s^2-b^2};;\frac{1}{s^2+b^2}
+EM-07@@라플라스@@이동정리@@3@@\mathcal L\{e^{at}f(t)\}=F(s-a),\qquad\mathcal L\{u(t-a)f(t-a)\}=e^{-as}F(s)@@@@$f(t)u(t-a)$ 꼴이면 $e^{-as}\mathcal L\{f(t+a)\}$@@\mathcal L\{u(t-a)f(t-a)\}=⬚@@e^{-as}F(s)@@e^{as}F(s);;F(s-a);;e^{-as}F(s-a)
+EM-08@@라플라스@@도함수의 변환@@3@@\mathcal L\{y'\}=sY-y(0),\qquad\mathcal L\{y''\}=s^2Y-sy(0)-y'(0)@@@@$s$는 $y(0)$ 쪽에 붙음@@\mathcal L\{y''\}=⬚@@s^2Y-sy(0)-y'(0)@@s^2Y-y(0)-sy'(0);;s^2Y+sy(0)+y'(0);;sY-y(0)
+EM-09@@라플라스@@합성곱@@2@@\mathcal L\{f*g\}=F(s)G(s),\qquad(f*g)(t)=\int_0^tf(\tau)g(t-\tau)\,d\tau@@@@역변환에서 $F(s)G(s)$ 꼴이면 합성곱으로@@\mathcal L\{f*g\}=⬚@@F(s)G(s)@@F(s)+G(s);;\frac{F(s)}{G(s)};;F(s)*G(s)
+EM-10@@푸리에@@푸리에 급수 계수@@1@@f(x)=\frac{a_0}2+\sum\left(a_n\cos\frac{n\pi x}L+b_n\sin\frac{n\pi x}L\right),\quad a_n=\frac1L\int_{-L}^{L}f\cos\frac{n\pi x}L\,dx@@주기 $2L$, $b_n$은 $\sin$으로 같은 방식@@우함수면 $b_n=0$, 기함수면 $a_n=0$@@f\text{ 우함수}\Rightarrow⬚@@b_n=0@@a_n=0;;a_0=0;;a_n=b_n
+EM-11@@라플라스@@최종값·초기값 정리@@1@@\lim_{t\to\infty}f(t)=\lim_{s\to0}sF(s),\qquad\lim_{t\to0^+}f(t)=\lim_{s\to\infty}sF(s)@@최종값 정리는 $sF(s)$의 극이 모두 좌반평면일 때만@@$F(s)$가 아니라 $sF(s)$@@\lim_{t\to\infty}f(t)=⬚@@\lim_{s\to0}sF(s)@@\lim_{s\to\infty}sF(s);;\lim_{s\to0}F(s);;\lim_{s\to\infty}F(s)
+</script>
+<script src="katex/katex.min.js"></script>
+<script>{
+const BK=[["df","DF","미분학"],["in","IN","적분학"],["sr","SR","급수"],["la","LA","선형대수"],["mv","MV","다변수미적분"],["em","EM","공학수학"]];
+const BN=Object.fromEntries(BK.map(b=>[b[0],b[2]]));
+const MODES={blank:"빈칸 채우기",mc:"객관식",flash:"플래시카드",wrong:"오답 재풀이"};
+const F=document.getElementById('data').textContent.trim().split('\n').map(l=>{const p=l.split('@@');const f={id:p[0],bk:p[0].slice(0,2).toLowerCase(),unit:p[1],name:p[2],fr:+p[3],cond:p[5],pit:p[6],bq:p[7],ba:p[8],ws:p[9].split(';;')};f.tex=p[4]||f.bq.replace('⬚','{'+f.ba+'}');return f});
+const BY=Object.fromEntries(F.map(f=>[f.id,f]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const M=(t,d)=>`<span class="m${d?' d':''}" data-t="${esc(t)}"></span>`;
+const SPL=t=>t.split(/[,;]?\\qquad|,\\ \\ |,\\quad(?![a-z])/).filter(x=>x.trim());
+const MD=t=>SPL(t).map(x=>M(x,1)).join('');
+const T=s=>String(s).split('$').map((x,i)=>i%2?M(x):esc(x)).join('');
+const blank=(f,x)=>f.bq.replace('⬚','{'+x+'}');
+function KX(root){for(const el of root.querySelectorAll('.m')){const t=el.dataset.t;if(window.katex){try{katex.render(t,el,{displayMode:el.classList.contains('d'),throwOnError:false,strict:false})}catch(e){el.textContent=t}}else el.textContent=t}}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY='tfq-v1';
+let R;try{R=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){R={}}
+R.s=R.s||{};R.wrong=R.wrong||[];R.log=R.log||[];R.pref=R.pref||{hot:false,n:10};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
+function mark(id,ok,fromWrong){const s=R.s[id]||(R.s[id]={c:0,w:0});ok?s.c++:s.w++;s.t=Date.now();if(!ok&&!R.wrong.includes(id))R.wrong.push(id);if(ok&&fromWrong)R.wrong=R.wrong.filter(x=>x!==id);save()}
+const app=document.getElementById('app');
+let Q=null;
+function pool(bk,mode){let a=bk==='all'?F:F.filter(f=>f.bk===bk);if(mode==='wrong')return a.filter(f=>R.wrong.includes(f.id));if(R.pref.hot)a=a.filter(f=>f.fr===3);return a}
+function start(bk,mode){const p=pool(bk,mode);const n=mode==='wrong'?p.length:(R.pref.n||p.length);Q={bk,mode,list:shuf(p).slice(0,n),i:0,ok:0,miss:[],ans:null,flip:false,done:false};Q.list.forEach(f=>{f._o=shuf([f.ba,...f.ws])});}
+const link=(bk,mode)=>mode==='wrong'?(bk==='all'?'#wrong':'#wrong-'+bk):'#quiz-'+bk+'-'+mode;
+function side(){
+ const bc=[["all","전체"],...BK.map(b=>[b[0],b[2]])];
+ return `<aside class="panel"><h2>퀴즈 설정</h2>
+ <div class="set"><p>범위 (THE 개념 순서)</p><div class="chips">${bc.map(([k,n])=>`<a class="chip" href="${link(k,Q.mode)}" aria-current="${Q.bk===k}">${n}</a>`).join('')}</div></div>
+ <div class="set"><p>방식</p><div class="chips">${Object.entries(MODES).map(([k,n])=>`<a class="chip" href="${link(Q.bk,k)}" aria-current="${Q.mode===k}">${n}${k==='wrong'?' '+R.wrong.length:''}</a>`).join('')}</div></div>
+ <div class="set"><p>문항</p><div class="chips">${[10,20,0].map(n=>`<button class="chip" data-n="${n}" aria-current="${(R.pref.n||0)===n}">${n||'전부'}</button>`).join('')}</div>
+ <label class="tg"><input type="checkbox" id="hot" ${R.pref.hot?'checked':''}> 빈출 ★★★만</label></div>
+ <div class="set"><button class="btn ghost" id="restart">새로 섞기</button></div>
+ <p class="meta" style="margin-top:14px">단축키: 1~4 선택, Enter 다음, Space 뒤집기</p></aside>`}
+function card(){
+ if(!Q.list.length)return `<section class="qcard"><p class="qname">${Q.mode==='wrong'?'오답이 없어요':'문제가 없어요'}</p><p class="ask">${Q.mode==='wrong'?'틀린 공식이 생기면 여기에서 다시 풀 수 있어요.':'범위나 빈출 필터를 바꿔 보세요.'}</p><div class="row mt"><a class="btn" href="${link(Q.bk,'blank')}">빈칸 퀴즈 풀기</a></div></section>`;
+ if(Q.done){const pct=Math.round(Q.ok/Q.list.length*100);return `<section class="qcard"><div class="qtop">${esc(Q.bk==='all'?'전체':BN[Q.bk])} · ${MODES[Q.mode]} 끝</div><div class="big">${Q.ok} / ${Q.list.length}</div><p class="ask">정답률 ${pct}%</p>${Q.miss.length?`<div><h2>다시 볼 공식</h2>${Q.miss.map(id=>{const f=BY[id];return `<div class="fc"><div class="fh"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span class="n">${esc(f.name)}</span></div><div class="fx">${MD(f.tex)}</div>${f.pit?`<p class="meta warn">주의: ${T(f.pit)}</p>`:''}</div>`}).join('')}</div>`:'<p>전부 맞혔어요.</p>'}<div class="row mt"><button class="btn" id="again">다시 풀기</button>${R.wrong.length?`<a class="btn ghost" href="${link(Q.bk,'wrong')}">오답 재풀이 (${R.wrong.length})</a>`:''}</div></section>`}
+ const f=Q.list[Q.i],n=Q.list.length;
+ const top=`<div class="qtop"><span>${Q.i+1} / ${n}</span><span class="bar"><i style="width:${Q.i/n*100}%"></i></span><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span>${esc(BN[f.bk])} · ${esc(f.unit)} · ${'★'.repeat(f.fr)}</span></div>`;
+ const after=ok=>`<div class="fb ${ok?'ok':'no'}"><h3>${ok?'정답':'오답'}</h3><div class="fx">${MD(f.tex)}</div>${f.cond?`<p class="note">조건: ${T(f.cond)}</p>`:''}${f.pit?`<p class="note warn">주의: ${T(f.pit)}</p>`:''}</div><div class="row"><button class="btn" id="next">${Q.i+1<n?'다음':'결과 보기'}</button></div>`;
+ if(Q.mode==='flash'){
+  return `<section class="qcard">${top}<p class="qname">${esc(f.name)}</p>${f.cond?`<p class="ask">${T(f.cond)}</p>`:''}${Q.flip?`<div class="show">${MD(f.tex)}</div>${f.pit?`<p class="note warn">주의: ${T(f.pit)}</p>`:''}<div class="row mt"><button class="btn okb" id="know">외웠어요</button><button class="btn redb" id="dunno">헷갈려요</button></div>`:`<button class="flip" id="flip">공식을 떠올린 뒤 눌러서 확인 (Space)</button>`}</section>`}
+ const mc=Q.mode==='mc';
+ const opts=f._o.map((o,k)=>{let c='';if(Q.ans!==null){if(o===f.ba)c='ok';else if(k===Q.ans)c='no'}return `<button class="opt ${c}" data-k="${k}" ${Q.ans!==null?'disabled':''}><b>${k+1}</b>${M(mc?blank(f,o):o,0)}</button>`}).join('');
+ return `<section class="qcard">${top}<p class="qname">${esc(f.name)}</p><p class="ask">${mc?'올바른 공식을 고르세요.':'빈칸에 들어갈 것을 고르세요.'}</p>${mc?'':`<div class="show">${M(blank(f,'\\boxed{\\;?\\;}'),1)}</div>`}<div class="opts ${mc?'one':''}">${opts}</div>${Q.ans!==null?after(f._o[Q.ans]===f.ba):''}</section>`}
+function finish(){Q.done=true;R.log.unshift({d:Date.now(),bk:Q.bk,mode:Q.mode,ok:Q.ok,n:Q.list.length});R.log=R.log.slice(0,30);save()}
+function answer(k){if(Q.ans!==null||Q.done)return;const f=Q.list[Q.i];Q.ans=k;const ok=f._o[k]===f.ba;ok?Q.ok++:Q.miss.push(f.id);mark(f.id,ok,Q.mode==='wrong');draw()}
+function grade(ok){const f=Q.list[Q.i];ok?Q.ok++:Q.miss.push(f.id);mark(f.id,ok,false);next()}
+function next(){if(Q.i+1>=Q.list.length)finish();else{Q.i++;Q.ans=null;Q.flip=false}draw();const c=app.querySelector('.qcard');if(c){c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),180)}}
+function quizView(){app.innerHTML=`<div class="grid">${card()}${side()}</div>`;KX(app);
+ app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+ const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onclick=fn};
+ on('next',next);on('flip',()=>{Q.flip=true;draw()});on('know',()=>grade(true));on('dunno',()=>grade(false));
+ on('again',()=>{start(Q.bk,Q.mode);draw()});on('restart',()=>{start(Q.bk,Q.mode);draw()});
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{R.pref.n=+b.dataset.n;save();start(Q.bk,Q.mode);draw()});
+ document.getElementById('hot').onchange=e=>{R.pref.hot=e.target.checked;save();start(Q.bk,Q.mode);draw()}}
+let B={bk:'all',q:'',hot:false,hit:null};
+function bookView(){
+ const bc=[["all","전체"],...BK.map(b=>[b[0],b[2]])];
+ let rows=B.bk==='all'?F:F.filter(f=>f.bk===B.bk);
+ const q=B.q.trim().toLowerCase();if(q)rows=rows.filter(f=>(f.id+f.name+f.unit+f.cond+f.pit+f.tex).toLowerCase().includes(q));
+ if(B.hot)rows=rows.filter(f=>f.fr===3);
+ let html='',last='';
+ for(const f of rows){const g=BN[f.bk]+' · '+f.unit;if(g!==last){html+=`<p class="unit">${esc(g)}</p>`;last=g}
+  const s=R.s[f.id];html+=`<article class="fc${B.hit===f.id?' hit':''}" id="${f.id.toLowerCase()}"><div class="fh"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span class="n">${esc(f.name)}</span><span class="s">빈출 ${'★'.repeat(f.fr)}${'☆'.repeat(3-f.fr)}</span></div><div class="fx">${MD(f.tex)}</div>${f.cond?`<p class="meta">조건: ${T(f.cond)}</p>`:''}${f.pit?`<p class="meta warn">흔한 실수: ${T(f.pit)}</p>`:''}${s?`<p class="mine">내 기록: 정답 ${s.c} · 오답 ${s.w}${R.wrong.includes(f.id)?' · 오답노트에 있음':''}</p>`:''}</article>`}
+ app.innerHTML=`<div class="tools"><div class="chips">${bc.map(([k,n])=>`<a class="chip" href="${k==='all'?'#book':'#'+k}" aria-current="${B.bk===k}">${n}</a>`).join('')}</div></div>
+ <div class="tools"><input type="search" id="q" placeholder="공식 이름, 단원, ID로 검색" aria-label="공식 검색" value="${esc(B.q)}"><label class="tg"><input type="checkbox" id="bhot" ${B.hot?'checked':''}> 빈출 ★★★만</label><a class="btn" href="${link(B.bk,'blank')}">이 범위 퀴즈</a></div>
+ <div id="fl">${html||'<p class="empty">맞는 공식이 없습니다.</p>'}</div>`;
+ KX(app);
+ const qi=document.getElementById('q');qi.oninput=()=>{B.q=qi.value;const p=qi.selectionStart;bookView();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)};
+ document.getElementById('bhot').onchange=e=>{B.hot=e.target.checked;bookView()};
+ if(B.hit){const el=document.getElementById(B.hit.toLowerCase());if(el)el.scrollIntoView({block:'start'})}}
+function statsView(){
+ const all=Object.values(R.s),c=all.reduce((a,s)=>a+s.c,0),w=all.reduce((a,s)=>a+s.w,0),tot=c+w;
+ const per=BK.map(([k,,n])=>{const fs=F.filter(f=>f.bk===k);let cc=0,ww=0,seen=0;fs.forEach(f=>{const s=R.s[f.id];if(s){cc+=s.c;ww+=s.w;seen++}});return {k,n,acc:cc+ww?Math.round(cc/(cc+ww)*100):null,seen,cnt:fs.length}});
+ const weak=F.filter(f=>R.s[f.id]&&R.s[f.id].w).sort((a,b)=>(R.s[b.id].w-R.s[b.id].c)-(R.s[a.id].w-R.s[a.id].c)).slice(0,8);
+ const dt=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+ app.innerHTML=`<div class="kpi"><div><b>${tot}</b><span>푼 문항</span></div><div><b>${tot?Math.round(c/tot*100)+'%':'–'}</b><span>정답률</span></div><div><b>${Object.keys(R.s).length} / ${F.length}</b><span>한 번 이상 본 공식</span></div><div><b>${R.wrong.length}</b><span>오답노트</span></div></div>
+ <div class="grid"><section class="panel"><h2>권별 정답률과 진도</h2>${per.map(p=>`<div class="hb"><a href="#quiz-${p.k}-blank" style="color:inherit">${p.n}</a><span class="t"><i style="width:${p.acc??0}%"></i></span><em>${p.acc===null?'아직':p.acc+'%'}</em></div><p class="mine" style="margin:-4px 0 6px">공식 ${p.seen}/${p.cnt}개 풀어 봄</p>`).join('')}
+ <h2 style="margin-top:20px">최근 풀이</h2>${R.log.length?`<div class="scroll"><table><thead><tr><th>시각</th><th>범위</th><th>방식</th><th class="r">점수</th></tr></thead><tbody>${R.log.slice(0,10).map(l=>`<tr><td>${dt(l.d)}</td><td>${esc(l.bk==='all'?'전체':BN[l.bk]||'')}</td><td>${esc(MODES[l.mode]||'')}</td><td class="r">${+l.ok}/${+l.n}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">아직 끝낸 퀴즈가 없어요.</p>'}</section>
+ <aside class="panel"><h2>자주 틀리는 공식</h2>${weak.length?weak.map(f=>`<p style="margin:0 0 8px"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a> ${esc(f.name)} <span class="mine">오답 ${R.s[f.id].w}</span></p>`).join('')+`<a class="btn" href="#wrong">오답 재풀이</a>`:'<p class="empty">틀린 공식이 아직 없어요.</p>'}
+ <div class="set" style="margin-top:20px"><button class="btn ghost" id="reset">기록 초기화</button></div></aside></div>`;
+ const rb=document.getElementById('reset');rb.onclick=()=>{if(rb.dataset.c){R={s:{},wrong:[],log:[],pref:R.pref};save();statsView()}else{rb.dataset.c=1;rb.textContent='한 번 더 누르면 모두 지워집니다';rb.classList.add('redb')}}}
+let V='quiz';
+function draw(){for(const a of document.querySelectorAll('#tabs a'))a.setAttribute('aria-current',a.dataset.v===V);if(V==='quiz')quizView();else if(V==='book')bookView();else statsView()}
+const KS='(all|df|in|sr|la|mv|em)';
+function route(){
+ const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();let m;
+ const want=(bk,mode)=>{V='quiz';if(!Q||Q.bk!==bk||Q.mode!==mode)start(bk,mode)};
+ if(!h||h==='quiz')want(Q?Q.bk:'all',Q&&Q.mode!=='wrong'?Q.mode:'blank');
+ else if(m=h.match(new RegExp('^quiz-'+KS+'(?:-(blank|mc|flash))?$')))want(m[1],m[2]||'blank');
+ else if(h==='wrong')want('all','wrong');
+ else if(m=h.match(new RegExp('^wrong-'+KS+'$')))want(m[1],'wrong');
+ else if(h==='book'){V='book';B.bk='all';B.hit=null}
+ else if(m=h.match(new RegExp('^(?:book-)?'+KS+'$'))){V='book';B.bk=m[1];B.hit=null}
+ else if(m=h.match(/^(df|in|sr|la|mv|em)-(\d\d)$/)){V='book';const id=h.toUpperCase();if(BY[id]){B.bk=m[1];B.q='';B.hot=false;B.hit=id}}
+ else if(h==='stats')V='stats';
+ else want('all','blank');
+ draw()}
+document.addEventListener('keydown',e=>{if(V!=='quiz'||!Q||e.target.tagName==='INPUT')return;
+ if(/^[1-4]$/.test(e.key)&&Q.mode!=='flash'&&!Q.done)answer(+e.key-1);
+ else if(e.key==='Enter'&&Q.ans!==null&&!Q.done){e.preventDefault();next()}
+ else if(e.key===' '&&Q.mode==='flash'&&!Q.done){e.preventDefault();if(!Q.flip){Q.flip=true;draw()}}});
+const LK=[["#quiz","퀴즈 (마지막 설정, 기본은 전체 빈칸)"],["#quiz-all-blank","전체 빈칸 채우기"],["#quiz-all-mc","전체 객관식"],["#quiz-all-flash","전체 플래시카드"],...BK.map(b=>["#quiz-"+b[0]+"-blank",b[2]+" 빈칸 (-mc, -flash로 바꾸면 객관식, 플래시카드)"]),["#wrong","오답 재풀이 (권별: #wrong-df 등)"],["#book","공식집 전체"],...BK.map(b=>["#"+b[0],b[2]+" 공식집 (#book-"+b[0]+"도 같음)"]),["#df-01","공식 하나 바로 열기 (예: #df-01 … #em-11)"],["#stats","기록"]];
+document.getElementById('links').innerHTML=LK.map(([h,d])=>`<tr><td><code>${h}</code></td><td>${esc(d)}</td></tr>`).join('');
+window.addEventListener('hashchange',route);route();
+}</script>
+</body></html>
