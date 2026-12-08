@@ -4,7 +4,7 @@
 //   다른 파일에서 새 카드를 넣을 땐 data-page="study" data-sub="math" 처럼 쓰면 그 토글에 들어감
 // - 토글 바꿀 때마다 window 'tabsub' 이벤트 {page, sub}
 // - 진도 맨 위 🇬🇧 영어 · ➗ 수학 카드(A안) + 📚 진도 탭을 길게 누르면 '바로 풀기' 판(C안)
-// - 저장: yp-t5 {sub:{페이지:토글}, patMore, homeBooks, sched(편입 일정), toeic(토익 일정)}
+// - 저장: yp-t5 {sub:{페이지:토글}, patMore, homeBooks, sched(편입 일정), toeic(토익 일정), calMk·calRest·calTdn(달력 표시)}
 const T5_ALIAS = {
   timetable: ['todo', 'tt'], pattern: ['stats', 'pat'], calendar: ['stats', 'cal'], rank: ['stats', 'rank'],
   cheer: ['stats', 'st', 't5Cheer'], quiz: ['study', 'en'], mathq: ['study', 'math'],
@@ -241,29 +241,43 @@ function t5PatMoreInit() {
   paint();
 }
 
-// ---- ⑤ 달력 위 일정 스위치 2개: 🎓 편입(원서·시험·발표·학원 모의고사) · 📝 토익 — 따로 켜고 끄기, 둘 다 켜기 가능 (편입 일정 카드는 달력 카드 안으로)
-// 저장: yp-t5.sched(편입), yp-t5.toeic(토익) — 둘 다 기본 켬
+// ---- ⑤ 달력 '⚙️ 보기 설정' 한 칸 (기능 지도 제안 9, 2026-12-08): 켜고 끄는 스위치를 한곳에
+//   🎓 편입 일정(원서·시험·발표·학원 모의고사) · 📝 토익 일정 — 따로 켜고 끄기, 둘 다 켜기 가능 (rmEvents 거름)
+//   📝 모의고사·🎯 디데이 표시(.mk) · 🌿 쉬는 날(.ok 🌿) · 끝낸 할 일 수(.tdn) — body 클래스로 숨김
+//   편입 일정 카드(#rmCal)는 달력 카드 안으로. 저장: yp-t5.sched · toeic · calMk · calRest · calTdn (모두 기본 켬)
+const T5_CALSW = [['sched', '🎓 편입 일정', '원서·시험·발표·학원 모의고사'], ['toeic', '📝 토익 일정', '접수 마감·시험·성적 발표'],
+  ['calMk', '📝 모의고사 · 🎯 디데이', '내가 넣은 점수·디데이 표시'], ['calRest', '🌿 쉬는 날', '쉬는 날로 정한 요일 표시'], ['calTdn', '③ 끝낸 할 일 수', '날짜 칸 아래 숫자']];
 const t5SchOn = k => t5Get()[k] !== false;
 if (typeof rmEvents === 'function') {
   const t5Ev0 = rmEvents;
   rmEvents = function () { const E = t5Ev0.apply(this, arguments); const P = t5SchOn('sched'), T = t5SchOn('toeic'); return E.filter(e => e.c === 'tc' ? T : P); };
 }
+let t5CalOpen = false;
 function t5SchedInit() {
   const grid = document.getElementById('calGrid'), cal = grid && grid.closest('section'); if (!cal) return;
-  if (!document.getElementById('t5Sched')) cal.insertAdjacentHTML('afterbegin', `<div class="t5-sched"><span>일정 보기</span>
-    <label><span>🎓 편입</span><input type="checkbox" class="sw" id="t5Sched" aria-label="편입 일정 보기"></label>
-    <label><span>📝 토익</span><input type="checkbox" class="sw" id="t5Toeic" aria-label="토익 일정 보기"></label></div>`);
-  const sw = document.getElementById('t5Sched'), st = document.getElementById('t5Toeic'), rc = document.getElementById('rmCal');
+  if (!document.getElementById('t5CalSet')) {
+    cal.insertAdjacentHTML('afterbegin', `<details class="t5-calset" id="t5CalSet"><summary><span>⚙️ 보기 설정</span><small id="t5CalSum"></small></summary>
+      ${T5_CALSW.map(([k, n, d]) => `<label class="t5-sw-row"><span>${n}<small>${d}</small></span><input type="checkbox" class="sw" data-calsw="${k}" aria-label="${n} 보기"></label>`).join('')}</details>`);
+    const ds = document.getElementById('t5CalSet'); ds.open = t5CalOpen; ds.ontoggle = () => { t5CalOpen = ds.open; };
+  }
+  grid.querySelectorAll('.ok').forEach(x => { if (x.textContent.includes('🌿')) x.classList.add('t5-rest'); });
+  const rc = document.getElementById('rmCal');
   if (rc && rc.parentNode !== cal) { cal.appendChild(rc); rc.classList.add('t5-inner'); }
   if (rc) { delete rc.dataset.sub; rc.classList.remove('t5-off'); }
-  const paint = () => { const p = t5SchOn('sched'), t = t5SchOn('toeic'); sw.checked = p; st.checked = t; document.body.classList.toggle('t5-nosched', !p && !t); };
+  const SW = [...cal.querySelectorAll('[data-calsw]')];
+  const paint = () => {
+    SW.forEach(x => { x.checked = t5SchOn(x.dataset.calsw); });
+    const on = k => t5SchOn(k), B = document.body.classList;
+    B.toggle('t5-nosched', !on('sched') && !on('toeic')); B.toggle('t5-cal-nomk', !on('calMk')); B.toggle('t5-cal-norest', !on('calRest')); B.toggle('t5-cal-notdn', !on('calTdn'));
+    const n = T5_CALSW.filter(([k]) => on(k)).length, sm = document.getElementById('t5CalSum');
+    if (sm) sm.textContent = n === T5_CALSW.length ? '모두 켬' : `${T5_CALSW.length}개 중 ${n}개 켬`;
+  };
   const redo = () => {
     paint();
     grid.querySelectorAll('.rm-cm').forEach(x => x.remove());
     try { const ym = typeof rmCalYm !== 'undefined' && rmCalYm; if (typeof rmCalPaint === 'function' && ym) rmCalPaint(ym); if (typeof renderRmCal === 'function' && typeof data !== 'undefined' && data) renderRmCal(data, ym); } catch (e) { console.error(e); }
   };
-  sw.onchange = () => { t5Save({ sched: sw.checked }); redo(); };
-  st.onchange = () => { t5Save({ toeic: st.checked }); redo(); };
+  SW.forEach(x => { x.onchange = () => { t5Save({ [x.dataset.calsw]: x.checked }); ['sched', 'toeic'].includes(x.dataset.calsw) ? redo() : paint(); }; });
   paint();
 }
 
