@@ -13,7 +13,8 @@ function analyzeHabits(days, ypDays) {
     byDay[day.date] = daySubj(day);
     focusByDay[day.date] = focusRuns(bs).map(r => { const s = Math.round((r.startMs - base) / 60e3); return { s, e: s + r.minutes }; });   // 1분 안에 이어진 기록은 한 번의 집중
     const bl = blocksByDay[day.date], span = Math.max(...bl.map(b => b.e)) - Math.min(...bl.map(b => b.s));
-    idles.push(Math.max(0, span - bs.reduce((a, b) => a + b.minutes, 0))); perDay.push(bs.filter(b => b.minutes >= 10).length);
+    const sleep = bs.reduce((a, b, i) => { if (!i) return a; const g = Math.round((Date.parse(b.start) - Date.parse(bs[i - 1].end)) / 60e3); return g >= SLEEP_GAP ? a + g : a; }, 0);   // 취침(5시간+)은 빈 시간에서 뺌
+    idles.push(Math.max(0, span - bs.reduce((a, b) => a + b.minutes, 0) - sleep)); perDay.push(bs.filter(b => b.minutes >= 10).length);
     firsts.push(yp ? yp.first : Math.floor((Date.parse(bs[0].start) - base) / 60e3));
     lasts.push(yp ? yp.last : Math.floor((Math.max(...bs.map(b => Date.parse(b.end))) - base) / 60e3));
     bs.forEach((b, i) => {
@@ -23,7 +24,7 @@ function analyzeHabits(days, ypDays) {
       while (left > 0) { const take = Math.min(60 - new Date(t).getUTCMinutes(), left), h = kstHour(t); (subjHour[b.subject] = subjHour[b.subject] || Array(24).fill(0))[h] += take; hourTotal[h] += take; left -= take; t += take * 60e3; }
       if (i > 0) {
         const gap = Math.round((Date.parse(b.start) - Date.parse(bs[i - 1].end)) / 60e3);
-        if (gap >= 3) { pairs.push({ gap, next: b.minutes }); if (gap >= 30) { lunch[kstHour(Date.parse(bs[i - 1].end))]++; longGaps.push(Math.round((Date.parse(bs[i - 1].end) - base) / 60e3)); } }
+        if (gap >= 3 && gap < SLEEP_GAP) { pairs.push({ gap, next: b.minutes }); if (gap >= 30) { lunch[kstHour(Date.parse(bs[i - 1].end))]++; longGaps.push(Math.round((Date.parse(bs[i - 1].end) - base) / 60e3)); } }
       }
     });
   });

@@ -64,6 +64,9 @@ function daySubj(day) {
   return o;
 }
 
+// 공부 사이 5시간 넘게 빈 시간은 쉬는 시간이 아니라 취침으로 보고 휴식 통계에서 뺌 (Yoon 요청 2026-12-08)
+const SLEEP_GAP = 300;
+
 function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
   const startDay = addDays(endDay, -(nDays - 1));
   const per = {};
@@ -75,7 +78,7 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
   const subjects = (trend.subjects || []).map(s => ({ subject: s.subject || '기타', minutes: s.study_minutes || 0, days: s.days_studied || 0 }))
     .sort((a, b) => b.minutes - a.minutes);
 
-  const hours = Array(24).fill(0), blocks = [], runs = [], dayInfo = {}, gaps = [];
+  const hours = Array(24).fill(0), blocks = [], runs = [], dayInfo = {}, gaps = [], sleeps = [];
   let ypLongest = 0;
   (tls.days || []).forEach(d => {
     const bs = cleanBlocks(d.timeline);
@@ -89,7 +92,8 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
     const sorted = bs.slice().sort((x, y) => Date.parse(x.start) - Date.parse(y.start));
     for (let j = 1; j < sorted.length; j++) {
       const from = Date.parse(sorted[j - 1].end), to = Date.parse(sorted[j].start), m = Math.round((to - from) / 60e3);
-      if (m >= 1) gaps.push({ date: d.date, from: Math.floor((from - base) / 60e3), to: Math.floor((to - base) / 60e3), minutes: m, hour: kstHour(from) });
+      if (m >= SLEEP_GAP) sleeps.push({ date: d.date, from: Math.floor((from - base) / 60e3), to: Math.floor((to - base) / 60e3), minutes: m });
+      else if (m >= 1) gaps.push({ date: d.date, from: Math.floor((from - base) / 60e3), to: Math.floor((to - base) / 60e3), minutes: m, hour: kstHour(from) });
     }
     dayInfo[d.date] = {
       bySubject: sub,
@@ -165,6 +169,7 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
     avg: gaps.length ? Math.round(gaps.reduce((a, g) => a + g.minutes, 0) / gaps.length) : 0,
     per_day: daily.filter(x => x.first != null).length ? Math.round(gaps.reduce((a, g) => a + g.minutes, 0) / daily.filter(x => x.first != null).length) : 0,
     hours: gh,
+    sleep: { count: sleeps.length, total: sleeps.reduce((a, g) => a + g.minutes, 0), list: sleeps },   // 5시간 넘는 빈 시간 = 취침 (위 숫자엔 안 넣음)
   };
 
   // 5) 집중 패턴
