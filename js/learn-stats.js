@@ -5,13 +5,13 @@
 const LEARN_SRC = {
   en: { name: '🔤 영어', list: [{ id: 'gq2', name: '✏️ 문법 퀴즈', att: 'gq2-att', state: 'gq2-state', bank: 'quiz/bank.js', open: '#quiz',
     units: () => (window.BANK || []).map(u => ({ id: u.id, name: u.name, freq: (window.FREQ || {})[u.id] || 1 })), qinfo: qid => lsQinfo(qid) }] },
-  ma: { name: '📐 수학', list: [{ id: 'tfq', name: '📗 공식 노트', open: '#mathq', wrongBtn: false, load: lsTfq,
-    units: () => MN_BOOKS_LS.map(([k, n]) => ({ id: k, name: n, freq: 1 })) },
-    { id: 'mq', name: '📐 미분학 공식 카드', att: 'mq-att', state: 'mq-state', open: '#mathq', wrongBtn: false,
+  ma: { name: '📐 수학', list: [{ id: 'mq', name: '📐 미분학 공식 카드', att: 'mq-att', state: 'mq-state', open: '#mathq', wrongBtn: false,
     units: () => (typeof MQ_UNITS === 'undefined' ? [] : MQ_UNITS.map(u => ({ id: u.id, name: u.name, freq: 1 }))),
     qinfo: qid => { const m = /^(M\d+)-(\d+)$/.exec(qid || ''), u = m && typeof MQ_UNITS !== 'undefined' && MQ_UNITS.find(x => x.id === m[1]), c = u && u.c[+m[2]]; return c ? { t: c[0] } : null; } }] },
 };
 const LS_DAYS = 14;
+// 📗 수학 공식 노트(수학 학습기, feat-mathnote.js)를 수학 칸 맨 위에
+LEARN_SRC.ma.list.unshift({ id: 'tfq', name: '📗 공식 노트', open: '#mathq', wrongBtn: false, load: lsTfq, units: () => MN_BOOKS_LS.map(([k, n]) => ({ id: k, name: n, freq: 1 })) });
 // 수학 공식 노트(tfq-v1, feat-mathnote.js)를 퀴즈 기록 모양으로 바꿔 읽음: 회차 = 학습기 '최근 풀이', 단원 = 권, 통과 = 권 공식을 다 풀어 보고 정답률 80% 이상
 const MN_BOOKS_LS = typeof MN_BOOKS !== 'undefined' ? MN_BOOKS : [['df', '미분학'], ['in', '적분학'], ['sr', '급수'], ['la', '선형대수'], ['mv', '다변수미적분'], ['em', '공학수학']];
 function lsTfq() {
