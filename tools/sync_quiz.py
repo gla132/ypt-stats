@@ -24,6 +24,16 @@ def sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+LOCAL_FONT = '<link href="../fonts/pretendard/pretendard.css" rel="stylesheet">'
+
+
+def localize_fonts(html: str) -> str:
+    """학습기가 인터넷에서 받는 글꼴 링크를 앱 안의 fonts/pretendard 로 바꿈 (오프라인에서도 같은 글꼴)."""
+    html = re.sub(r'<link rel="preconnect" href="https://fonts\.(googleapis|gstatic)\.com"[^>]*>\n?', "", html)
+    html = re.sub(r'<link href="https://cdn\.jsdelivr\.net/npm/pretendard@[^"]+" rel="stylesheet">', LOCAL_FONT, html)
+    return html
+
+
 def main() -> int:
     if len(sys.argv) < 3:
         print(__doc__)
@@ -33,7 +43,8 @@ def main() -> int:
         print(f"! 없는 파일: {src / 'index.html'}")
         return 2
     new = {f.name: f.read_bytes() for f in sorted(src.iterdir()) if f.is_file() and f.name not in KEEP}
-    html = new["index.html"].decode("utf-8", "replace")
+    html = localize_fonts(new["index.html"].decode("utf-8", "replace"))
+    new["index.html"] = html.encode("utf-8")
     missing = [n for n in re.findall(r'<script[^>]+src="([^"]+)"', html) if "://" not in n and n not in new]
     if missing or b"window.BANK" not in new.get("bank.js", b""):
         print("! 퀴즈 파일 모양이 예전과 달라요(빠진 파일: %s). 앱 연결(js/feat-quiz.js)을 사람이 확인해야 해요." % ", ".join(missing))
