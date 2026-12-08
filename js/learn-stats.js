@@ -10,6 +10,11 @@ const LEARN_SRC = {
     qinfo: qid => { const m = /^(M\d+)-(\d+)$/.exec(qid || ''), u = m && typeof MQ_UNITS !== 'undefined' && MQ_UNITS.find(x => x.id === m[1]), c = u && u.c[+m[2]]; return c ? { t: c[0] } : null; } }] },
 };
 const LS_DAYS = 14;
+// 과목 칸(영어 학습기 도서의 cat): 도서 id → 칸. quiz/catmap.json(동기화 때 자동으로 만듦)을 받아 새 도서도 맞춤, 못 받으면 아래 표
+const LS_CATS = ['문법', '논리', '독해', '어휘·숙어'];
+let lsCatMap = { kimyoung: '문법', gichul1: '문법', 'idiom-md-suneung': '어휘·숙어', 'idiom-md-33000': '어휘·숙어', 'idiom-vocabible': '어휘·숙어', 'cat-logic': '논리', 'cat-reading': '독해', 'cat-vocab': '어휘·숙어' };
+fetch('quiz/catmap.json').then(r => r.ok ? r.json() : null).then(o => { if (o) { Object.entries(o).forEach(([k, v]) => { lsCatMap[k] = v[0]; }); renderLearnStats(); } }).catch(() => {});
+const lsCatOf = a => lsCatMap[a.book] || (/^idiom/.test(a.book || '') ? '어휘·숙어' : '문법');
 let lsOpenUnit = null;
 
 function lsRead(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
@@ -42,7 +47,7 @@ function lsStats(src) {
   // 단원별 (시험 풀이만)
   const units = {}, order = [];
   (src.units ? src.units() : []).forEach(u => { units[u.id] = { id: u.id, name: u.name, freq: u.freq, tries: [] }; order.push(u.id); });
-  att.filter(isTest).forEach(a => { if (!units[a.unit]) { units[a.unit] = { id: a.unit, name: a.unitName || a.unit, tries: [] }; order.push(a.unit); } units[a.unit].tries.push(a); });
+  att.filter(a => isTest(a) && (!a.book || a.book === 'kimyoung')).forEach(a => { if (!units[a.unit]) { units[a.unit] = { id: a.unit, name: a.unitName || a.unit, tries: [] }; order.push(a.unit); } units[a.unit].tries.push(a); });
   const U = order.map(id => { const u = units[id], t = u.tries; return Object.assign(u, { rate: rate(t), best: t.length ? Math.max(...t.map(a => a.score)) : null, total: t.length ? t[0].total : set.count, last: t.length ? Math.max(...t.map(a => a.ts)) : null, passed: !!(prog[id] && prog[id].passed), freq: u.freq || 1 }); });
   // 남은 오답 (문항별 가장 최근 결과가 오답)
   const lastBy = {};
@@ -54,7 +59,11 @@ function lsStats(src) {
     const tk = q.t === '구조' ? '해석' : q.t;
     for (const [o, k] of [[ty, tk], [lv, q.d]]) { if (!k) continue; o[k] = o[k] || [0, 0]; o[k][1]++; if (r.ok) o[k][0]++; }
   }));
-  return { set, today, recent, byDay, U, wrong: Object.values(lastBy).filter(ok => !ok).length,
+  // 과목 칸별 (시험 풀이만, 전체 기간) — 영어 학습기만 (book 필드)
+  const cats = {};
+  if (src.id === 'gq2') att.filter(isTest).forEach(a => { const c = lsCatOf(a); (cats[c] = cats[c] || []).push(a); });
+  return { cats: src.id === 'gq2' ? LS_CATS.map(c => ({ c, n: (cats[c] || []).length, r: rate(cats[c] || []), last: (cats[c] || []).length ? rate(cats[c].slice().sort((a, b) => b.ts - a.ts).slice(0, 3)) : null })) : [],
+    set, today, recent, byDay, U, wrong: Object.values(lastBy).filter(ok => !ok).length,
     avg: rate(recent.filter(isTest)), passed: U.filter(u => u.passed).length, ready: (src.units ? src.units().length : 0) || U.length, ty, lv };
 }
 
@@ -94,11 +103,18 @@ function lsSourceHtml(src) {
   const lvRows = ['하', '중', '상'].filter(k => S.lv[k]).map(k => ['난이도 ' + k, S.lv[k]]);
   const wk = [...tyRows, ...lvRows].map(([k, [ok, n]]) => { const p = Math.round(ok / n * 100); return `<div class="ls-row ls-wk"><span class="ls-n">${k} <small>${n}문항</small></span><span class="ls-track"><i style="width:${p}%;background:${lsCol(p)}"></i></span><span class="ls-v">${p}%</span></div>`; }).join('');
   const weakT = [...tyRows].map(([k, [ok, n]]) => [k, ok / n]).sort((a, b) => a[1] - b[1])[0];
-  const hint = weakU ? `💡 <b>${esc(weakU.name)}</b> 정답률이 ${weakU.rate}%로 가장 낮아요.${weakT && weakT[1] < .8 ? ` 문제 유형은 <b>${weakT[0]}</b>가 약해요(${Math.round(weakT[1] * 100)}%).` : ''}` : S.passed ? `💡 푼 단원은 모두 통과했어요. 다음 단원으로 가 볼까요?` : '';
+  const weakC = S.cats.filter(c => c.n >= 2).sort((a, b) => a.r - b.r)[0];
+  const catHint = weakC && S.cats.filter(c => c.n).length > 1 && weakC.r < 80 ? ` 과목 칸은 <b>${weakC.c}</b>가 가장 약해요(${weakC.r}%).` : '';
+  const hint0 = weakU ? `💡 <b>${esc(weakU.name)}</b> 정답률이 ${weakU.rate}%로 가장 낮아요.${weakT && weakT[1] < .8 ? ` 문제 유형은 <b>${weakT[0]}</b>가 약해요(${Math.round(weakT[1] * 100)}%).` : ''}` : S.passed ? `💡 푼 단원은 모두 통과했어요. 다음 단원으로 가 볼까요?` : '';
+  const hint = hint0 ? hint0 + catHint : catHint ? '💡' + catHint : '';
+  const catHtml = S.cats.some(c => c.n) ? `<h3 class="ls-h">과목 칸별 정답률 <small>문법·논리·독해·어휘·숙어 · 시험 풀이 전체</small></h3>` + S.cats.map(c => c.n
+    ? `<div class="ls-row ls-wk ls-cat"><span class="ls-n">${c.c} <small>${c.n}번${c.last != null && c.n > 3 ? ` · 최근 3번 ${c.last}%` : ''}</small></span><span class="ls-track"><i style="width:${c.r}%;background:${lsCol(c.r)}"></i></span><span class="ls-v">${c.r}%</span></div>`
+    : `<div class="ls-row ls-wk ls-cat off"><span class="ls-n">${c.c} <small>아직 안 풀었어요</small></span><span class="ls-track"></span><span class="ls-v">-</span></div>`).join('') : '';
   return `<div class="card"><h2>${src.name} 기록 <small>최근 ${LS_DAYS}일</small></h2>
     <div class="ls-kpis"><div><b>${S.recent.length}</b><span>푼 횟수</span></div><div><b>${S.avg == null ? '-' : S.avg + '%'}</b><span>평균 정답률</span></div><div><b>${S.passed}/${S.ready}</b><span>통과 단원</span></div><div><b class="${S.wrong ? 'ls-bad' : ''}">${S.wrong}</b><span>남은 오답</span></div></div>
     <h3 class="ls-h">날짜별 <small>막대 = 푼 횟수 · 선 = 정답률</small></h3>${lsChart(S.byDay)}
-    <h3 class="ls-h">단원별 정답률 <small>세로선 = 통과 기준 · 누르면 회차</small></h3>${rows}
+    ${catHtml}
+    <h3 class="ls-h">${S.cats.length ? "문법 이론 " : ""}단원별 정답률 <small>세로선 = 통과 기준 · 누르면 회차</small></h3>${rows}
     ${wk ? `<h3 class="ls-h">약점 <small>유형·난이도별 정답률</small></h3>${wk}` : ''}
     ${hint ? `<div class="ls-hint">${hint}</div>` : ''}
     <div class="ls-btns"><button class="ls-go" data-open="${src.open}">퀴즈 열기</button>${S.wrong && src.wrongBtn !== false ? `<button class="ls-go ls-sub" data-open="${src.open}">오답 ${S.wrong}개 다시 풀기</button>` : ''}</div>

@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 QUIZ = ROOT / "quiz"
-KEEP = {"README.md", "source.json"}
+KEEP = {"README.md", "source.json", "catmap.json"}
 SLUG = "GHGLLNZT2CS9DxwT1PjxjL"
 
 
@@ -53,10 +53,20 @@ def main() -> int:
     # sw.js 오프라인 목록: quiz 파일 줄을 지금 목록으로
     sw = ROOT / "sw.js"
     t = sw.read_text(encoding="utf-8")
-    line = "  " + ", ".join(f"'./quiz/{n}'" for n in ["index.html"] + sorted(n for n in new if n != "index.html")) + ","
+    line = "  " + ", ".join(f"'./quiz/{n}'" for n in ["index.html"] + sorted(n for n in new if n != "index.html")) + ", './quiz/catmap.json',"
     t2 = re.sub(r"^  './quiz/[^\n]*,$", lambda m: line, t, count=1, flags=re.M)
     if t2 != t:
         sw.write_text(t2, encoding="utf-8")
+    # 도서 → 과목 칸(문법·논리·독해·어휘·숙어) 표: 앱의 📒 퀴즈 기록이 칸별 정답률을 낼 때 씀 (node 가 있을 때만)
+    js = r"""global.window={};const fs=require('fs'),p=process.argv[1];for(const f of fs.readdirSync(p).filter(f=>f.endsWith('.js'))){try{eval(fs.readFileSync(p+'/'+f,'utf8'))}catch(e){}}
+const c=b=>b.cat||(b.subject==='숙어'?'어휘·숙어':'문법');const o={};(window.BOOKS||[]).forEach(b=>o[b.id]=[c(b),b.title||b.id]);console.log(JSON.stringify(o))"""
+    try:
+        import subprocess
+        out = subprocess.run(["node", "-e", js, str(QUIZ)], capture_output=True, text=True, timeout=60).stdout.strip()
+        if out.startswith("{"):
+            (QUIZ / "catmap.json").write_text(out + "\n", encoding="utf-8")
+    except Exception as e:  # node 없으면 예전 표 그대로
+        print("  (과목 칸 표는 못 만듦:", e, ")")
     kst = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M KST")
     meta = {"artifact": f"https://claude.ai/artifact/{SLUG}", "version": version, "synced": kst,
             "files": sorted(new), "sha256": {n: sha(new[n]) for n in sorted(new)}}
