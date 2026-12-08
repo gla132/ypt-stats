@@ -255,12 +255,14 @@ function renderGoalLevel(d) {
 
 // ---- 8) 백업 · 11) 앱 아이콘 숫자 (설정 화면 아래에 붙음)
 const BACKUP_SKIP = ['yp-key', 'yp-raw'];   // 열품타 키와 다시 받을 수 있는 기록은 빼고
+const BACKUP_PRE = ['yp-', 'gq2-', 'mq-'];   // 앱 기록 + 문법 퀴즈(gq2-) + 수학 공식 카드(mq-)
+const bkKey = k => BACKUP_PRE.some(p => k.startsWith(p)) && !BACKUP_SKIP.includes(k);
 function backupData() {
   const out = {};
-  Object.keys(localStorage).filter(k => k.startsWith('yp-') && !BACKUP_SKIP.includes(k)).sort().forEach(k => out[k] = localStorage.getItem(k));
+  Object.keys(localStorage).filter(bkKey).sort().forEach(k => out[k] = localStorage.getItem(k));
   return { app: 'ypt-stats', v: 1, at: new Date().toISOString(), data: out };
 }
-const BK_NAMES = { 'yp-books': '교재', 'yp-test-done': '교재', 'yp-scores': '모의고사', 'yp-tt': '내 시간표', 'yp-tt-tpl': '내 시간표', 'yp-plan': '내 계획', 'yp-goals': '목표', 'yp-subj-goals': '목표', 'yp-dday-target': '목표', 'yp-settings': '설정', 'yp-mood': '컨디션', 'yp-learn': '복습', 'yp-rev-done': '복습', 'yp-grp-hist': '그룹 순위 기록', 'yp-cheer-seen': '응원', 'yp-cheer-pick': '응원' };
+const BK_NAMES = { 'yp-books': '교재', 'yp-test-done': '교재', 'yp-scores': '모의고사', 'yp-tt': '내 시간표', 'yp-tt-tpl': '내 시간표', 'yp-plan': '내 계획', 'yp-goals': '목표', 'yp-subj-goals': '목표', 'yp-dday-target': '목표', 'yp-settings': '설정', 'yp-mood': '컨디션', 'yp-learn': '복습', 'yp-rev-done': '복습', 'yp-grp-hist': '그룹 순위 기록', 'yp-cheer-seen': '응원', 'yp-cheer-pick': '응원', 'gq2-state': '문법 퀴즈', 'gq2-att': '문법 퀴즈', 'gq2-banks': '문법 퀴즈', 'gq2-extra': '문법 퀴즈', 'mq-state': '수학 공식 카드', 'mq-att': '수학 공식 카드' };
 const bkNames = keys => [...new Set(keys.map(k => BK_NAMES[k] || '기타'))].join('·');
 function settingsExtra() {
   const sb = $('setBody'); if (!sb) return;
@@ -286,7 +288,7 @@ function settingsExtra() {
     const f = e.target.files[0]; if (!f) return;
     let B2; try { B2 = JSON.parse(await f.text()); } catch { B2 = null; }
     if (!B2 || B2.app !== 'ypt-stats' || typeof B2.data !== 'object') { $('bkMsg').innerHTML = '<div class="step"><span>이 앱의 백업 파일이 아니에요.</span></div>'; return; }
-    const keys = Object.keys(B2.data).filter(k => k.startsWith('yp-') && !BACKUP_SKIP.includes(k));
+    const keys = Object.keys(B2.data).filter(bkKey);
     $('bkMsg').innerHTML = `<div class="bk-ask"><div><b>${esc(String(B2.at || '').slice(0, 10))} 백업</b> · ${esc(bkNames(keys))}</div><div class="d">불러오면 지금 폰의 같은 기록이 백업 내용으로 바뀌어요.</div>
       <div class="bk-btns"><button class="btn" id="bkYes">불러오기</button><button class="btn" id="bkNo">취소</button></div></div>`;
     $('bkNo').onclick = () => { $('bkMsg').innerHTML = ''; e.target.value = ''; };
