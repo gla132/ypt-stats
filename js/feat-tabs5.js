@@ -12,7 +12,7 @@ const T5_ALIAS = {
 const T5_SUBS = {
   todo: [['plan', '📝 할 일'], ['tt', '🗓️ 시간표']],
   study: [['book', '교재'], ['lec', '강의'], ['voca', '단어·숙어'], ['en', '영어'], ['math', '수학']],
-  stats: [['st', '통계'], ['pat', '패턴'], ['cal', '달력'], ['rank', '순위'], ['learn', '영어·수학']],
+  stats: [['st', '통계'], ['pat', '패턴'], ['cal', '달력'], ['rank', '순위'], ['learn', '📒 공부']],
   goals: [['stage', '단계'], ['school', '학교·기출'], ['sched', '일정'], ['score', '점수']],
 };
 const T5_NOSEG = { stats: ['cal', 'rank', 'learn'] };   // 기간(오늘·7일…) 고르기가 필요 없는 토글
@@ -48,7 +48,7 @@ function t5Retag() {
   if (!$$('[data-page="study"][data-sub="math"]').length)
     add(`<section class="card" id="t5MathWait" data-page="study" data-sub="math" data-ord="5"><h2>➗ 수학</h2><p class="insight">수학 공부 기능이 이 자리에 들어와요. 지금은 준비 중이에요.</p></section>`);
   add(`<section class="card t5-learn" id="t5Learn" data-page="study" data-ord="-5" aria-label="바로 풀기"></section>`);
-  // 📊 기록: 통계 · 패턴 · 달력 · 순위 · 영어·수학
+  // 📊 기록: 통계 · 패턴 · 달력 · 순위 · 📒 공부(퀴즈 기록 + feat-rec5.js 공부 성과)
   $$('[data-page="stats"]').forEach(el => { if (!el.dataset.sub) el.dataset.sub = 'st'; });
   moveAll('pattern', 'stats', 'pat', 20); moveAll('calendar', 'stats', 'cal', 30); moveAll('rank', 'stats', 'rank', 40);
   $$('[data-page="cheer"]').forEach((el, i) => { if (!el.id) el.id = i ? 't5Grow' : 't5Cheer'; });

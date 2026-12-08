@@ -60,3 +60,14 @@ body.t5-nosched .rm-cm, body.t5-nosched #rmCal { display: none !important; }
 .m9-st { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .m9-st span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m9-st small { color: var(--mute); font-size: 12px; }
+/* 기록 탭 A안 · 📒 공부 성과 (feat-rec5.js) */
+#secRecStudy .rs-part { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+#secRecStudy .rs-part:first-of-type { border-top: 0; padding-top: 0; }
+#secRecStudy .rs-in > .m9-plan { margin-top: 0; padding-top: 0; border-top: 0; }
+#secRecStudy .rs-in > .ut { margin-top: 0; }
+#secRecStudy .rs-in > .est-cmp { margin-top: 0; }
+.rs-sum { margin: 8px 0 2px; }
+.rs-go { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; background: var(--card2, rgba(127,127,127,.08)); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 13px; color: inherit; text-align: left; cursor: pointer; }
+.rs-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rs-go b { color: var(--accent, #4c9bff); white-space: nowrap; flex: none; }
+.rs-sum:empty { display: none; }
