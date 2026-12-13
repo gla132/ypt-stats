@@ -19,7 +19,7 @@ function mnLoadIds() {
 function mnSummary() {
   const R = mnRead(), s = R.s || {}, all = Object.values(s);
   const c = all.reduce((a, x) => a + (x.c || 0), 0), w = all.reduce((a, x) => a + (x.w || 0), 0);
-  return { tried: c + w, acc: c + w ? Math.round(c / (c + w) * 100) : null, seen: Object.keys(s).length, total: MN_IDS ? MN_IDS.length : 76,
+  return { tried: c + w, acc: c + w ? Math.round(c / (c + w) * 100) : null, seen: Object.keys(s).length, total: MN_IDS ? MN_IDS.length : 148,
     wrong: (R.wrong || []).length, last: (R.log || [])[0] };
 }
 function mnText(S) { return S.tried ? `공식 노트 ${S.seen}/${S.total} · 정답률 ${S.acc}%${S.wrong ? ` · 오답 ${S.wrong}` : ''}` : `공식 노트 ${S.total}개 (6권)`; }
