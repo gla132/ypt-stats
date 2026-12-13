@@ -262,7 +262,8 @@ function backupData() {
   Object.keys(localStorage).filter(bkKey).sort().forEach(k => out[k] = localStorage.getItem(k));
   return { app: 'ypt-stats', v: 1, at: new Date().toISOString(), data: out };
 }
-const BK_NAMES = { 'yp-books': '교재', 'yp-test-done': '교재', 'yp-scores': '모의고사', 'yp-tt': '내 시간표', 'yp-tt-tpl': '내 시간표', 'yp-plan': '내 계획', 'yp-goals': '목표', 'yp-subj-goals': '목표', 'yp-dday-target': '목표', 'yp-settings': '설정', 'yp-mood': '컨디션', 'yp-learn': '복습', 'yp-rev-done': '복습', 'yp-grp-hist': '그룹 순위 기록', 'yp-cheer-seen': '응원', 'yp-cheer-pick': '응원', 'gq2-state': '문법 퀴즈', 'gq2-att': '문법 퀴즈', 'gq2-banks': '문법 퀴즈', 'gq2-extra': '문법 퀴즈', 'mq-state': '수학 공식 카드', 'mq-att': '수학 공식 카드', 'tfq-v1': '수학 공식 노트' };
+const BK_NAMES = { 'yp-books': '교재', 'yp-test-done': '교재', 'yp-scores': '모의고사', 'yp-tt': '내 시간표', 'yp-tt-tpl': '내 시간표', 'yp-plan': '내 계획', 'yp-goals': '목표', 'yp-subj-goals': '목표', 'yp-dday-target': '목표', 'yp-settings': '설정', 'yp-mood': '컨디션', 'yp-learn': '복습', 'yp-rev-done': '복습', 'yp-grp-hist': '그룹 순위 기록', 'yp-cheer-seen': '응원', 'yp-cheer-pick': '응원', 'gq2-state': '문법 퀴즈', 'gq2-att': '문법 퀴즈', 'gq2-banks': '문법 퀴즈', 'gq2-extra': '문법 퀴즈', 'mq-state': '수학 공식 카드', 'mq-att': '수학 공식 카드', 'tfq-v1': '수학 공식 노트', 'tfx-v1': '수학 오답·유형' };
+Object.keys(localStorage).forEach(k => { if (/^tf[qx]-/.test(k) && !BK_NAMES[k]) BK_NAMES[k] = k.startsWith('tfx-') ? '수학 오답·유형' : '수학 공식 노트'; });   // 학습기가 키를 새로 만들어도 '기타'로 안 묶이게
 const bkNames = keys => [...new Set(keys.map(k => BK_NAMES[k] || '기타'))].join('·');
 function settingsExtra() {
   const sb = $('setBody'); if (!sb) return;
