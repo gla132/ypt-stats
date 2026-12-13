@@ -67,7 +67,7 @@ def part_regress(p, br):
     plan = ls(page, 'yp-plan') or {}
     ok('4 완료 표시 새로고침 뒤 유지', any(x.get('done') for v in plan.values() for x in v if x['title'] == '검수용 할 일'))
     page.evaluate("location.hash=document.getElementById('page-study')?'study':'todo'"); page.wait_for_timeout(500)   # 5탭 구조(2026-12-08)부터 교재 진도표는 📚 진도 탭
-    ok('5 수학 다음 교재 안내 문구', page.evaluate("document.body.innerText.includes('다음 수학 교재')"))
+    ok('5 수학 다음 교재 안내 문구', page.evaluate("document.body.textContent.includes('다음 수학 교재')"))   # 잠긴 교재 안내가 접힌 칸(details) 안에 있어도 잡히게
     # 설정 찾기
     page.evaluate("location.hash='settings'"); page.wait_for_timeout(600)
     page.fill('#setFind', '백업'); page.wait_for_timeout(400)
