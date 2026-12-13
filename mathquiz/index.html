@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>편입수학 공식 노트</title>
-<meta name="claude:search" content="편입수학 빈출 공식 68개를 THE 개념 시리즈 순서(미분학, 적분학, 급수, 선형대수, 다변수미적분, 공학수학)로 정리한 공식집과 암기 퀴즈. 빈칸 채우기, 객관식, 플래시카드, 오답 재풀이로 공식을 외우고 정답률 기록을 본다. 모눈 공책 위 단어장 카드처럼 생겼고 권별, 공식별 고정 링크로 바로 열 수 있다.">
+<meta name="claude:search" content="편입수학 빈출 공식 148개를 THE 개념 시리즈 순서(미분학, 적분학, 급수, 선형대수, 다변수미적분, 공학수학)로 정리한 공식집과 암기 퀴즈. 빈칸 채우기, 객관식, 플래시카드, 오답 재풀이로 공식을 외우고 정답률 기록을 PC와 폰에서 이어 본다. 모눈 공책 위 단어장 카드처럼 생겼고 권별, 공식별 고정 링크로 바로 열 수 있다.">
 <link rel="stylesheet" href="katex/katex.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="../fonts/pretendard/pretendard.css" rel="stylesheet">
 <style>
 /* VOICE everyday study tool, calm and exact, like a good 오답노트
    IDEA 모눈 공책 위에 끼운 암기 카드, 빨간펜 채점과 형광펜 빈출 표시
@@ -15,7 +15,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.55 "Pretendard Variable","Pretendard",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1180px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 40px}
 header{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;margin-bottom:18px}
 h1{font-size:clamp(30px,4.6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
@@ -45,7 +45,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .fb h3{margin:0 0 6px;font-size:18px}.fb.ok h3{color:var(--ok)}.fb.no h3{color:var(--red)}
 .note{font-size:15px;margin:4px 0 0}.note.warn{color:var(--red)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{min-height:46px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font:600 16px "Gothic A1",sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font:600 16px "Pretendard Variable","Pretendard",sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .btn.ghost{background:var(--card);color:var(--ink)}
 .btn.redb{background:var(--red);border-color:var(--red);color:#fff}
 .btn.okb{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -65,7 +65,7 @@ label.tg input{width:20px;height:20px}
 .hb .t{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ink)}
 .hb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-input[type=search]{flex:1 1 220px;font:16px "Gothic A1",sans-serif;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+input[type=search]{flex:1 1 220px;font:16px "Pretendard Variable","Pretendard",sans-serif;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
 .unit{margin:22px 0 8px;font-size:15px;color:var(--mut);font-weight:600}
 .fc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;scroll-margin-top:16px}
 .fc:target,.fc.hit{box-shadow:0 0 0 3px var(--hl)}
@@ -91,12 +91,12 @@ summary{cursor:pointer;font-weight:700;min-height:32px}
 </style></head><body>
 <div class="wrap">
 <header>
-<div><h1>편입수학 공식 노트</h1><p class="sub">THE 개념 순서 빈출 공식 68개 · 공식집과 암기 퀴즈</p></div>
-<nav class="tabs" id="tabs"><a href="#quiz" data-v="quiz">퀴즈</a><a href="#book" data-v="book">공식집</a><a href="#stats" data-v="stats">기록</a></nav>
+<div><h1>편입수학 공식 노트</h1><p class="sub">THE 개념 순서 빈출 공식 148개 · 공식집과 암기 퀴즈</p></div>
+<nav class="tabs" id="tabs"><a href="#quiz" data-v="quiz">퀴즈</a><a href="#book" data-v="book">공식집</a><a href="#concept" data-v="concept">개념</a><a href="#type" data-v="type">유형</a><a href="#notes" data-v="notes">오답</a><a href="#stats" data-v="stats">기록</a></nav>
 </header>
 <main id="app"><p class="empty">불러오는 중…</p></main>
 <details id="linkbox"><summary>앱 연동용 고정 링크</summary><p class="meta">이 페이지 주소 끝에 아래 표의 #값을 붙이면 해당 화면이 바로 열립니다. 공식 ID는 공식 데이터 페이지와 같습니다.</p><div class="scroll"><table class="links"><thead><tr><th>#값</th><th>열리는 화면</th></tr></thead><tbody id="links"></tbody></table></div></details>
-<p class="foot">빈출도(★)는 조사 스레드의 편입 출제경향 정리 기준입니다. 풀이 기록은 이 브라우저에만 저장됩니다.</p>
+<p class="foot">빈출도(★)는 조사 스레드의 편입 출제경향 정리 기준입니다. <span id="sync">풀이 기록은 이 브라우저에 저장됩니다.</span></p>
 </div>
 <script type="text/plain" id="data">
 DF-01@@극한@@로피탈 정리@@3@@\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}\frac{f'(x)}{g'(x)}@@$\frac00$ 또는 $\frac\infty\infty$ 꼴이고 우변 극한이 존재할 때@@$0\cdot\infty,\ \infty-\infty,\ 1^\infty,\ 0^0,\ \infty^0$ 꼴은 먼저 분수 꼴로 변형. 몫의 미분과 혼동 금지@@\lim_{x\to a}\frac{f(x)}{g(x)}=\lim_{x\to a}⬚@@\frac{f'(x)}{g'(x)}@@\left(\frac{f(x)}{g(x)}\right)';;\frac{f'g-fg'}{g^2};;\frac{f'(x)}{g(x)}
@@ -109,25 +109,70 @@ DF-07@@미분법@@매개변수 미분@@3@@\frac{dy}{dx}=\frac{dy/dt}{dx/dt},\qqu
 DF-08@@평균값정리@@평균값 정리@@2@@\exists\,c\in(a,b):\ f'(c)=\frac{f(b)-f(a)}{b-a}@@$[a,b]$에서 연속, $(a,b)$에서 미분가능@@조건 하나라도 빠지면 성립 안 함 (예: $[-1,1]$의 $|x|$)@@\exists\,c\in(a,b):\ f'(c)=⬚@@\frac{f(b)-f(a)}{b-a}@@\frac{f(b)+f(a)}{b-a};;\frac{f'(b)-f'(a)}{b-a};;f(b)-f(a)
 DF-09@@곡선@@곡률@@2@@\kappa=\frac{|y''|}{\left(1+y'^2\right)^{3/2}},\qquad\kappa=\frac{\lVert\mathbf r'\times\mathbf r''\rVert}{\lVert\mathbf r'\rVert^3}@@@@지수는 $3/2$, 공간곡선은 분모가 세제곱@@\kappa=\frac{|y''|}{⬚}@@\left(1+y'^2\right)^{3/2}@@\left(1+y'^2\right)^{1/2};;\left(1+y'^2\right)^{2};;1+y'^2
 DF-10@@극좌표@@극좌표 접선 기울기@@1@@\frac{dy}{dx}=\frac{r'\sin\theta+r\cos\theta}{r'\cos\theta-r\sin\theta}@@$x=r\cos\theta,\ y=r\sin\theta$를 $\theta$로 미분@@분모의 부호 −@@\frac{dy}{dx}=\frac{r'\sin\theta+r\cos\theta}{⬚}@@r'\cos\theta-r\sin\theta@@r'\cos\theta+r\sin\theta;;r\cos\theta-r'\sin\theta;;r'\sin\theta-r\cos\theta
+DF-11@@미분법@@역함수 미분@@3@@(f^{-1})'(b)=\frac{1}{f'(a)}\quad(b=f(a))@@$f'(a)\ne0$@@$\frac1{f'(b)}$가 아님: $b=f(a)$를 만족하는 $a$를 먼저 찾음@@(f^{-1})'(b)=⬚\quad(b=f(a))@@\frac{1}{f'(a)}@@\frac{1}{f'(b)};;f'(a);;-\frac{1}{f'(a)}
+DF-12@@미분법@@라이프니츠 공식(n계 도함수)@@2@@(fg)^{(n)}=\sum_{k=0}^{n}\binom nk f^{(k)}g^{(n-k)}@@@@이항계수를 빠뜨리거나 $f^{(n)}g^{(n)}$으로 쓰는 실수. $x^2e^x$처럼 한쪽이 몇 번 미분하면 0이 되는 곱에 사용@@(fg)^{(n)}=\sum_{k=0}^{n}⬚@@\binom nk f^{(k)}g^{(n-k)}@@f^{(k)}g^{(n-k)};;\binom nk f^{(k)}g^{(k)};;\binom nk f^{(n)}g^{(k)}
+DF-13@@미분법@@삼각함수 미분(sec·csc·cot)@@2@@(\sec x)'=\sec x\tan x,\ \ (\csc x)'=-\csc x\cot x,\ \ (\cot x)'=-\csc^2x@@@@co-가 붙은 함수($\csc,\cot$)의 도함수는 앞에 $-$@@(\csc x)'=⬚@@-\csc x\cot x@@\csc x\cot x;;-\csc^2x;;\sec x\tan x
+DF-14@@미분법@@지수·로그함수 미분@@2@@(a^x)'=a^x\ln a,\qquad(\log_ax)'=\frac{1}{x\ln a}@@$a>0,\ a\ne1$@@$(a^x)'$를 $x\,a^{x-1}$로 쓰는 실수(거듭제곱 미분과 혼동)@@(a^x)'=⬚@@a^x\ln a@@x\,a^{x-1};;\frac{a^x}{\ln a};;a^x
+DF-15@@미분법@@역쌍곡선함수 미분@@2@@(\sinh^{-1}x)'=\frac{1}{\sqrt{x^2+1}},\ \ (\cosh^{-1}x)'=\frac{1}{\sqrt{x^2-1}},\ \ (\tanh^{-1}x)'=\frac{1}{1-x^2}@@$\cosh^{-1}$은 $x>1$, $\tanh^{-1}$은 $|x|<1$@@역삼각함수와 근호 안 부호가 반대: $\sin^{-1}$은 $1-x^2$, $\sinh^{-1}$은 $x^2+1$@@(\sinh^{-1}x)'=⬚@@\frac{1}{\sqrt{x^2+1}}@@\frac{1}{\sqrt{1-x^2}};;\frac{1}{\sqrt{x^2-1}};;\frac{1}{1+x^2}
+DF-16@@미분법@@역쌍곡선함수의 로그 꼴@@2@@\sinh^{-1}x=\ln\left(x+\sqrt{x^2+1}\right),\ \ \cosh^{-1}x=\ln\left(x+\sqrt{x^2-1}\right),\ \ \tanh^{-1}x=\frac12\ln\frac{1+x}{1-x}@@$\cosh^{-1}$은 $x\ge1$, $\tanh^{-1}$은 $|x|<1$@@$\tanh^{-1}$에는 $\frac12$이 붙음@@\tanh^{-1}x=⬚@@\frac12\ln\frac{1+x}{1-x}@@\ln\frac{1+x}{1-x};;\frac12\ln\frac{1-x}{1+x};;\ln\left(x+\sqrt{1-x^2}\right)
+DF-17@@미분법@@미분계수의 정의@@2@@f'(a)=\lim_{h\to0}\frac{f(a+h)-f(a)}{h}=\lim_{x\to a}\frac{f(x)-f(a)}{x-a}@@@@$\lim_{h\to0}\frac{f(a+2h)-f(a)}{h}=2f'(a)$처럼 계수를 맞춰야 함@@\lim_{h\to0}\frac{f(a+2h)-f(a-h)}{h}=⬚@@3f'(a)@@f'(a);;2f'(a);;-f'(a)
+DF-18@@미분법@@역삼각함수 항등식@@2@@\sin^{-1}x+\cos^{-1}x=\frac\pi2\ (|x|\le1),\qquad\tan^{-1}x+\tan^{-1}\frac1x=\frac\pi2\ (x>0)@@@@$x<0$이면 $\tan^{-1}x+\tan^{-1}\frac1x=-\frac\pi2$@@\sin^{-1}x+\cos^{-1}x=⬚@@\frac\pi2@@\pi;;0;;1
+DF-19@@평균값정리@@롤·코시 평균값 정리@@2@@f(a)=f(b)\Rightarrow\exists c:\ f'(c)=0;\qquad\frac{f(b)-f(a)}{g(b)-g(a)}=\frac{f'(c)}{g'(c)}@@$[a,b]$ 연속, $(a,b)$ 미분가능, 코시는 $g'\ne0$@@코시 정리는 $f(c)/g(c)$가 아니라 도함수의 비@@\frac{f(b)-f(a)}{g(b)-g(a)}=⬚@@\frac{f'(c)}{g'(c)}@@\frac{f(c)}{g(c)};;f'(c)-g'(c);;\frac{g'(c)}{f'(c)}
+DF-20@@미분의 응용@@극값·변곡점 판정@@3@@f'(a)=0,\ f''(a)>0\Rightarrow\text{극소},\quad f''(a)<0\Rightarrow\text{극대},\quad f''\text{ 부호가 바뀌는 점}=\text{변곡점}@@@@$f''(a)=0$만으로는 변곡점이 아님 ($x^4$의 $x=0$)@@f'(a)=0,\ f''(a)<0\Rightarrow⬚@@\text{극대}@@\text{극소};;\text{변곡점};;\text{판정 불가}
+DF-21@@미분의 응용@@선형근사·미분@@2@@f(x)\approx f(a)+f'(a)(x-a),\qquad dy=f'(x)\,dx@@$x$가 $a$에 가까울 때@@$\sqrt{4.02}\approx2+\frac{1}{4}(0.02)$처럼 $f'(a)$를 곱함@@f(x)\approx f(a)+⬚@@f'(a)(x-a)@@f'(x)(x-a);;f(a)(x-a);;f'(a)x
+DF-22@@미분의 응용@@접선·법선@@2@@\text{접선: }y-f(a)=f'(a)(x-a),\qquad\text{법선 기울기: }-\frac{1}{f'(a)}@@법선은 $f'(a)\ne0$일 때@@법선 기울기를 $\frac1{f'(a)}$로 쓰는 실수 (부호 −)@@\text{법선 기울기}=⬚@@-\frac{1}{f'(a)}@@\frac{1}{f'(a)};;-f'(a);;f'(a)
+DF-23@@미분의 응용@@뉴턴 방법@@1@@x_{n+1}=x_n-\frac{f(x_n)}{f'(x_n)}@@$f'(x_n)\ne0$@@분자·분모를 바꾸거나 부호를 $+$로 쓰는 실수@@x_{n+1}=x_n-⬚@@\frac{f(x_n)}{f'(x_n)}@@\frac{f'(x_n)}{f(x_n)};;f(x_n)f'(x_n);;\frac{f(x_n)}{f''(x_n)}
+DF-24@@미분의 응용@@사선 점근선@@1@@y=mx+n:\quad m=\lim_{x\to\pm\infty}\frac{f(x)}{x},\quad n=\lim_{x\to\pm\infty}\left(f(x)-mx\right)@@@@$m$을 먼저 구한 뒤 $n$을 구함@@m=⬚@@\lim_{x\to\infty}\frac{f(x)}{x}@@\lim_{x\to\infty}f'(x)x;;\lim_{x\to\infty}f(x);;\lim_{x\to\infty}\left(f(x)-x\right)
+DF-25@@곡선@@매개곡선의 곡률@@2@@\kappa=\frac{|x'y''-y'x''|}{\left(x'^2+y'^2\right)^{3/2}}@@$x=x(t),\ y=y(t)$@@분자는 $x'y''-y'x''$ (외적의 크기), 분모 지수 $3/2$@@\kappa=\frac{⬚}{\left(x'^2+y'^2\right)^{3/2}}@@|x'y''-y'x''|@@|x'y''+y'x''|;;|x''y''-x'y'|;;|x'y'-x''y''|
+DF-26@@극좌표@@극좌표와 직교좌표@@2@@x=r\cos\theta,\ \ y=r\sin\theta,\qquad r^2=x^2+y^2,\ \ \tan\theta=\frac yx@@@@$r=2\cos\theta$는 양변에 $r$을 곱해 $x^2+y^2=2x$ (원)@@r^2=⬚@@x^2+y^2@@x^2-y^2;;xy;;\sqrt{x^2+y^2}
 IN-01@@적분기법@@부분적분@@3@@\int u\,dv=uv-\int v\,du@@@@$u$는 LIATE 순서(로그 → 역삼각 → 다항 → 삼각 → 지수)로 선택@@\int u\,dv=uv-⬚@@\int v\,du@@\int u\,dv;;\int uv\,dx;;\int u\,du
 IN-02@@적분기법@@삼각치환@@3@@\sqrt{a^2-x^2}:\ x=a\sin\theta,\quad\sqrt{a^2+x^2}:\ x=a\tan\theta,\quad\sqrt{x^2-a^2}:\ x=a\sec\theta@@@@치환 후 적분 구간과 $dx$도 함께 바꿀 것@@\sqrt{a^2+x^2}:\ x=⬚@@a\tan\theta@@a\sin\theta;;a\sec\theta;;a\cos\theta
 IN-03@@적분기법@@기본 적분표@@3@@\int\frac{dx}{x^2+a^2}=\frac1a\tan^{-1}\frac xa,\ \ \int\frac{dx}{\sqrt{a^2-x^2}}=\sin^{-1}\frac xa,\ \ \int\sec x\,dx=\ln|\sec x+\tan x|@@적분상수 $C$ 생략@@$\tan^{-1}$에는 $\frac1a$가 붙고 $\sin^{-1}$에는 없음@@\int\frac{dx}{x^2+a^2}=⬚+C@@\frac1a\tan^{-1}\frac xa@@\tan^{-1}\frac xa;;a\tan^{-1}\frac xa;;\frac1a\sin^{-1}\frac xa
 IN-04@@적분기법@@왈리스 공식@@3@@\int_0^{\pi/2}\sin^nx\,dx=\frac{n-1}{n}\cdot\frac{n-3}{n-2}\cdots\times\begin{cases}\frac\pi2&n\text{ 짝수}\\1&n\text{ 홀수}\end{cases}@@구간이 $[0,\pi/2]$일 때. $\cos^n x$도 같은 값@@$n$이 짝수일 때만 $\frac\pi2$를 곱함@@\int_0^{\pi/2}\sin^6x\,dx=⬚@@\frac56\cdot\frac34\cdot\frac12\cdot\frac\pi2@@\frac56\cdot\frac34\cdot\frac12;;\frac56\cdot\frac34\cdot\frac12\cdot\pi;;\frac65\cdot\frac43\cdot\frac\pi2
 IN-05@@적분기법@@대칭성(킹 프로퍼티)@@2@@\int_a^b f(x)\,dx=\int_a^b f(a+b-x)\,dx@@@@$\int_0^{\pi/2}\frac{\sin x}{\sin x+\cos x}dx$처럼 두 식을 더해 $2I$를 만드는 문제에 사용@@\int_a^b f(x)\,dx=\int_a^b f(⬚)\,dx@@a+b-x@@b-x;;a-x;;a+b+x
 IN-06@@이상적분@@p-적분@@3@@\int_1^\infty\frac{dx}{x^p}\ \text{수렴}\iff p>1,\qquad\int_0^1\frac{dx}{x^p}\ \text{수렴}\iff p<1@@@@두 경계 조건이 반대. $p=1$은 둘 다 발산@@\int_0^1\frac{dx}{x^p}\ \text{수렴}\iff⬚@@p<1@@p>1;;p\le1;;p\ge1
-IN-07@@이상적분@@감마함수@@3@@\Gamma(n)=\int_0^\infty x^{n-1}e^{-x}dx,\quad\Gamma(n+1)=n\Gamma(n)=n!,\quad\Gamma\left(\tfrac12\right)=\sqrt\pi@@$n>0$@@$\Gamma(n)=(n-1)!$, 지수는 $n-1$@@\int_0^\infty x^{n}e^{-x}dx=⬚@@n!@@(n-1)!;;(n+1)!;;\Gamma(n)
-IN-08@@이상적분@@베타함수@@2@@B(p,q)=\int_0^1x^{p-1}(1-x)^{q-1}dx=\frac{\Gamma(p)\Gamma(q)}{\Gamma(p+q)}@@$p,q>0$@@삼각형: $B(p,q)=2\int_0^{\pi/2}\sin^{2p-1}\theta\cos^{2q-1}\theta\,d\theta$@@B(p,q)=⬚@@\frac{\Gamma(p)\Gamma(q)}{\Gamma(p+q)}@@\Gamma(p)\Gamma(q);;\frac{\Gamma(p+q)}{\Gamma(p)\Gamma(q)};;\frac{\Gamma(p)\Gamma(q)}{\Gamma(pq)}
+IN-07@@이상적분@@감마함수@@3@@\Gamma(n)=\int_0^\infty x^{n-1}e^{-x}dx,\quad\Gamma(n+1)=n\Gamma(n)=n!,\quad\Gamma\left(\tfrac12\right)=\sqrt\pi@@$n>0$ ($n!$ 꼴은 $n$이 0 이상 정수일 때)@@$\Gamma(n)=(n-1)!$, 지수는 $n-1$@@\int_0^\infty x^{n}e^{-x}dx=⬚@@n!@@(n-1)!;;(n+1)!;;\Gamma(n-1)
+IN-08@@이상적분@@베타함수@@2@@B(p,q)=\int_0^1x^{p-1}(1-x)^{q-1}dx=\frac{\Gamma(p)\Gamma(q)}{\Gamma(p+q)}@@$p,q>0$@@삼각함수 꼴: $B(p,q)=2\int_0^{\pi/2}\sin^{2p-1}\theta\cos^{2q-1}\theta\,d\theta$@@B(p,q)=⬚@@\frac{\Gamma(p)\Gamma(q)}{\Gamma(p+q)}@@\Gamma(p)\Gamma(q);;\frac{\Gamma(p+q)}{\Gamma(p)\Gamma(q)};;\frac{\Gamma(p)\Gamma(q)}{\Gamma(pq)}
 IN-09@@이상적분@@가우스 적분@@3@@\int_{-\infty}^{\infty}e^{-x^2}dx=\sqrt\pi@@@@반구간 $\int_0^\infty$는 $\frac{\sqrt\pi}2$@@\int_0^{\infty}e^{-x^2}dx=⬚@@\frac{\sqrt\pi}2@@\sqrt\pi;;\frac\pi2;;\frac{\pi}{4}
 IN-10@@응용@@회전체 부피@@3@@V=\pi\int_a^b[f(x)]^2dx\ (\text{원판, }x\text{축}),\qquad V=2\pi\int_a^b x\,f(x)\,dx\ (\text{원통껍질, }y\text{축})@@@@회전축까지의 거리(반지름)를 먼저 확인@@V_{\text{원통껍질}}=2\pi\int_a^b⬚\,dx@@x\,f(x)@@[f(x)]^2;;f(x);;x^2f(x)
 IN-11@@응용@@곡선 길이@@3@@L=\int\sqrt{1+y'^2}\,dx,\quad L=\int\sqrt{x'^2+y'^2}\,dt,\quad L=\int\sqrt{r^2+r'^2}\,d\theta@@@@극좌표는 $1+$가 아니라 $r^2+$@@L_{\text{극좌표}}=\int\sqrt{⬚}\,d\theta@@r^2+r'^2@@1+r'^2;;r^2-r'^2;;r+r'
-IN-12@@응용@@회전체 겉넓이@@2@@S=2\pi\int_a^b y\sqrt{1+y'^2}\,dx@@$x$축 회전@@둘레 $2\pi y$를 빠뜨리거나 $\sqrt{1+y'^2}$ 대신 $dx$만 씀@@S=2\pi\int_a^b ⬚\,dx@@y\sqrt{1+y'^2}@@\sqrt{1+y'^2};;y^2\sqrt{1+y'^2};;y\,(1+y'^2)
+IN-12@@응용@@회전체 겉넓이@@2@@S=2\pi\int_a^b y\sqrt{1+y'^2}\,dx@@$x$축 회전, $y\ge0$@@둘레 $2\pi y$를 빠뜨리거나 $\sqrt{1+y'^2}$ 대신 $dx$만 씀@@S=2\pi\int_a^b ⬚\,dx@@y\sqrt{1+y'^2}@@\sqrt{1+y'^2};;y^2\sqrt{1+y'^2};;y\,(1+y'^2)
 IN-13@@응용@@극좌표 넓이@@3@@A=\frac12\int_\alpha^\beta r^2\,d\theta@@@@장미곡선 $r=\cos n\theta$ 꽃잎 수: $n$ 홀수면 $n$개, 짝수면 $2n$개@@A=⬚\int_\alpha^\beta r^2\,d\theta@@\frac12@@1;;2;;\pi
 IN-14@@응용@@파푸스 정리@@2@@V=2\pi\,\bar d\cdot A@@$\bar d$: 영역의 무게중심에서 회전축까지 거리, $A$: 영역 넓이@@회전축이 영역을 가로지르면 쓸 수 없음@@V=⬚\cdot A@@2\pi\bar d@@\pi\bar d;;\pi\bar d^2;;2\pi\bar d^2
+IN-15@@적분기법@@적분으로 정의된 함수의 미분@@3@@\frac{d}{dx}\int_{a}^{g(x)}f(t)\,dt=f(g(x))\,g'(x)@@$f$ 연속, $g$ 미분가능 (미적분학 기본정리)@@윗끝이 $x$가 아니면 $g'(x)$를 곱함. 아랫끝도 변수면 $-f(h(x))h'(x)$를 더함@@\frac{d}{dx}\int_{a}^{g(x)}f(t)\,dt=⬚@@f(g(x))\,g'(x)@@f(g(x));;f(x)\,g'(x);;f(g(x))-f(a)
+IN-16@@적분기법@@부분분수@@3@@\frac{1}{(x-a)(x-b)}=\frac{1}{a-b}\left(\frac{1}{x-a}-\frac{1}{x-b}\right)@@$a\ne b$, 분자 차수 < 분모 차수@@분자 차수가 같거나 크면 먼저 나눗셈. 중근은 $\frac{A}{x-a}+\frac{B}{(x-a)^2}$@@\frac{1}{(x-a)(x-b)}=⬚\left(\frac{1}{x-a}-\frac{1}{x-b}\right)@@\frac{1}{a-b}@@\frac{1}{b-a};;a-b;;\frac{1}{a+b}
+IN-17@@적분기법@@반각 공식(삼각 거듭제곱 적분)@@3@@\sin^2x=\frac{1-\cos2x}{2},\qquad\cos^2x=\frac{1+\cos2x}{2},\qquad\sin x\cos x=\frac{\sin2x}{2}@@@@$\sin$은 $1-$, $\cos$은 $1+$. 홀수 거듭제곱은 하나 떼고 치환@@\sin^2x=⬚@@\frac{1-\cos2x}{2}@@\frac{1+\cos2x}{2};;\frac{1-\cos x}{2};;1-\cos2x
+IN-18@@적분기법@@tan(x/2) 치환@@2@@t=\tan\frac x2:\quad\sin x=\frac{2t}{1+t^2},\ \ \cos x=\frac{1-t^2}{1+t^2},\ \ dx=\frac{2\,dt}{1+t^2}@@@@$\sin x,\cos x$의 유리식 적분에 사용. $dx$ 변환을 빠뜨리기 쉬움@@t=\tan\frac x2\Rightarrow dx=⬚@@\frac{2\,dt}{1+t^2}@@\frac{dt}{1+t^2};;\frac{2\,dt}{1-t^2};;2\,dt
+IN-19@@적분기법@@적분표(로그가 나오는 꼴)@@2@@\int\frac{dx}{x^2-a^2}=\frac{1}{2a}\ln\left|\frac{x-a}{x+a}\right|,\qquad\int\frac{dx}{\sqrt{x^2\pm a^2}}=\ln\left|x+\sqrt{x^2\pm a^2}\right|@@적분상수 $C$ 생략@@$x^2+a^2$는 $\tan^{-1}$, $x^2-a^2$는 로그. 계수 $\frac1{2a}$@@\int\frac{dx}{x^2-a^2}=⬚+C@@\frac{1}{2a}\ln\left|\frac{x-a}{x+a}\right|@@\frac1a\tan^{-1}\frac xa;;\frac{1}{2a}\ln\left|\frac{x+a}{x-a}\right|;;\frac{1}{a}\ln\left|\frac{x-a}{x+a}\right|
+IN-20@@적분기법@@삼각함수 적분표@@2@@\int\tan x\,dx=\ln|\sec x|,\ \ \int\cot x\,dx=\ln|\sin x|,\ \ \int\csc x\,dx=\ln|\csc x-\cot x|,\ \ \int\sec^2x\,dx=\tan x@@적분상수 $C$ 생략@@$\int\tan x\,dx=-\ln|\cos x|$와 같은 값@@\int\tan x\,dx=⬚+C@@\ln|\sec x|@@\sec^2x;;\ln|\cos x|;;\ln|\sin x|
+IN-21@@적분기법@@지수×삼각 적분@@2@@\int e^{ax}\sin bx\,dx=\frac{e^{ax}(a\sin bx-b\cos bx)}{a^2+b^2},\quad\int e^{ax}\cos bx\,dx=\frac{e^{ax}(a\cos bx+b\sin bx)}{a^2+b^2}@@적분상수 $C$ 생략@@부분적분 두 번 후 같은 적분이 나오면 이항. 분모 $a^2+b^2$@@\int e^{ax}\sin bx\,dx=\frac{e^{ax}(⬚)}{a^2+b^2}+C@@a\sin bx-b\cos bx@@a\sin bx+b\cos bx;;b\sin bx-a\cos bx;;a\cos bx+b\sin bx
+IN-22@@적분기법@@로그 적분@@2@@\int\ln x\,dx=x\ln x-x,\qquad\int x^n\ln x\,dx=\frac{x^{n+1}}{n+1}\ln x-\frac{x^{n+1}}{(n+1)^2}@@$n\ne-1$, 적분상수 생략@@$u=\ln x,\ dv=dx$로 부분적분@@\int\ln x\,dx=⬚+C@@x\ln x-x@@\frac1x;;x\ln x+x;;\frac{(\ln x)^2}{2}
+IN-23@@정적분@@우함수·기함수 정적분@@3@@f\text{ 기함수}:\ \int_{-a}^af\,dx=0,\qquad f\text{ 우함수}:\ \int_{-a}^af\,dx=2\int_0^af\,dx@@@@구간이 원점 대칭일 때만. 피적분함수를 우·기 부분으로 나눠 보기@@f\text{ 기함수}\Rightarrow\int_{-a}^{a}f(x)\,dx=⬚@@0@@2\int_0^af(x)\,dx;;\int_0^af(x)\,dx;;-2\int_0^af(x)\,dx
+IN-24@@정적분@@정적분과 급수(리만 합)@@3@@\lim_{n\to\infty}\frac1n\sum_{k=1}^{n}f\left(\frac kn\right)=\int_0^1f(x)\,dx@@@@$\frac kn\to x$, $\frac1n\to dx$. $\frac{2}{n}\sum f\left(\frac{2k}{n}\right)$이면 $\int_0^2$@@\lim_{n\to\infty}\frac1n\sum_{k=1}^{n}f\left(\frac kn\right)=⬚@@\int_0^1f(x)\,dx@@\int_0^nf(x)\,dx;;f(1);;\int_1^nf(x)\,dx
+IN-25@@정적분@@함수의 평균값@@2@@f_{\text{avg}}=\frac{1}{b-a}\int_a^bf(x)\,dx,\qquad\exists c:\ f(c)=f_{\text{avg}}@@$f$는 $[a,b]$에서 연속@@$\frac{1}{b-a}$로 나누기를 빠뜨림@@f_{\text{avg}}=⬚\int_a^bf(x)\,dx@@\frac{1}{b-a}@@b-a;;\frac12;;\frac{1}{a-b}
+IN-26@@이상적분@@이상적분 비교판정@@2@@0\le f\le g:\ \int g\ \text{수렴}\Rightarrow\int f\ \text{수렴},\qquad\lim\frac fg=c\ (0<c<\infty)\Rightarrow\text{같이 수렴, 발산}@@@@큰 쪽이 발산해도 작은 쪽은 알 수 없음. 비교 대상은 보통 $p$-적분@@0\le f\le g,\ \int g\ \text{발산}\Rightarrow\int f\ ⬚@@\text{판정 불가}@@\text{발산};;\text{수렴};;\text{절대수렴}
+IN-27@@응용@@두 곡선 사이 넓이@@2@@A=\int_a^b|f(x)-g(x)|\,dx,\qquad A=\int_c^d\left(x_R(y)-x_L(y)\right)dy@@@@교점을 먼저 구하고 위·아래가 바뀌면 구간을 나눔@@A=\int_a^b⬚\,dx@@|f(x)-g(x)|@@f(x)+g(x);;|f(x)|-|g(x)|;;f(x)g(x)
+IN-28@@응용@@단면으로 구하는 부피@@2@@V=\int_a^bA(x)\,dx@@$A(x)$: $x$에서 자른 단면의 넓이@@회전체는 $A(x)=\pi f(x)^2$, 와셔는 $\pi(R^2-r^2)$@@V_{\text{와셔}}=\pi\int_a^b⬚\,dx@@R(x)^2-r(x)^2@@\left(R(x)-r(x)\right)^2;;R(x)-r(x);;R(x)^2+r(x)^2
+IN-29@@응용@@극좌표 두 곡선 사이 넓이@@2@@A=\frac12\int_\alpha^\beta\left(r_1^2-r_2^2\right)d\theta@@$r_1\ge r_2$@@$\frac12\int(r_1-r_2)^2d\theta$로 쓰는 실수@@A=\frac12\int_\alpha^\beta⬚\,d\theta@@\left(r_1^2-r_2^2\right)@@\left(r_1-r_2\right)^2;;\left(r_1-r_2\right);;r_1r_2
+IN-30@@응용@@매개곡선의 넓이@@2@@A=\int_a^by\,dx=\int_{t_1}^{t_2}y(t)\,x'(t)\,dt@@@@$dx$를 $x'(t)dt$로 바꿀 것, $t$ 범위 방향 확인@@A=\int_{t_1}^{t_2}⬚\,dt@@y(t)\,x'(t)@@y(t);;x(t)\,y'(t)\,x'(t);;y'(t)\,x'(t)
+IN-31@@응용@@무게중심@@1@@\bar x=\frac{1}{A}\int_a^bx\left(f(x)-g(x)\right)dx,\qquad\bar y=\frac{1}{A}\int_a^b\frac{f(x)^2-g(x)^2}{2}\,dx@@$A$: 영역 넓이@@$\bar y$에는 $\frac12$과 제곱의 차@@\bar x=\frac{1}{A}\int_a^b⬚\,dx@@x\left(f(x)-g(x)\right)@@\left(f(x)-g(x)\right);;x^2\left(f(x)-g(x)\right);;\frac{f(x)^2-g(x)^2}{2}
 SR-01@@테일러@@매클로린 급수(핵심 5개)@@3@@e^x=\sum\frac{x^n}{n!},\ \sin x=\sum\frac{(-1)^nx^{2n+1}}{(2n+1)!},\ \cos x=\sum\frac{(-1)^nx^{2n}}{(2n)!},\ \frac1{1-x}=\sum x^n,\ \ln(1+x)=\sum_{n\ge1}\frac{(-1)^{n+1}x^n}{n}@@$\frac1{1-x}$, $\ln(1+x)$는 $|x|<1$@@$\sin$은 홀수차, $\cos$는 짝수차@@\sin x=\sum_{n=0}^{\infty}⬚@@\frac{(-1)^nx^{2n+1}}{(2n+1)!}@@\frac{(-1)^nx^{2n}}{(2n)!};;\frac{x^{2n+1}}{(2n+1)!};;\frac{(-1)^nx^{2n+1}}{2n+1}
 SR-02@@테일러@@tan⁻¹x 급수@@2@@\tan^{-1}x=\sum_{n=0}^\infty\frac{(-1)^nx^{2n+1}}{2n+1}@@$|x|\le1$@@분모에 팩토리얼 없음 ($\sin x$와 혼동 주의)@@\tan^{-1}x=\sum_{n=0}^\infty⬚@@\frac{(-1)^nx^{2n+1}}{2n+1}@@\frac{(-1)^nx^{2n+1}}{(2n+1)!};;\frac{(-1)^{n+1}x^n}{n};;\frac{x^{2n+1}}{2n+1}
 SR-03@@급수@@급수 판정법 모음@@3@@L=\lim\left|\frac{a_{n+1}}{a_n}\right|\ \text{또는}\ \lim\sqrt[n]{|a_n|}:\ \ L<1\ \text{절대수렴},\ L>1\ \text{발산},\ L=1\ \text{판정 불가}@@그 밖에 $n$항 판정(발산), 비교·극한비교, 적분, 교대급수 판정@@$\lim a_n=0$이어도 수렴한다는 보장은 없음 (조화급수)@@L=1\Rightarrow⬚@@\text{판정 불가}@@\text{수렴};;\text{발산};;\text{조건수렴}
 SR-04@@급수@@수렴반경@@3@@R=\frac{1}{\lim\left|\frac{a_{n+1}}{a_n}\right|}=\frac{1}{\lim\sqrt[n]{|a_n|}}@@$\sum a_n(x-c)^n$@@양 끝점 $x=c\pm R$은 따로 대입해 판정@@R=\lim_{n\to\infty}⬚@@\left|\frac{a_n}{a_{n+1}}\right|@@\left|\frac{a_{n+1}}{a_n}\right|;;|a_n|;;\sqrt[n]{|a_n|}
 SR-05@@급수@@기하·p급수@@3@@\sum_{n=0}^\infty ar^n=\frac{a}{1-r}\ (|r|<1),\qquad\sum_{n=1}^\infty\frac1{n^p}\ \text{수렴}\iff p>1@@@@시작 항 확인: $\sum_{n=1}^\infty r^n=\frac{r}{1-r}$. $p=1$(조화급수)은 발산@@\sum_{n=1}^{\infty}\frac{1}{n^p}\ \text{수렴}\iff⬚@@p>1@@p\ge1;;p<1;;p>0
+SR-06@@테일러@@테일러 급수 일반식@@3@@f(x)=\sum_{n=0}^{\infty}\frac{f^{(n)}(a)}{n!}(x-a)^n@@$a=0$이면 매클로린 급수@@계수에서 $n!$로 나누기를 빠뜨림. 미분계수는 $x$가 아니라 중심 $a$에서@@f(x)=\sum_{n=0}^{\infty}⬚(x-a)^n@@\frac{f^{(n)}(a)}{n!}@@f^{(n)}(a);;\frac{f^{(n)}(x)}{n!};;\frac{f^{(n)}(a)}{n}
+SR-07@@테일러@@이항급수@@2@@(1+x)^k=\sum_{n=0}^{\infty}\binom kn x^n,\qquad\binom kn=\frac{k(k-1)\cdots(k-n+1)}{n!}@@$|x|<1$, $k$는 실수@@분자는 $k$부터 $n$개를 곱함. $\frac1{\sqrt{1+x}}$ 같은 근사에 사용@@\binom kn=⬚@@\frac{k(k-1)\cdots(k-n+1)}{n!}@@\frac{k(k-1)\cdots(k-n)}{n!};;\frac{k(k-1)\cdots(k-n+1)}{k!};;\frac{k^n}{n!}
+SR-08@@테일러@@테일러 나머지(오차)@@2@@R_n(x)=\frac{f^{(n+1)}(c)}{(n+1)!}(x-a)^{n+1}@@$c$는 $a$와 $x$ 사이@@$n$차 다항식의 오차는 $n+1$차 항@@R_n(x)=⬚(x-a)^{n+1}@@\frac{f^{(n+1)}(c)}{(n+1)!}@@\frac{f^{(n)}(c)}{n!};;\frac{f^{(n+1)}(a)}{n!};;f^{(n+1)}(c)
+SR-09@@테일러@@테일러로 극한 구하기@@3@@\sin x=x-\frac{x^3}{6}+\cdots,\ \cos x=1-\frac{x^2}{2}+\frac{x^4}{24}-\cdots,\ e^x=1+x+\frac{x^2}{2}+\cdots,\ \ln(1+x)=x-\frac{x^2}{2}+\cdots,\ \tan x=x+\frac{x^3}{3}+\cdots@@$x\to0$@@분모 차수까지 전개. 예: $\lim_{x\to0}\frac{x-\sin x}{x^3}=\frac16$@@\lim_{x\to0}\frac{x-\sin x}{x^3}=⬚@@\frac16@@\frac13;;0;;-\frac16
+SR-10@@급수@@망원급수@@3@@\sum_{n=1}^{\infty}\left(b_n-b_{n+1}\right)=b_1-\lim_{n\to\infty}b_n,\qquad\sum_{n=1}^{\infty}\frac{1}{n(n+1)}=1@@$\lim b_n$이 존재할 때@@부분분수로 나눈 뒤 앞뒤가 지워지는 항 확인. $\sum\frac{1}{n(n+2)}=\frac34$@@\sum_{n=1}^{\infty}\frac{1}{n(n+1)}=⬚@@1@@\frac12;;\infty;;\frac34
+SR-11@@급수@@교대급수 판정·오차@@2@@b_n\downarrow0\Rightarrow\sum(-1)^{n}b_n\ \text{수렴},\qquad|S-S_n|\le b_{n+1}@@$b_n>0$, 감소, $\lim b_n=0$@@오차는 첫 번째로 버린 항 $b_{n+1}$ 이하@@|S-S_n|\le⬚@@b_{n+1}@@b_n;;b_1;;\frac{b_n}{2}
+SR-12@@급수@@적분판정법@@2@@f\ \text{양수, 연속, 감소},\ a_n=f(n):\ \sum a_n\ \text{과}\ \int_1^\infty f(x)\,dx\ \text{는 같이 수렴, 발산}@@@@급수의 합이 적분값과 같다는 뜻은 아님@@\sum\frac{1}{n\ln n}\ ⬚@@\text{발산}@@\text{수렴};;\text{절대수렴};;\text{조건수렴}
+SR-13@@급수@@비교·극한비교 판정@@3@@\lim_{n\to\infty}\frac{a_n}{b_n}=c\ (0<c<\infty)\Rightarrow\sum a_n,\ \sum b_n\ \text{같이 수렴, 발산}@@$a_n,b_n>0$@@비교 대상 $b_n$은 최고차항끼리 남긴 $p$급수·기하급수@@\sum\frac{n+1}{n^3+2}\ ⬚@@\text{수렴}@@\text{발산};;\text{판정 불가};;\text{조건수렴}
+SR-14@@급수@@절대수렴·조건수렴@@2@@\sum|a_n|\ \text{수렴}\Rightarrow\text{절대수렴};\qquad\sum a_n\ \text{수렴},\ \sum|a_n|\ \text{발산}\Rightarrow\text{조건수렴}@@@@절대수렴하면 수렴. $\sum\frac{(-1)^n}{n}$은 조건수렴@@\sum\frac{(-1)^{n+1}}{n}\ ⬚@@\text{조건수렴}@@\text{절대수렴};;\text{발산};;\text{진동}
+SR-15@@테일러@@멱급수 항별 미분·적분@@2@@\sum_{n=1}^{\infty}nx^{n-1}=\frac{1}{(1-x)^2},\qquad\sum_{n=1}^{\infty}nx^{n}=\frac{x}{(1-x)^2}@@$|x|<1$. 수렴반경은 그대로@@끝점 수렴 여부는 바뀔 수 있음@@\sum_{n=1}^{\infty}nx^{n}=⬚@@\frac{x}{(1-x)^2}@@\frac{1}{(1-x)^2};;\frac{x}{1-x};;\frac{x^2}{(1-x)^2}
+SR-16@@급수@@유명한 급수의 합@@2@@\sum_{n=1}^{\infty}\frac1{n^2}=\frac{\pi^2}{6},\quad\sum_{n=1}^{\infty}\frac{(-1)^{n+1}}{n}=\ln2,\quad\sum_{n=0}^{\infty}\frac{(-1)^n}{2n+1}=\frac\pi4,\quad\sum_{n=0}^{\infty}\frac1{n!}=e@@@@각각 $\zeta(2)$, $\ln(1+x)$, $\tan^{-1}x$, $e^x$에 $x=1$ 대입@@\sum_{n=1}^{\infty}\frac{(-1)^{n+1}}{n}=⬚@@\ln2@@\frac\pi4;;1;;\frac{\pi^2}{12}
+SR-17@@테일러@@쌍곡선함수 급수@@1@@\sinh x=\sum\frac{x^{2n+1}}{(2n+1)!},\qquad\cosh x=\sum\frac{x^{2n}}{(2n)!}@@모든 $x$@@$\sin,\cos$ 급수에서 $(-1)^n$만 뺀 꼴@@\cosh x=\sum_{n=0}^{\infty}⬚@@\frac{x^{2n}}{(2n)!}@@\frac{(-1)^nx^{2n}}{(2n)!};;\frac{x^{2n+1}}{(2n+1)!};;\frac{x^{n}}{n!}
 LA-01@@행렬식@@행렬식 성질@@3@@\det(AB)=\det A\det B,\ \ \det A^T=\det A,\ \ \det(kA)=k^n\det A,\ \ \det A^{-1}=\frac1{\det A}@@$A$는 $n\times n$@@$\det(kA)$는 $k$가 아니라 $k^n$. $\det(A+B)\ne\det A+\det B$@@\det(kA)=⬚\det A@@k^n@@k;;nk;;k^{n-1}
 LA-02@@역행렬@@2×2 역행렬@@3@@\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\frac{1}{ad-bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}@@$ad-bc\neq0$@@대각 성분은 자리 바꿈, 비대각 성분은 부호만 바꿈@@\begin{pmatrix}a&b\\c&d\end{pmatrix}^{-1}=\frac{1}{ad-bc}⬚@@\begin{pmatrix}d&-b\\-c&a\end{pmatrix}@@\begin{pmatrix}a&-b\\-c&d\end{pmatrix};;\begin{pmatrix}d&b\\c&a\end{pmatrix};;\begin{pmatrix}-d&b\\c&-a\end{pmatrix}
 LA-03@@역행렬@@수반행렬@@2@@A^{-1}=\frac{\operatorname{adj}A}{\det A},\qquad\det(\operatorname{adj}A)=(\det A)^{n-1}@@$A$는 $n\times n$, $\det A\ne0$@@$\operatorname{adj}A$는 여인수행렬의 전치@@\det(\operatorname{adj}A)=⬚@@(\det A)^{n-1}@@(\det A)^{n};;\frac1{\det A};;(\det A)^{n+1}
@@ -135,15 +180,26 @@ LA-04@@연립방정식@@크래머 공식@@2@@x_i=\frac{\det A_i}{\det A}@@$A_i$:
 LA-05@@벡터공간@@차원 정리@@3@@\operatorname{rank}A+\operatorname{nullity}A=n@@$A$는 $m\times n$, $n$은 열의 수@@행의 수 $m$과 혼동@@A_{m\times n}:\ \operatorname{rank}A+\operatorname{nullity}A=⬚@@n@@m;;m+n;;\min(m,n)
 LA-06@@벡터공간@@랭크 성질@@2@@\operatorname{rank}A=\operatorname{rank}A^T,\qquad\operatorname{rank}(AB)\le\min(\operatorname{rank}A,\operatorname{rank}B)@@@@행렬을 곱해도 랭크는 늘지 않음@@\operatorname{rank}(AB)\le⬚@@\min(\operatorname{rank}A,\operatorname{rank}B)@@\max(\operatorname{rank}A,\operatorname{rank}B);;\operatorname{rank}A+\operatorname{rank}B;;\operatorname{rank}A\cdot\operatorname{rank}B
 LA-07@@고윳값@@특성방정식@@3@@\det(A-\lambda I)=0,\qquad\sum\lambda_i=\operatorname{tr}A,\qquad\prod\lambda_i=\det A@@중복 고윳값은 중복도만큼 셈@@합은 대각합, 곱은 행렬식@@\lambda_1\lambda_2\cdots\lambda_n=⬚@@\det A@@\operatorname{tr}A;;\operatorname{rank}A;;1
-LA-08@@고윳값@@고윳값 성질@@3@@A^k\to\lambda^k,\quad A^{-1}\to\frac1\lambda,\quad A+cI\to\lambda+c,\quad A^T\to\lambda@@고유벡터는 $A^T$를 빼고 그대로@@$A^T$는 고윳값만 같고 고유벡터는 다름@@A\mathbf v=\lambda\mathbf v\Rightarrow A^{-1}\mathbf v=⬚@@\frac1\lambda\mathbf v@@\lambda\mathbf v;;-\lambda\mathbf v;;\lambda^{-n}\mathbf v
+LA-08@@고윳값@@고윳값 성질@@3@@A^k\to\lambda^k,\quad A^{-1}\to\frac1\lambda,\quad A+cI\to\lambda+c,\quad A^T\to\lambda@@고유벡터는 $A^T$를 빼고 그대로. $A^{-1}$은 $\lambda\ne0$일 때@@$A^T$는 고윳값만 같고 고유벡터는 다름@@A\mathbf v=\lambda\mathbf v\Rightarrow A^{-1}\mathbf v=⬚@@\frac1\lambda\mathbf v@@\lambda\mathbf v;;-\lambda\mathbf v;;\lambda^{-n}\mathbf v
 LA-09@@고윳값@@케일리-해밀턴@@3@@p(\lambda)=\det(A-\lambda I)\Rightarrow p(A)=O;\qquad 2\times2:\ A^2-(\operatorname{tr}A)A+(\det A)I=O@@@@상수항에 $I$를 붙여야 함. 고차 거듭제곱·역행렬 계산에 사용@@2\times2:\ A^2-(\operatorname{tr}A)A+⬚=O@@(\det A)I@@\det A;;(\operatorname{tr}A)I;;I
 LA-10@@대각화@@대각화@@3@@A=PDP^{-1},\qquad A^n=PD^nP^{-1}@@$n$개의 일차독립 고유벡터가 필요. 대칭행렬은 항상 직교대각화 가능@@$P$의 열(고유벡터) 순서와 $D$의 대각 순서를 맞춰야 함@@A^n=⬚@@PD^nP^{-1}@@P^nD^nP^{-n};;P^{-1}D^nP;;D^n
 LA-11@@내적공간@@정사영@@2@@\operatorname{proj}_{\mathbf u}\mathbf v=\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert^2}\mathbf u@@@@분모는 $\lVert\mathbf u\rVert$가 아니라 제곱@@\operatorname{proj}_{\mathbf u}\mathbf v=⬚@@\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert^2}\mathbf u@@\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert}\mathbf u;;\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf v\rVert^2}\mathbf v;;\frac{\mathbf v\cdot\mathbf u}{\lVert\mathbf u\rVert^2}\mathbf v
 LA-12@@내적공간@@최소제곱해@@2@@A^TA\hat{\mathbf x}=A^T\mathbf b@@$A\mathbf x=\mathbf b$의 해가 없을 때의 근사해@@양변에 $A^T$를 곱함 ($AA^T$가 아님)@@⬚\hat{\mathbf x}=A^T\mathbf b@@A^TA@@AA^T;;A;;A^{-1}
 LA-13@@이차형식@@이차형식 판정@@1@@\mathbf x^TA\mathbf x>0\ (\forall\mathbf x\ne\mathbf 0)\iff A\text{의 고윳값이 모두 양수}@@$A$는 대칭행렬@@성분이 모두 양수라고 양의 정부호인 것은 아님@@\mathbf x^TA\mathbf x>0\ (\forall\mathbf x\ne\mathbf 0)\iff⬚@@\text{고윳값이 모두 양수}@@\det A>0;;\operatorname{tr}A>0;;\text{성분이 모두 양수}
+LA-14@@내적공간@@직교행렬@@2@@Q^TQ=I\iff Q^{-1}=Q^T,\qquad\det Q=\pm1,\qquad\lVert Q\mathbf x\rVert=\lVert\mathbf x\rVert@@$Q$는 정사각행렬, 열벡터가 정규직교@@열끼리 직교여도 길이가 1이 아니면 직교행렬이 아님@@Q\text{가 직교행렬}\Rightarrow Q^{-1}=⬚@@Q^T@@Q;;-Q^T;;\frac{1}{\det Q}Q
+LA-15@@행렬식@@행 연산과 행렬식@@3@@\text{두 행 교환: }-\det A,\quad\text{한 행 }k\text{배: }k\det A,\quad\text{한 행의 배수를 다른 행에 더함: 그대로}@@@@삼각행렬의 행렬식은 대각성분의 곱@@\text{두 행 교환}\Rightarrow\det=⬚@@-\det A@@\det A;;0;;\frac{1}{\det A}
+LA-16@@역행렬@@역행렬·전치 성질@@3@@(AB)^{-1}=B^{-1}A^{-1},\quad(AB)^T=B^TA^T,\quad(A^T)^{-1}=(A^{-1})^T@@$A,B$ 가역@@곱의 역행렬·전치는 순서가 뒤집힘@@(AB)^{-1}=⬚@@B^{-1}A^{-1}@@A^{-1}B^{-1};;(BA)^{-1}A;;A^{-1}B
+LA-17@@역행렬@@가역행렬 동치 조건@@3@@A\ \text{가역}\iff\det A\ne0\iff\operatorname{rank}A=n\iff A\mathbf x=\mathbf 0\text{의 해는 }\mathbf 0\text{뿐}\iff0\text{은 고윳값이 아님}@@$A$는 $n\times n$@@고윳값에 0이 있으면 $\det A=0$ (곱이 0)@@A\ \text{가역}\iff\operatorname{rank}A=⬚@@n@@n-1;;0;;1
+LA-18@@연립방정식@@해의 개수 판정@@3@@\operatorname{rank}A=\operatorname{rank}[A\,|\,\mathbf b]=n:\text{ 유일해},\ \ =r<n:\text{ 무수히 많음},\ \ \operatorname{rank}A<\operatorname{rank}[A\,|\,\mathbf b]:\text{ 해 없음}@@$n$은 미지수 개수@@무수히 많을 때 자유변수 개수는 $n-r$@@\operatorname{rank}A<\operatorname{rank}[A\,|\,\mathbf b]\Rightarrow⬚@@\text{해 없음}@@\text{유일해};;\text{무수히 많음};;\text{자명해만}
+LA-19@@선형변환@@선형변환의 표준행렬@@2@@T(\mathbf x)=A\mathbf x,\qquad A=\begin{pmatrix}T(\mathbf e_1)&\cdots&T(\mathbf e_n)\end{pmatrix}@@@@$T(\mathbf e_i)$를 행이 아니라 열로 놓음@@A\text{의 }i\text{번째 열}=⬚@@T(\mathbf e_i)@@\mathbf e_i;;T^{-1}(\mathbf e_i);;T(\mathbf e_i)^T
+LA-20@@선형변환@@핵·치역 차원정리@@2@@T:V\to W:\quad\dim\ker T+\dim\operatorname{Im}T=\dim V@@@@$\dim W$가 아니라 정의역 $V$의 차원@@\dim\ker T+\dim\operatorname{Im}T=⬚@@\dim V@@\dim W;;\dim V+\dim W;;\operatorname{rank}T
+LA-21@@내적공간@@그람-슈미트@@2@@\mathbf u_1=\mathbf v_1,\quad\mathbf u_2=\mathbf v_2-\frac{\mathbf v_2\cdot\mathbf u_1}{\mathbf u_1\cdot\mathbf u_1}\mathbf u_1,\ \ \ldots@@@@정규직교 기저는 마지막에 각각 길이로 나눔@@\mathbf u_2=\mathbf v_2-⬚@@\frac{\mathbf v_2\cdot\mathbf u_1}{\mathbf u_1\cdot\mathbf u_1}\mathbf u_1@@\frac{\mathbf v_2\cdot\mathbf u_1}{\mathbf v_2\cdot\mathbf v_2}\mathbf u_1;;\frac{\mathbf v_2\cdot\mathbf u_1}{\mathbf u_1\cdot\mathbf u_1}\mathbf v_2;;(\mathbf v_2\cdot\mathbf u_1)\mathbf u_1
+LA-22@@고윳값@@대칭행렬 성질@@2@@A^T=A\Rightarrow\text{고윳값은 실수, 다른 고윳값의 고유벡터는 직교},\ A=QDQ^T@@$Q$는 직교행렬@@대칭이면 중근이 있어도 항상 대각화 가능@@A^T=A\Rightarrow A=Q⬚Q^T@@D@@A;;Q;;D^{-1}
+LA-23@@고윳값@@닮은 행렬@@2@@B=P^{-1}AP\Rightarrow\det B=\det A,\ \operatorname{tr}B=\operatorname{tr}A,\ \text{고윳값, 랭크 같음}@@@@고유벡터는 같지 않음 ($P^{-1}\mathbf v$로 바뀜)@@B=P^{-1}AP\Rightarrow\operatorname{tr}B=⬚@@\operatorname{tr}A@@\operatorname{tr}P\cdot\operatorname{tr}A;;\operatorname{tr}A^{-1};;n\operatorname{tr}A
+LA-24@@벡터@@외적·삼중곱@@2@@\lVert\mathbf a\times\mathbf b\rVert=\lVert\mathbf a\rVert\lVert\mathbf b\rVert\sin\theta=\text{평행사변형 넓이},\qquad|\mathbf a\cdot(\mathbf b\times\mathbf c)|=\text{평행육면체 부피}@@@@삼각형 넓이는 $\frac12$, 사면체 부피는 $\frac16$@@\text{평행육면체 부피}=⬚@@|\mathbf a\cdot(\mathbf b\times\mathbf c)|@@\lVert\mathbf a\times\mathbf b\rVert;;\frac16|\mathbf a\cdot(\mathbf b\times\mathbf c)|;;|\mathbf a\cdot\mathbf b|\,\lVert\mathbf c\rVert
 MV-01@@편미분@@연쇄법칙@@3@@\frac{dz}{dt}=\frac{\partial f}{\partial x}\frac{dx}{dt}+\frac{\partial f}{\partial y}\frac{dy}{dt}@@$z=f(x,y),\ x=x(t),\ y=y(t)$@@경로마다 곱하고 모두 더함@@\frac{dz}{dt}=⬚@@f_x\frac{dx}{dt}+f_y\frac{dy}{dt}@@f_x f_y;;f_x+f_y;;f_x\frac{dy}{dt}+f_y\frac{dx}{dt}
 MV-02@@편미분@@방향도함수·그래디언트@@3@@D_{\mathbf u}f=\nabla f\cdot\mathbf u,\qquad\max_{\mathbf u}D_{\mathbf u}f=\lVert\nabla f\rVert@@$\mathbf u$는 단위벡터@@주어진 방향벡터를 단위벡터로 만들기 빠뜨림@@\max_{\mathbf u}D_{\mathbf u}f=⬚@@\lVert\nabla f\rVert@@\nabla f;;\lVert\nabla f\rVert^2;;-\lVert\nabla f\rVert
-MV-03@@편미분@@접평면@@3@@\nabla F(P)\cdot(x-x_0,\,y-y_0,\,z-z_0)=0@@곡면 $F(x,y,z)=0$ 위의 점 $P(x_0,y_0,z_0)$@@$z=f(x,y)$이면 $F=f(x,y)-z$로 놓기@@⬚\cdot(x-x_0,\,y-y_0,\,z-z_0)=0@@\nabla F(P)@@(x_0,y_0,z_0);;F(P);;\nabla F(\mathbf 0)
+MV-03@@편미분@@접평면@@3@@\nabla F(P)\cdot(x-x_0,\,y-y_0,\,z-z_0)=0@@곡면 $F(x,y,z)=0$ 위의 점 $P(x_0,y_0,z_0)$@@$z=f(x,y)$이면 $F=f(x,y)-z$로 놓기@@⬚\cdot(x-x_0,\,y-y_0,\,z-z_0)=0@@\nabla F(P)@@(x_0,y_0,z_0);;F(P);;\nabla F(x,y,z)
 MV-04@@극값@@2계 도함수 판정@@3@@D=f_{xx}f_{yy}-f_{xy}^2:\ \ D>0,f_{xx}>0\ \text{극소};\ D>0,f_{xx}<0\ \text{극대};\ D<0\ \text{안장점}@@임계점 $(f_x=f_y=0)$에서@@$D=0$이면 판정 불가@@D<0\Rightarrow⬚@@\text{안장점}@@\text{극대};;\text{극소};;\text{판정 불가}
 MV-05@@극값@@라그랑주 승수법@@3@@\nabla f=\lambda\nabla g,\quad g=0@@제약조건 $g=0$@@제약이 2개면 $\nabla f=\lambda\nabla g+\mu\nabla h$. 경계점도 확인@@\nabla f=⬚,\quad g=0@@\lambda\nabla g@@\nabla g;;\lambda g;;\lambda\nabla f
 MV-06@@중적분@@극좌표 변환@@3@@\iint_R f\,dA=\iint f(r\cos\theta,r\sin\theta)\,r\,dr\,d\theta@@@@야코비안 $r$ 빠뜨림 주의@@dA=⬚@@r\,dr\,d\theta@@dr\,d\theta;;r^2\,dr\,d\theta;;\frac1r\,dr\,d\theta
@@ -156,7 +212,19 @@ MV-12@@선적분@@그린 정리@@3@@\oint_C P\,dx+Q\,dy=\iint_D\left(\frac{\part
 MV-13@@면적분@@스토크스 정리@@3@@\oint_C\mathbf F\cdot d\mathbf r=\iint_S(\nabla\times\mathbf F)\cdot d\mathbf S@@$C$는 $S$의 경계@@$C$의 방향과 $S$의 법선이 오른손 법칙으로 맞아야 함@@\oint_C\mathbf F\cdot d\mathbf r=\iint_S⬚\cdot d\mathbf S@@(\nabla\times\mathbf F)@@(\nabla\cdot\mathbf F);;\mathbf F;;\nabla f
 MV-14@@면적분@@발산정리@@3@@\iint_S\mathbf F\cdot d\mathbf S=\iiint_E\nabla\cdot\mathbf F\,dV@@$S$는 닫힌 곡면, 법선은 바깥 방향@@닫히지 않은 곡면은 뚜껑을 덮어 계산한 뒤 빼기@@\iint_S\mathbf F\cdot d\mathbf S=\iiint_E⬚\,dV@@\nabla\cdot\mathbf F@@\nabla\times\mathbf F;;\lVert\mathbf F\rVert;;\nabla f
 MV-15@@면적분@@면적분 공식@@2@@z=g(x,y):\quad dS=\sqrt{1+g_x^2+g_y^2}\,dA@@@@곡면적은 $\iint_S dS$@@dS=\sqrt{⬚}\,dA@@1+g_x^2+g_y^2@@g_x^2+g_y^2;;1+g_x+g_y;;1-g_x^2-g_y^2
-EM-01@@미분방정식@@1계 선형 ODE@@3@@y'+P(x)y=Q(x):\quad\mu=e^{\int P\,dx},\quad y=\frac1\mu\int\mu Q\,dx@@$y'$의 계수를 1로 만든 뒤 $P$를 읽음@@적분상수 $C$는 적분 안에서 함께 $\frac1\mu$를 곱함@@\mu(x)=⬚@@e^{\int P(x)\,dx}@@e^{-\int P(x)\,dx};;\int P(x)\,dx;;e^{\int Q(x)\,dx}
+MV-16@@면적분@@매개곡면의 넓이 요소@@2@@\mathbf r(u,v):\quad dS=\lVert\mathbf r_u\times\mathbf r_v\rVert\,du\,dv,\qquad d\mathbf S=(\mathbf r_u\times\mathbf r_v)\,du\,dv@@@@내적이 아니라 외적의 크기. $z=g(x,y)$이면 MV-15와 같아짐@@dS=⬚\,du\,dv@@\lVert\mathbf r_u\times\mathbf r_v\rVert@@\mathbf r_u\cdot\mathbf r_v;;\lVert\mathbf r_u\rVert\lVert\mathbf r_v\rVert;;\lVert\mathbf r_u\times\mathbf r_v\rVert^2
+MV-17@@공간도형@@점과 평면 사이 거리@@3@@d=\frac{|ax_0+by_0+cz_0+d|}{\sqrt{a^2+b^2+c^2}}@@평면 $ax+by+cz+d=0$, 점 $(x_0,y_0,z_0)$@@분모는 법선벡터의 길이(제곱근)@@d=\frac{|ax_0+by_0+cz_0+d|}{⬚}@@\sqrt{a^2+b^2+c^2}@@a^2+b^2+c^2;;|a+b+c|;;\sqrt{x_0^2+y_0^2+z_0^2}
+MV-18@@공간도형@@직선·평면의 방정식@@2@@\text{평면: }a(x-x_0)+b(y-y_0)+c(z-z_0)=0,\qquad\text{직선: }\frac{x-x_0}{l}=\frac{y-y_0}{m}=\frac{z-z_0}{n}@@$(a,b,c)$는 법선벡터, $(l,m,n)$은 방향벡터@@두 벡터로 평면을 만들 땐 외적이 법선벡터@@\text{평면의 법선벡터}=⬚\ (\mathbf u,\mathbf v\text{가 평면 위})@@\mathbf u\times\mathbf v@@\mathbf u+\mathbf v;;\mathbf u\cdot\mathbf v;;\mathbf u-\mathbf v
+MV-19@@편미분@@음함수 편미분@@3@@F(x,y,z)=0\Rightarrow\frac{\partial z}{\partial x}=-\frac{F_x}{F_z},\quad\frac{\partial z}{\partial y}=-\frac{F_y}{F_z}@@$F_z\ne0$@@부호 $-$와 분모 $F_z$@@\frac{\partial z}{\partial x}=⬚@@-\frac{F_x}{F_z}@@\frac{F_x}{F_z};;-\frac{F_z}{F_x};;-\frac{F_x}{F_y}
+MV-20@@편미분@@전미분·선형근사@@2@@dz=f_x\,dx+f_y\,dy,\qquad f(x,y)\approx f(a,b)+f_x(a,b)(x-a)+f_y(a,b)(y-b)@@@@오차 추정은 $|dz|$로@@dz=⬚@@f_x\,dx+f_y\,dy@@f_x\,dy+f_y\,dx;;f_xf_y\,dx\,dy;;(f_x+f_y)(dx+dy)
+MV-21@@편미분@@이변수 극한 존재 판정@@2@@\lim_{(x,y)\to(0,0)}f\ \text{존재}\Rightarrow\text{모든 경로에서 같은 값}@@@@$y=mx$ 대입 값이 $m$에 따라 다르면 극한 없음. 같아도 $y=x^2$ 등 다른 경로 확인@@\lim_{(x,y)\to(0,0)}\frac{xy}{x^2+y^2}\ ⬚@@\text{존재하지 않음}@@=0;;=\frac12;;=1
+MV-22@@중적분@@구면좌표 변환@@2@@x=\rho\sin\phi\cos\theta,\quad y=\rho\sin\phi\sin\theta,\quad z=\rho\cos\phi@@$\phi$는 $z$축에서 잰 각@@$z$에는 $\cos\phi$, $x,y$에는 $\sin\phi$@@z=⬚@@\rho\cos\phi@@\rho\sin\phi;;\rho\cos\theta;;\rho\sin\phi\cos\theta
+MV-23@@선적분@@벡터장 선적분@@3@@\int_C\mathbf F\cdot d\mathbf r=\int_a^b\mathbf F(\mathbf r(t))\cdot\mathbf r'(t)\,dt=\int_CP\,dx+Q\,dy+R\,dz@@@@$\mathbf r'(t)$를 곱하는 것을 빠뜨림. 방향을 바꾸면 부호 반대@@\int_C\mathbf F\cdot d\mathbf r=\int_a^b⬚\,dt@@\mathbf F(\mathbf r(t))\cdot\mathbf r'(t)@@\mathbf F(\mathbf r(t))\,\lVert\mathbf r'(t)\rVert;;\mathbf F(\mathbf r(t))\cdot\mathbf r(t);;\mathbf F(t)
+MV-24@@선적분@@스칼라 선적분·호의 길이@@2@@\int_Cf\,ds=\int_a^bf(\mathbf r(t))\,\lVert\mathbf r'(t)\rVert\,dt,\qquad L=\int_a^b\lVert\mathbf r'(t)\rVert\,dt@@@@방향과 관계없음 (벡터 선적분과 다름)@@\int_Cf\,ds=\int_a^bf(\mathbf r(t))⬚\,dt@@\lVert\mathbf r'(t)\rVert@@\cdot\mathbf r'(t);;\lVert\mathbf r(t)\rVert;;\lVert\mathbf r'(t)\rVert^2
+MV-25@@선적분@@2차원 보존장 판정@@3@@\mathbf F=(P,Q):\ \ \frac{\partial P}{\partial y}=\frac{\partial Q}{\partial x}\iff\mathbf F=\nabla f@@영역이 단순연결@@$P_x=Q_y$로 쓰는 실수@@\mathbf F=(P,Q)\ \text{보존장}\iff⬚@@P_y=Q_x@@P_x=Q_y;;P_y=-Q_x;;P_x+Q_y=0
+MV-26@@선적분@@그린 정리로 넓이@@2@@A=\frac12\oint_C\left(x\,dy-y\,dx\right)=\oint_Cx\,dy=-\oint_Cy\,dx@@$C$는 반시계 방향@@$\frac12$과 부호를 빠뜨림@@A=\frac12\oint_C⬚@@\left(x\,dy-y\,dx\right)@@\left(x\,dx-y\,dy\right);;\left(y\,dx-x\,dy\right);;\left(x\,dy+y\,dx\right)
+MV-27@@벡터해석@@라플라시안·벡터 항등식@@1@@\nabla^2f=f_{xx}+f_{yy}+f_{zz},\qquad\nabla\cdot(f\mathbf F)=\nabla f\cdot\mathbf F+f\,\nabla\cdot\mathbf F@@@@$\nabla\cdot\nabla f=\nabla^2f$@@\nabla\cdot(\nabla f)=⬚@@\nabla^2f@@\mathbf 0;;\nabla\times\nabla f;;\lVert\nabla f\rVert^2
+EM-01@@미분방정식@@1계 선형 ODE@@3@@y'+P(x)y=Q(x):\quad\mu=e^{\int P\,dx},\quad y=\frac1\mu\int\mu Q\,dx@@$y'$의 계수를 1로 만든 뒤 $P$를 읽음@@$y=\frac1\mu\left(\int\mu Q\,dx+C\right)$: 적분상수 $C$에도 $\frac1\mu$가 곱해짐@@\mu(x)=⬚@@e^{\int P(x)\,dx}@@e^{-\int P(x)\,dx};;\int P(x)\,dx;;e^{\int Q(x)\,dx}
 EM-02@@미분방정식@@완전미분방정식@@3@@M\,dx+N\,dy=0\ \text{완전}\iff\frac{\partial M}{\partial y}=\frac{\partial N}{\partial x}@@@@$M_x=N_y$로 바꿔 쓰는 실수@@M\,dx+N\,dy=0\ \text{완전}\iff⬚@@M_y=N_x@@M_x=N_y;;M_y=-N_x;;M=N
 EM-03@@미분방정식@@베르누이 방정식@@2@@y'+Py=Qy^n\ \Rightarrow\ v=y^{1-n}@@$n\ne0,1$@@치환 후 1계 선형으로 풂@@v=⬚@@y^{1-n}@@y^{n};;y^{n-1};;y^{1+n}
 EM-04@@미분방정식@@2계 상수계수 동차@@3@@\text{서로 다른 실근: }c_1e^{r_1x}+c_2e^{r_2x},\ \ \text{중근: }(c_1+c_2x)e^{rx},\ \ \alpha\pm\beta i:\ e^{\alpha x}(c_1\cos\beta x+c_2\sin\beta x)@@$ay''+by'+cy=0$, 특성방정식 $ar^2+br+c=0$@@중근에서 $x$를 곱한 항을 빠뜨림@@r_1=r_2=r\Rightarrow y=⬚@@(c_1+c_2x)e^{rx}@@c_1e^{rx}+c_2e^{rx};;(c_1+c_2x^2)e^{rx};;c_1e^{rx}+c_2e^{-rx}
@@ -167,7 +235,20 @@ EM-08@@라플라스@@도함수의 변환@@3@@\mathcal L\{y'\}=sY-y(0),\qquad\mat
 EM-09@@라플라스@@합성곱@@2@@\mathcal L\{f*g\}=F(s)G(s),\qquad(f*g)(t)=\int_0^tf(\tau)g(t-\tau)\,d\tau@@@@역변환에서 $F(s)G(s)$ 꼴이면 합성곱으로@@\mathcal L\{f*g\}=⬚@@F(s)G(s)@@F(s)+G(s);;\frac{F(s)}{G(s)};;F(s)*G(s)
 EM-10@@푸리에@@푸리에 급수 계수@@1@@f(x)=\frac{a_0}2+\sum\left(a_n\cos\frac{n\pi x}L+b_n\sin\frac{n\pi x}L\right),\quad a_n=\frac1L\int_{-L}^{L}f\cos\frac{n\pi x}L\,dx@@주기 $2L$, $b_n$은 $\sin$으로 같은 방식@@우함수면 $b_n=0$, 기함수면 $a_n=0$@@f\text{ 우함수}\Rightarrow⬚@@b_n=0@@a_n=0;;a_0=0;;a_n=b_n
 EM-11@@라플라스@@최종값·초기값 정리@@1@@\lim_{t\to\infty}f(t)=\lim_{s\to0}sF(s),\qquad\lim_{t\to0^+}f(t)=\lim_{s\to\infty}sF(s)@@최종값 정리는 $sF(s)$의 극이 모두 좌반평면일 때만@@$F(s)$가 아니라 $sF(s)$@@\lim_{t\to\infty}f(t)=⬚@@\lim_{s\to0}sF(s)@@\lim_{s\to\infty}sF(s);;\lim_{s\to0}F(s);;\lim_{s\to\infty}F(s)
+EM-12@@라플라스@@t를 곱한 함수의 변환@@2@@\mathcal L\{tf(t)\}=-F'(s),\qquad\mathcal L\{t^nf(t)\}=(-1)^nF^{(n)}(s)@@@@부호 $-$를 빠뜨림. $\mathcal L\{t\sin bt\}=\frac{2bs}{(s^2+b^2)^2}$처럼 사용@@\mathcal L\{tf(t)\}=⬚@@-F'(s)@@F'(s);;sF(s);;\frac{F(s)}{s}
+EM-13@@미분방정식@@변수분리형@@3@@\frac{dy}{dx}=g(x)h(y)\Rightarrow\int\frac{dy}{h(y)}=\int g(x)\,dx@@$h(y)\ne0$@@$h(y)=0$인 상수해를 놓치기 쉬움@@\frac{dy}{dx}=g(x)h(y)\Rightarrow\int⬚=\int g(x)\,dx@@\frac{dy}{h(y)}@@h(y)\,dy;;\frac{dx}{h(y)};;\frac{dy}{g(x)}
+EM-14@@미분방정식@@동차형(y/x 치환)@@2@@\frac{dy}{dx}=F\left(\frac yx\right):\quad v=\frac yx,\ \ y'=v+xv'@@@@$y'=v'$로 쓰는 실수 ($y=vx$를 곱의 미분)@@y=vx\Rightarrow y'=⬚@@v+xv'@@v';;xv';;v+v'
+EM-15@@미분방정식@@적분인자(완전이 아닐 때)@@2@@\frac{M_y-N_x}{N}=g(x)\Rightarrow\mu=e^{\int g(x)dx},\qquad\frac{N_x-M_y}{M}=h(y)\Rightarrow\mu=e^{\int h(y)dy}@@@@$x$만의 함수인지, $y$만의 함수인지 보고 고름@@\frac{M_y-N_x}{N}=g(x)\Rightarrow\mu=⬚@@e^{\int g(x)\,dx}@@e^{-\int g(x)\,dx};;\int g(x)\,dx;;e^{g(x)}
+EM-16@@미분방정식@@미정계수법(특수해 꼴)@@2@@g(x)=e^{ax}\Rightarrow y_p=Ae^{ax},\ \ g=\sin bx\Rightarrow y_p=A\cos bx+B\sin bx,\ \ g=\text{다항식}\Rightarrow\text{같은 차수 다항식}@@@@$y_p$가 동차해와 겹치면 $x$(중근이면 $x^2$)를 곱함@@y''-y=e^x\Rightarrow y_p=⬚@@Axe^x@@Ae^x;;Ax^2e^x;;Ae^{-x}
+EM-17@@미분방정식@@매개변수 변환법@@2@@y_p=-y_1\int\frac{y_2\,g}{W}dx+y_2\int\frac{y_1\,g}{W}dx,\qquad W=y_1y_2'-y_1'y_2@@$y''+py'+qy=g$ ($y''$의 계수 1)@@$y_1$ 앞의 부호 $-$, 론스키안 $W$의 순서@@W=⬚@@y_1y_2'-y_1'y_2@@y_1'y_2-y_1y_2';;y_1y_2-y_1'y_2';;y_1y_2'+y_1'y_2
+EM-18@@라플라스@@계단·델타 함수@@2@@\mathcal L\{u(t-a)\}=\frac{e^{-as}}{s},\qquad\mathcal L\{\delta(t-a)\}=e^{-as}@@$a\ge0$@@델타는 $\frac1s$가 없음@@\mathcal L\{\delta(t-a)\}=⬚@@e^{-as}@@\frac{e^{-as}}{s};;1;;e^{as}
+EM-19@@라플라스@@적분의 변환@@2@@\mathcal L\left\{\int_0^tf(\tau)\,d\tau\right\}=\frac{F(s)}{s},\qquad\mathcal L\left\{\frac{f(t)}{t}\right\}=\int_s^\infty F(u)\,du@@@@적분은 $s$로 나누기, $t$로 나누기는 $s$축 적분@@\mathcal L\left\{\int_0^tf(\tau)\,d\tau\right\}=⬚@@\frac{F(s)}{s}@@sF(s);;F'(s);;\int_s^\infty F(u)\,du
+EM-20@@라플라스@@쌍곡선함수 변환@@2@@\mathcal L\{\sinh at\}=\frac{a}{s^2-a^2},\qquad\mathcal L\{\cosh at\}=\frac{s}{s^2-a^2}@@$s>|a|$@@$\sin,\cos$과 달리 분모가 $s^2-a^2$@@\mathcal L\{\cosh at\}=⬚@@\frac{s}{s^2-a^2}@@\frac{s}{s^2+a^2};;\frac{a}{s^2-a^2};;\frac{1}{s^2-a^2}
+EM-21@@라플라스@@주기함수의 변환@@1@@\mathcal L\{f\}=\frac{1}{1-e^{-Ts}}\int_0^Te^{-st}f(t)\,dt@@$f(t+T)=f(t)$@@적분은 한 주기 $[0,T]$만@@\mathcal L\{f\}=⬚\int_0^Te^{-st}f(t)\,dt@@\frac{1}{1-e^{-Ts}}@@\frac{1}{1+e^{-Ts}};;\frac{1}{1-e^{Ts}};;\frac1T
+EM-22@@복소수@@오일러 공식·드무아브르@@2@@e^{i\theta}=\cos\theta+i\sin\theta,\qquad(\cos\theta+i\sin\theta)^n=\cos n\theta+i\sin n\theta@@@@$z^n=r^ne^{in\theta}$. $n$제곱근은 $\frac{\theta+2k\pi}{n}$, $k=0,\ldots,n-1$@@e^{i\pi}=⬚@@-1@@1;;i;;0
+EM-23@@푸리에@@반구간 전개(사인·코사인 급수)@@1@@\text{사인급수: }b_n=\frac2L\int_0^Lf(x)\sin\frac{n\pi x}{L}dx,\qquad\text{코사인급수: }a_n=\frac2L\int_0^Lf(x)\cos\frac{n\pi x}{L}dx@@$[0,L]$에서 정의된 함수를 기함수·우함수로 확장@@계수 앞이 $\frac1L$이 아니라 $\frac2L$@@b_n=⬚\int_0^Lf(x)\sin\frac{n\pi x}{L}dx@@\frac2L@@\frac1L;;\frac{1}{2L};;\frac{\pi}{L}
 </script>
+<script src="tfx.js"></script>
 <script src="katex/katex.min.js"></script>
 <script>{
 const BK=[["df","DF","미분학"],["in","IN","적분학"],["sr","SR","급수"],["la","LA","선형대수"],["mv","MV","다변수미적분"],["em","EM","공학수학"]];
@@ -186,7 +267,33 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const KEY='tfq-v1';
 let R;try{R=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){R={}}
 R.s=R.s||{};R.wrong=R.wrong||[];R.log=R.log||[];R.pref=R.pref||{hot:false,n:10};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
+const save=()=>{R.u=Date.now();keep();if(SY.ref){clearTimeout(SY.tm);SY.tm=setTimeout(push,1200)}};
+const SY={ref:null,busy:false,again:false,tm:0,first:false};
+const stat=t=>{const e=document.getElementById('sync');if(e)e.textContent=t};
+function merge(a,b){const reset=Math.max(a.reset||0,b.reset||0),s={},wr=[];
+ for(const src of [a,b])for(const [k,v] of Object.entries(src.s||{})){if(!v||(v.t||0)<reset||!BY[k])continue;if(!s[k]||(v.t||0)>(s[k].t||0)){s[k]={c:+v.c||0,w:+v.w||0,t:+v.t||0};wr[k]=(src.wrong||[]).includes(k)}}
+ const nw=(a.u||0)>=(b.u||0)?a:b,seen={};
+ const log=[...(a.log||[]),...(b.log||[])].filter(l=>l&&l.d>=reset&&!seen[l.d]&&(seen[l.d]=1)).sort((x,y)=>y.d-x.d).slice(0,30);
+ return {s,wrong:Object.keys(s).filter(k=>wr[k]),log,pref:nw.pref||{hot:false,n:10},u:Math.max(a.u||0,b.u||0),reset}}
+async function push(){if(!SY.ref)return;if(SY.busy){SY.again=true;return}SY.busy=true;
+ try{await SY.ref.set(JSON.parse(JSON.stringify(R)));stat('PC·폰 동기화 켜짐 · 방금 저장됨')}
+ catch(e){if(e&&e.code==='invalid_argument'){SY.ref=null;stat('이 계정은 기록을 저장할 수 없어 이 브라우저에만 저장됩니다')}else stat('동기화 저장 실패 · 다음 풀이 때 다시 시도합니다')}
+ SY.busy=false;if(SY.again){SY.again=false;push()}}
+async function sync(){
+ if(!window.claude||!window.claude.use){stat('이 화면에서는 동기화를 쓸 수 없어 이 브라우저에만 저장됩니다');return}
+ const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+ const id=db&&user?await user.id():null;
+ if(!id){stat('로그인하면 PC·폰 기록이 동기화됩니다 · 지금은 이 브라우저에만 저장');return}
+ SY.ref=db.doc('data/users/'+id+'/progress');stat('동기화 연결 중…');
+ let to=setTimeout(()=>stat('동기화 서버에 아직 연결되지 않았어요 · 기록은 이 브라우저에 보관 중'),10000);
+ SY.ref.onSnapshot(snap=>{
+  const remote=snap.exists?snap.data():null;
+  if(remote){const m=merge(R,remote);if(JSON.stringify(m)!==JSON.stringify(R)){R=m;keep();if(V!=='book')draw()}}
+  if(!snap.metadata.fromCache){clearTimeout(to);
+   if(!SY.first){SY.first=true;const has=Object.keys(R.s).length||R.log.length;
+    if(has&&(!remote||JSON.stringify(merge(R,remote))!==JSON.stringify(merge(remote,remote))))push();else stat('PC·폰 동기화 켜짐')}}
+ },e=>{clearTimeout(to);stat('동기화 연결이 끊겼어요 · 기록은 이 브라우저에 보관 중')})}
 function mark(id,ok,fromWrong){const s=R.s[id]||(R.s[id]={c:0,w:0});ok?s.c++:s.w++;s.t=Date.now();if(!ok&&!R.wrong.includes(id))R.wrong.push(id);if(ok&&fromWrong)R.wrong=R.wrong.filter(x=>x!==id);save()}
 const app=document.getElementById('app');
 let Q=null;
@@ -250,9 +357,9 @@ function statsView(){
  <h2 style="margin-top:20px">최근 풀이</h2>${R.log.length?`<div class="scroll"><table><thead><tr><th>시각</th><th>범위</th><th>방식</th><th class="r">점수</th></tr></thead><tbody>${R.log.slice(0,10).map(l=>`<tr><td>${dt(l.d)}</td><td>${esc(l.bk==='all'?'전체':BN[l.bk]||'')}</td><td>${esc(MODES[l.mode]||'')}</td><td class="r">${+l.ok}/${+l.n}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">아직 끝낸 퀴즈가 없어요.</p>'}</section>
  <aside class="panel"><h2>자주 틀리는 공식</h2>${weak.length?weak.map(f=>`<p style="margin:0 0 8px"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a> ${esc(f.name)} <span class="mine">오답 ${R.s[f.id].w}</span></p>`).join('')+`<a class="btn" href="#wrong">오답 재풀이</a>`:'<p class="empty">틀린 공식이 아직 없어요.</p>'}
  <div class="set" style="margin-top:20px"><button class="btn ghost" id="reset">기록 초기화</button></div></aside></div>`;
- const rb=document.getElementById('reset');rb.onclick=()=>{if(rb.dataset.c){R={s:{},wrong:[],log:[],pref:R.pref};save();statsView()}else{rb.dataset.c=1;rb.textContent='한 번 더 누르면 모두 지워집니다';rb.classList.add('redb')}}}
+ const rb=document.getElementById('reset');rb.onclick=()=>{if(rb.dataset.c){R={s:{},wrong:[],log:[],pref:R.pref,reset:Date.now()};save();statsView()}else{rb.dataset.c=1;rb.textContent='한 번 더 누르면 모두 지워집니다';rb.classList.add('redb')}}}
 let V='quiz';
-function draw(){for(const a of document.querySelectorAll('#tabs a'))a.setAttribute('aria-current',a.dataset.v===V);if(V==='quiz')quizView();else if(V==='book')bookView();else statsView()}
+function draw(){for(const a of document.querySelectorAll('#tabs a'))a.setAttribute('aria-current',a.dataset.v===V);if(window.TFX&&TFX.has(V))TFX.view(V,app);else{if(window.TFX)TFX.leave();if(V==='quiz')quizView();else if(V==='book')bookView();else statsView()}}
 const KS='(all|df|in|sr|la|mv|em)';
 function route(){
  const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();let m;
@@ -264,6 +371,7 @@ function route(){
  else if(h==='book'){V='book';B.bk='all';B.hit=null}
  else if(m=h.match(new RegExp('^(?:book-)?'+KS+'$'))){V='book';B.bk=m[1];B.hit=null}
  else if(m=h.match(/^(df|in|sr|la|mv|em)-(\d\d)$/)){V='book';const id=h.toUpperCase();if(BY[id]){B.bk=m[1];B.q='';B.hot=false;B.hit=id}}
+ else if(window.TFX&&(m=TFX.route(h)))V=m;
  else if(h==='stats')V='stats';
  else want('all','blank');
  draw()}
@@ -273,6 +381,6 @@ document.addEventListener('keydown',e=>{if(V!=='quiz'||!Q||e.target.tagName==='I
  else if(e.key===' '&&Q.mode==='flash'&&!Q.done){e.preventDefault();if(!Q.flip){Q.flip=true;draw()}}});
 const LK=[["#quiz","퀴즈 (마지막 설정, 기본은 전체 빈칸)"],["#quiz-all-blank","전체 빈칸 채우기"],["#quiz-all-mc","전체 객관식"],["#quiz-all-flash","전체 플래시카드"],...BK.map(b=>["#quiz-"+b[0]+"-blank",b[2]+" 빈칸 (-mc, -flash로 바꾸면 객관식, 플래시카드)"]),["#wrong","오답 재풀이 (권별: #wrong-df 등)"],["#book","공식집 전체"],...BK.map(b=>["#"+b[0],b[2]+" 공식집 (#book-"+b[0]+"도 같음)"]),["#df-01","공식 하나 바로 열기 (예: #df-01 … #em-11)"],["#stats","기록"]];
 document.getElementById('links').innerHTML=LK.map(([h,d])=>`<tr><td><code>${h}</code></td><td>${esc(d)}</td></tr>`).join('');
-window.addEventListener('hashchange',route);route();
+window.TFX_wrongN=()=>R.wrong.length;window.addEventListener('hashchange',route);route();sync();
 }</script>
 </body></html>

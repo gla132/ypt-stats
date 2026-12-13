@@ -1,0 +1,64 @@
+/* 불편한 점 고치기 (1A·2B·3B·4A·6A) — js/feat-ux5.js */
+/* 1A 기록 › 통계 '이번 주 한 장' */
+.tile .k .ux5-rng { color: var(--mute); font-size: 11.5px; }
+.ux5-week { margin-bottom: 4px; }
+.ux5-wsub { color: var(--mute); font-size: 12px; margin-bottom: 8px; }
+.ux5-kpis { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.ux5-kpis > div { background: var(--track); border-radius: 12px; padding: 9px 10px; }
+.ux5-kpis .k { color: var(--mute); font-size: 11.5px; line-height: 1.3; }
+.ux5-kpis .v { font-size: 15px; white-space: nowrap; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.ux5-kpis .v.up { color: var(--good); } .ux5-kpis .v.down { color: var(--down); }
+.ux5-tip { font-size: 13.5px; line-height: 1.5; margin: 3px 0; color: var(--ink2); }
+.ux5-more { margin-top: 10px; border-top: 1px solid var(--line); }
+.ux5-more > summary { cursor: pointer; padding: 12px 0 4px; font-size: 14px; font-weight: 700; color: var(--ink2); list-style: none; display: flex; justify-content: space-between; }
+.ux5-more > summary::-webkit-details-marker { display: none; }
+.ux5-more > summary::after { content: '▾'; color: var(--mute); }
+.ux5-more[open] > summary::after { content: '▴'; }
+
+/* 2B 교재 카드 한 줄 접기 */
+.ux5-bk .bk-top { cursor: pointer; align-items: center; margin-bottom: 4px; }
+.ux5-bk .bk-top > span:first-child { flex: 1; min-width: 0; }
+.ux5-bk-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.ux5-plus { padding: 5px 13px !important; font-size: 13px !important; background: var(--blue) !important; color: #fff !important; border-color: transparent !important; min-height: 32px; }
+.ux5-ar { background: none; border: 0; color: var(--mute); font-size: 14px; padding: 6px 4px; cursor: pointer; min-width: 28px; min-height: 32px; }
+.ux5-bk:not(.ux5-open) > :not(.bk-top):not(.gb-track):not(.bk-test) { display: none; }
+.ux5-bk .bk-btns .ux5-del { color: var(--down); }
+
+/* 3B 할 일 줄 (할 일 페이지) */
+.ux5-td > .ti-row { min-height: 48px; padding: 10px 0; }
+.ux5-td > .ti-row input[type=checkbox] { width: 26px; height: 26px; }
+.ux5-td > .ti-row:not(.ux5-open) .ux5-nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ux5-td > .ti-row:not(.ux5-open) > button,
+.ux5-td > .ti-row:not(.ux5-open) > .src { display: none; }
+.ux5-td > .ti-row.ux5-has:not(.ux5-open)::after { content: '▾'; color: var(--mute); font-size: 12px; flex: none; padding-left: 2px; }
+.ux5-td > .ti-row.ux5-open { flex-wrap: wrap; background: var(--chipon); border-radius: 12px; padding: 10px 8px; margin: 2px -8px; }
+.ux5-td > .ti-row.ux5-open .t { flex-basis: calc(100% - 56px); }
+.ux5-td > .ti-row.ux5-open > .src { margin-left: 41px; }
+.ux5-td > .ti-row.ux5-open > button { min-height: 34px; min-width: 40px; border-radius: 999px; background: var(--track); opacity: 1; padding: 0 12px; font-size: 13px; }
+
+/* 4A 편입 탭: 기간 버튼·위 숫자 칸 빼고, 목표는 한 줄 */
+#keys-goals { display: none !important; }
+.ux5-gsum { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; color: var(--ink); font: inherit; font-size: 14.5px; padding: 2px 0; text-align: left; cursor: pointer; min-height: 36px; }
+.ux5-gsum b { font-weight: 800; }
+.ux5-gsum .ux5-ar { min-height: 0; padding: 0; }
+.ux5-gc:not(.ux5-open) > :not(.ux5-gsum) { display: none !important; }
+.ux5-gc.ux5-open > .ux5-gsum { margin-bottom: 8px; }
+
+/* 6A 새로고침 버튼 → 시각 글자 */
+body.ux5-norefresh #refresh { display: none; }
+body.ux5-norefresh #updated { cursor: pointer; display: inline-block; padding: 4px 0; }
+body.ux5-norefresh #updated::before { content: '↻'; display: inline-block; margin-right: 4px; }
+body.ux5-norefresh #updated.spin::before { animation: ux5spin .8s linear infinite; }
+@keyframes ux5spin { to { transform: rotate(360deg); } }
+.ux5-bk .bk-btns .ux5-plus-src { display: none; }   /* +1·+1강은 맨 윗줄에 */
+
+/* 12-13 진도: 바로 풀기 카드 없앰, 잠긴 다음 교재 안내 접기 */
+#t5Learn { display: none !important; }
+.ux5-lock { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
+.ux5-lock > summary { cursor: pointer; font-size: 13.5px; color: var(--ink2); padding: 10px 0 6px; list-style: none; display: flex; align-items: baseline; gap: 6px; }
+.ux5-lock > summary::-webkit-details-marker { display: none; }
+.ux5-lock > summary small { color: var(--mute); font-size: 12px; flex: 1; }
+.ux5-lock > summary::after { content: '▾'; color: var(--mute); }
+.ux5-lock[open] > summary::after { content: '▴'; }
+.ux5-lock > .bk-sub { margin-top: 6px !important; }
+.ux5-bk .bk-round { white-space: nowrap; }

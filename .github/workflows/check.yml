@@ -1,0 +1,36 @@
+# 앱 자동 검사: 올릴 때마다(가지에 push, PR) 화면 오류 검사 + 예전 기능 회귀 검사를 돌려요.
+# 하나라도 틀리면 빨간불. 사진은 Actions 실행 화면의 'Artifacts'에서 받을 수 있어요.
+name: 앱 자동 검사
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 브라우저 준비
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: 화면 오류 검사 (check_app.py)
+        run: python tools/check_app.py
+      - name: 예전 기능 회귀 검사 (regress.py)
+        if: always()
+        run: python tools/regress.py
+      - name: 사진 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: .tmp/
+          retention-days: 7

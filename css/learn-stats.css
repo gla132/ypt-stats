@@ -33,3 +33,5 @@
 .ls-go.ls-sub { background: var(--track); color: var(--ink); border: 1px solid var(--line); }
 .ls-foot { font-size: 11.5px; color: var(--mute); margin-top: 8px; }
 .ls-empty { color: var(--mute); font-size: 13.5px; margin: 0 0 8px; }
+.ls-cat.off .ls-n small { opacity: .8; }
+.ls-cat.off .ls-track { opacity: .35; }
