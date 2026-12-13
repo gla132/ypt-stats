@@ -255,7 +255,7 @@ function renderGoalLevel(d) {
 
 // ---- 8) 백업 · 11) 앱 아이콘 숫자 (설정 화면 아래에 붙음)
 const BACKUP_SKIP = ['yp-key', 'yp-raw'];   // 열품타 키와 다시 받을 수 있는 기록은 빼고
-const BACKUP_PRE = ['yp-', 'gq2-', 'mq-', 'tfq-'];   // 앱 기록 + 문법 퀴즈(gq2-) + 수학 공식 카드(mq-) + 수학 공식 노트(tfq-)
+const BACKUP_PRE = ['yp-', 'gq2-', 'mq-', 'tfq-', 'tfx-'];   // 앱 기록 + 문법 퀴즈(gq2-) + 수학 공식 카드(mq-) + 수학 공식 노트(tfq-) + 공식 노트 개념·유형·오답(tfx-)
 const bkKey = k => BACKUP_PRE.some(p => k.startsWith(p)) && !BACKUP_SKIP.includes(k);
 function backupData() {
   const out = {};
