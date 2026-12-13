@@ -50,4 +50,15 @@ body.ux5-norefresh #updated { cursor: pointer; display: inline-block; padding: 4
 body.ux5-norefresh #updated::before { content: '↻'; display: inline-block; margin-right: 4px; }
 body.ux5-norefresh #updated.spin::before { animation: ux5spin .8s linear infinite; }
 @keyframes ux5spin { to { transform: rotate(360deg); } }
-.ux5-bk .bk-btns [data-bn="1"] { display: none; }   /* +1은 맨 윗줄에 */
+.ux5-bk .bk-btns .ux5-plus-src { display: none; }   /* +1·+1강은 맨 윗줄에 */
+
+/* 12-13 진도: 바로 풀기 카드 없앰, 잠긴 다음 교재 안내 접기 */
+#t5Learn { display: none !important; }
+.ux5-lock { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
+.ux5-lock > summary { cursor: pointer; font-size: 13.5px; color: var(--ink2); padding: 10px 0 6px; list-style: none; display: flex; align-items: baseline; gap: 6px; }
+.ux5-lock > summary::-webkit-details-marker { display: none; }
+.ux5-lock > summary small { color: var(--mute); font-size: 12px; flex: 1; }
+.ux5-lock > summary::after { content: '▾'; color: var(--mute); }
+.ux5-lock[open] > summary::after { content: '▴'; }
+.ux5-lock > .bk-sub { margin-top: 6px !important; }
+.ux5-bk .bk-round { white-space: nowrap; }
