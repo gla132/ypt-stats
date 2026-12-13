@@ -263,7 +263,11 @@ function backupData() {
   return { app: 'ypt-stats', v: 1, at: new Date().toISOString(), data: out };
 }
 const BK_NAMES = { 'yp-books': '교재', 'yp-test-done': '교재', 'yp-scores': '모의고사', 'yp-tt': '내 시간표', 'yp-tt-tpl': '내 시간표', 'yp-plan': '내 계획', 'yp-goals': '목표', 'yp-subj-goals': '목표', 'yp-dday-target': '목표', 'yp-settings': '설정', 'yp-mood': '컨디션', 'yp-learn': '복습', 'yp-rev-done': '복습', 'yp-grp-hist': '그룹 순위 기록', 'yp-cheer-seen': '응원', 'yp-cheer-pick': '응원', 'gq2-state': '문법 퀴즈', 'gq2-att': '문법 퀴즈', 'gq2-banks': '문법 퀴즈', 'gq2-extra': '문법 퀴즈', 'mq-state': '수학 공식 카드', 'mq-att': '수학 공식 카드', 'tfq-v1': '수학 공식 노트' };
-const bkNames = keys => [...new Set(keys.map(k => BK_NAMES[k] || '기타'))].join('·');
+Object.assign(BK_NAMES, { 'yp-books-queue': '교재', 'yp-books-seed': '교재', 'yp-lec': '강의', 'yp-lec-seed': '강의', 'yp-lec-seed2': '강의',
+  'yp-subject-colors2': '설정', 'yp-range': '설정', 'yp-home-view': '설정', 'yp-t5': '설정', 'yp-todo-subj': '설정', 'yp-learn-subj': '설정', 'yp-cl-seen': '설정', 'yp-backup-snooze': '설정' });
+const BK_PRE_NAMES = [['yp-col-', '설정'], ['gq2-', '문법 퀴즈'], ['mq-', '수학 공식 카드'], ['tfq-', '수학 공식 노트'], ['tfx-', '수학 공식 노트']];   // 이름 뒤에 번호·과목이 붙거나 퀴즈가 새로 만드는 기록
+const bkName = k => BK_NAMES[k] || (BK_PRE_NAMES.find(([p]) => k.startsWith(p)) || [])[1] || '기타';
+const bkNames = keys => [...new Set(keys.map(bkName))].join('·');
 function settingsExtra() {
   const sb = $('setBody'); if (!sb) return;
   const B = backupData(), names = bkNames(Object.keys(B.data));
