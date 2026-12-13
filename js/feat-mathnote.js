@@ -13,12 +13,13 @@ function mnLoadIds() {
     const m = t.split('id="data">')[1]; if (!m) return;
     MN_IDS = m.split('</script>')[0].trim().split('\n').map(l => l.split('@@')[0]).filter(x => /^[A-Z]{2}-\d\d$/.test(x));
     mnRender(); if (typeof renderLearnStats === 'function') renderLearnStats();
+    if (typeof t5RenderLearn === 'function') t5RenderLearn();   // 진도 맨 위 '바로 풀기' 수학 칸도 실제 공식 수로
   }).catch(() => {});
 }
 function mnSummary() {
   const R = mnRead(), s = R.s || {}, all = Object.values(s);
   const c = all.reduce((a, x) => a + (x.c || 0), 0), w = all.reduce((a, x) => a + (x.w || 0), 0);
-  return { tried: c + w, acc: c + w ? Math.round(c / (c + w) * 100) : null, seen: Object.keys(s).length, total: MN_IDS ? MN_IDS.length : 68,
+  return { tried: c + w, acc: c + w ? Math.round(c / (c + w) * 100) : null, seen: Object.keys(s).length, total: MN_IDS ? MN_IDS.length : 76,
     wrong: (R.wrong || []).length, last: (R.log || [])[0] };
 }
 function mnText(S) { return S.tried ? `공식 노트 ${S.seen}/${S.total} · 정답률 ${S.acc}%${S.wrong ? ` · 오답 ${S.wrong}` : ''}` : `공식 노트 ${S.total}개 (6권)`; }
@@ -78,5 +79,5 @@ window.addEventListener('load', () => { mnLoadIds(); mnRender(); setTimeout(mnSh
 window.addEventListener('hashchange', () => setTimeout(mnShow, 0));
 window.addEventListener('tabsub', () => setTimeout(mnShow, 0));
 window.addEventListener('resize', mnFit);
-window.addEventListener('storage', e => { if (e.key === 'tfq-v1') { mnRender(); if (typeof renderLearnStats === 'function') renderLearnStats(); } });
+window.addEventListener('storage', e => { if (e.key === 'tfq-v1') { mnRender(); if (typeof renderLearnStats === 'function') renderLearnStats(); if (typeof t5RenderLearn === 'function') t5RenderLearn(); } });
 new MutationObserver(mnTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
