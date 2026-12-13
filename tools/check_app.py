@@ -82,6 +82,7 @@ def main() -> int:
                 page.click(f'#seg button[data-d="{dd}"]')
                 page.wait_for_timeout(300)
             for rv in ["day", "week", "month"]:
+                page.evaluate("document.querySelectorAll('details.ux5-more').forEach(x => x.open = true)")   # 회고는 '자세히' 안
                 page.click(f'#rvSeg button[data-rv="{rv}"]')
                 page.wait_for_timeout(200)
             ctx.close()
