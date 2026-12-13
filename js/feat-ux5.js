@@ -1,12 +1,13 @@
 // 불편한 점 고치기 (2026-12-08 Yoon 고름: 1A·2B·3B·4A·6A)
 //  1A 기록›통계: 이번 주 숫자를 '이번 주 한 장'으로, 글 리포트·회고는 '자세히' 안에. 위 칸에 '최근 N일' 이름표
-//  2B 진도›교재: 교재 카드를 한 줄(이름·%·+1)로 접고, 누르면 펼쳐 나머지 버튼
+//  2B 진도›교재·강의: 카드를 한 줄(이름·%·+1)로 접고, 누르면 펼쳐 나머지 버튼. 잠긴 다음 교재 안내는 접힌 한 줄
+//  12-13 진도 맨 위 '바로 풀기' 카드 없앰(CSS로 숨김, 📚 길게 누르기 판은 그대로)
 //  3B 할 일: 줄을 크게, 📌·내일로 같은 버튼은 줄을 누르면 펼쳐 보임. 체크 칸에 할 일 이름표
 //  4A 편입: 기간 버튼·위 숫자 칸 빼고, 목표·도전과제는 한 줄 요약(누르면 펼침)
 //  6A 맨 위 '새로고침' 버튼 대신 '↻ 9:46 업데이트' 글자를 누르면 새로고침
 // 저장 키 없음(펼친 상태는 앱을 켜 둔 동안만 기억)
 
-const ux5Open = { rep: false, goal: false, books: new Set(), todo: new Set() };
+const ux5Open = { rep: false, goal: false, lock: false, books: new Set(), todo: new Set() };
 
 // ---------- 1A 기록 › 통계 ----------
 function ux5RangeLabels(d) {
@@ -48,24 +49,25 @@ if (typeof renderReport === 'function') {
   renderReport = function (d) { const r = ux5Rep0.apply(this, arguments); try { ux5WeekCard(d); ux5RangeLabels(d); } catch (e) { console.error(e); } return r; };
 }
 
-// ---------- 2B 진도 › 교재 카드 접기 ----------
-function ux5Books() {
-  const box = document.getElementById('bookBody'); if (!box) return;
+// ---------- 2B 진도 › 교재·강의 카드 접기 (12-13: 강의 카드도, 잠긴 다음 교재 안내는 한 줄로) ----------
+const UX5_FOLD = { bookBody: { key: 'id', plus: '[data-bn="1"]', lab: '+1', aria: '1 더하기' }, lecBody: { key: 'lk', plus: '[data-lhear]', lab: '+1강', aria: '1강 들음' } };
+function ux5Fold(boxId) {
+  const box = document.getElementById(boxId), F = UX5_FOLD[boxId]; if (!box) return;
   box.querySelectorAll(':scope > .book').forEach(el => {
-    const id = el.dataset.id, top = el.querySelector('.bk-top'); if (!top || el.dataset.ux5) return;
+    const id = boxId + ':' + el.dataset[F.key], top = el.querySelector('.bk-top'); if (!top || el.dataset.ux5) return;
     el.dataset.ux5 = '1';
-    // 무언가 열어 둔 교재(목차·수정·점수 넣기)는 펼친 채로
-    const busy = el.querySelector('.goalform, .score-ask') || [...el.querySelectorAll('.bk-btns .btn')].some(b => /닫기/.test(b.textContent));
+    // 무언가 열어 둔 카드(목차·수정·점수 넣기·강의 목록)는 펼친 채로
+    const busy = el.querySelector('.goalform, .score-ask, .lec-list') || [...el.querySelectorAll('.bk-btns .btn')].some(b => /닫기/.test(b.textContent));
     if (busy) ux5Open.books.add(id);
     const open = ux5Open.books.has(id);
     el.classList.add('ux5-bk'); el.classList.toggle('ux5-open', open);
     const two = el.querySelector('[data-bn]:not([data-bn="1"])');
     if (two) two.textContent = `오늘 분량 끝 ✓ (+${two.dataset.bn})`;
-    const del = el.querySelector('[data-bdel]'); if (del) del.classList.add('ux5-del');
-    const one = el.querySelector('[data-bn="1"]');
+    const del = el.querySelector('[data-bdel],[data-loff]'); if (del) del.classList.add('ux5-del');
+    const one = el.querySelector(F.plus); if (one) one.classList.add('ux5-plus-src');
     const right = top.lastElementChild;
     const tools = document.createElement('span'); tools.className = 'ux5-bk-tools';
-    if (one) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ux5-plus'; b.textContent = '+1'; b.setAttribute('aria-label', '1 더하기'); b.onclick = e => { e.stopPropagation(); one.click(); }; tools.appendChild(b); }
+    if (one) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ux5-plus'; b.textContent = F.lab; b.setAttribute('aria-label', F.aria); b.onclick = e => { e.stopPropagation(); one.click(); }; tools.appendChild(b); }
     const ar = document.createElement('button'); ar.type = 'button'; ar.className = 'ux5-ar'; ar.textContent = open ? '▴' : '▾'; ar.setAttribute('aria-label', open ? '접기' : '펼치기'); ar.setAttribute('aria-expanded', open);
     tools.appendChild(ar); right.after(tools);
     top.onclick = e => {
@@ -76,10 +78,23 @@ function ux5Books() {
     };
   });
 }
+function ux5Locks() {   // 🔒 다음 교재 안내 여러 줄 → 접힌 한 줄
+  const box = document.getElementById('bookBody'); if (!box || box.querySelector(':scope > .ux5-lock')) return;
+  const L = [...box.querySelectorAll(':scope > .bk-sub')].filter(x => x.textContent.trim().startsWith('🔒')); if (!L.length) return;
+  const det = document.createElement('details'); det.className = 'ux5-lock'; det.open = !!ux5Open.lock;
+  det.innerHTML = '<summary>🔒 다음에 열릴 교재 <small>앞 책을 끝내면 차례로 열려요</small></summary>';
+  L[0].before(det); L.forEach(x => det.appendChild(x));
+  det.addEventListener('toggle', () => { ux5Open.lock = det.open; });
+}
+function ux5Books() { ux5Fold('bookBody'); ux5Locks(); }
 if (typeof renderBooks === 'function') {
   const ux5Bk0 = renderBooks;
-  renderBooks = function () { const r = ux5Bk0.apply(this, arguments); try { ux5Books(); } catch (e) { console.error(e); } return r; };
+  renderBooks = function () { const r = ux5Bk0.apply(this, arguments); try { ux5Books(); ux5Fold('lecBody'); } catch (e) { console.error(e); } return r; };
 }
+(function () {   // 강의 카드는 따로 다시 그려지기도 해서 지켜봄
+  const lb = document.getElementById('lecBody'); if (!lb) return;
+  new MutationObserver(() => { try { ux5Fold('lecBody'); } catch (e) { console.error(e); } }).observe(lb, { childList: true });
+})();
 
 // ---------- 3B 할 일 줄 ----------
 function ux5RowName(row) { const t = row.querySelector('.t'); if (!t) return ''; const c = t.cloneNode(true); c.querySelectorAll('small').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }
