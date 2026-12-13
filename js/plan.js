@@ -489,7 +489,7 @@ function dailyReview(d) {
   const day = d.period.daily.find(x => x.date === end) || {};
   if (H && day.first != null && H.startMed != null) { const df = day.first - H.startMed; if (df <= -30) good.push(`<b>시작</b>: 평소보다 ${hm(-df)} 일찍 시작했어요 (${tclock(day.first)}).`); else if (df >= 60) bad.push(`<b>시작</b>: 평소보다 ${hm(df)} 늦게 시작했어요 (${tclock(day.first)}).`); }
   // 5) 쉬는 시간
-  if (blocks.length >= 2) { const span = Math.max(...blocks.map(b => b.e)) - Math.min(...blocks.map(b => b.s)), idle = span - blocks.reduce((a, b) => a + b.e - b.s, 0); if (span > 120 && idle / span > 0.5) bad.push(`<b>쉬는 시간</b>: 첫 공부부터 마지막까지 중 ${hm(idle)}이 비었어요.`); else if (span > 120 && idle / span < 0.25) good.push(`<b>쉬는 시간</b>: 빈 시간이 ${hm(idle)}으로 짧게 잘 이어 갔어요.`); }
+  if (blocks.length >= 2) { const span = Math.max(...blocks.map(b => b.e)) - Math.min(...blocks.map(b => b.s)), sl = blocks.slice().sort((a, b) => a.s - b.s).reduce((a, b, i, B) => i && b.s - B[i - 1].e >= SLEEP_GAP ? a + b.s - B[i - 1].e : a, 0), idle = span - blocks.reduce((a, b) => a + b.e - b.s, 0) - sl; if (span - sl > 120 && idle / (span - sl) > 0.5) bad.push(`<b>쉬는 시간</b>: 첫 공부부터 마지막까지 중 ${hm(idle)}이 비었어요.`); else if (span - sl > 120 && idle / (span - sl) < 0.25) good.push(`<b>쉬는 시간</b>: 빈 시간이 ${hm(idle)}으로 짧게 잘 이어 갔어요.`); }
   // 6) 내 시간표
   const ex = execFor(d, end); if (ex) (ex.rate >= 0.8 ? good : ex.rate < 0.5 ? bad : good).push(`<b>내 시간표</b>: ${Math.round(ex.rate * 100)}% 해냈어요 (${hm(ex.done)}/${hm(ex.total)}).`);
   const first = bad[0] || '';

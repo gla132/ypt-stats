@@ -297,7 +297,7 @@ function renderRest(d) {
   const topH = order.reduce((a, h) => r.hours[h] > r.hours[a] ? h : a, order[0]);
   const H = d.habits, bk = H ? H.buckets.filter(b => b.n) : [];
   $('restBuckets').innerHTML = bk.length ? `<div class="subhead">쉬는 시간과 그다음 집중 (최근 30일)</div><p class="insight" style="margin-top:0">${bk.map(b => `${b.k} 쉬면 다음 공부 평균 <b>${hm(b.avg)}</b> (${b.n}번)`).join('<br>')}</p>` : '';
-  $('restInsight').innerHTML = `가장 자주 쉬는 때는 <b>${ampm(topH)} ~ ${ampm((topH + 1) % 24)}</b>예요 (${r.hours[topH]}번). 빈 시간은 열품타에 기록되지 않은 시간이라 꼭 쉰 시간은 아닐 수 있어요.`;
+  $('restInsight').innerHTML = `가장 자주 쉬는 때는 <b>${ampm(topH)} ~ ${ampm((topH + 1) % 24)}</b>예요 (${r.hours[topH]}번).${r.sleep && r.sleep.count ? ` 5시간 넘게 빈 ${r.sleep.count}번(${hm(r.sleep.total)})은 <b>😴 취침</b>으로 보고 쉬는 시간에서 뺐어요.` : ''} 빈 시간은 열품타에 기록되지 않은 시간이라 꼭 쉰 시간은 아닐 수 있어요.`;
 }
 
 // ---- 디데이 플래너
