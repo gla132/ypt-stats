@@ -12,7 +12,7 @@ const LEARN_SRC = {
 const LS_DAYS = 14;
 // 과목 칸(영어 학습기 도서의 cat): 도서 id → 칸. quiz/catmap.json(동기화 때 자동으로 만듦)을 받아 새 도서도 맞춤, 못 받으면 아래 표
 const LS_CATS = ['문법', '논리', '독해', '어휘·숙어'];
-let lsCatMap = { kimyoung: '문법', gichul1: '문법', 'idiom-md-suneung': '어휘·숙어', 'idiom-md-33000': '어휘·숙어', 'idiom-vocabible': '어휘·숙어', 'cat-logic': '논리', 'cat-reading': '독해', 'cat-vocab': '어휘·숙어' };
+let lsCatMap = { kimyoung: '문법', gichul1: '문법', 'idiom-pyeonip': '어휘·숙어', 'idiom-md-suneung': '어휘·숙어', 'idiom-md-33000': '어휘·숙어', 'idiom-vocabible': '어휘·숙어', 'cat-logic': '논리', 'cat-reading': '독해', 'cat-vocab': '어휘·숙어' };
 fetch('quiz/catmap.json').then(r => r.ok ? r.json() : null).then(o => { if (o) { Object.entries(o).forEach(([k, v]) => { lsCatMap[k] = v[0]; }); renderLearnStats(); } }).catch(() => {});
 const lsCatOf = a => lsCatMap[a.book] || (/^idiom/.test(a.book || '') ? '어휘·숙어' : '문법');
 // 칸별 목표 정답률: 학습기 설정(gq2-goal)을 그대로 읽음. 판정도 학습기와 같은 규칙(최근 14일 모든 풀이, 10문항 이상일 때)
