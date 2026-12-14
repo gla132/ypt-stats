@@ -54,6 +54,19 @@ td:first-child{font-weight:600;width:38%;color:var(--ink)}
 .btn.pri{background:var(--omr);border-color:var(--omr);color:#fff}
 .btn:disabled{opacity:.35;cursor:default}
 .quiz{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:14px;background:var(--card);box-shadow:var(--shadow)}
+/* 퀴즈 종류 색(목차 A안): 📇 규칙 카드 파랑 · 💡 이론 퀴즈 보라 · ✏️ 연습 문제 초록 · 🎯 기출형 주황 */
+:root{--k1:light-dark(#2f7de1,#5aa0f2);--k1b:light-dark(#e3eefc,#16263f);--k2:light-dark(#7c4dd6,#a98af0);--k2b:light-dark(#efe8fc,#271d40);--k3:light-dark(#1e9b3b,#53c556);--k3b:light-dark(#e2f3e6,#16301f);--k4:light-dark(#d2691e,#f0a050);--k4b:light-dark(#fdeedd,#3a2614)}
+.kleg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}.kleg span,.kch{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.k1{--k:var(--k1);--kb:var(--k1b)}.k2{--k:var(--k2);--kb:var(--k2b)}.k3{--k:var(--k3);--kb:var(--k3b)}.k4{--k:var(--k4);--kb:var(--k4b)}
+.kleg span{background:var(--kb);color:var(--k)}
+.ksum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-top:6px}.ksum div{background:var(--kb);color:var(--k);border-radius:12px;padding:6px 2px}.ksum b{display:block;font-size:17px;line-height:1.3}.ksum span{font-size:11.5px;font-weight:700}
+.kbars{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}.kbars.n3{grid-template-columns:repeat(3,1fr)}.kbars.n2{grid-template-columns:repeat(2,1fr)}.kbars.n1{grid-template-columns:1fr}
+.kbar{height:6px;border-radius:3px;background:var(--kb);overflow:hidden}.kbar i{display:block;height:100%;background:var(--k)}.kbl{font-size:10.5px;font-weight:700;color:var(--k);margin-top:2px;white-space:nowrap}
+.u .tocx{all:unset;cursor:pointer;font-size:12px;color:var(--omr);font-weight:600;margin-top:4px;display:inline-block}
+.ksubs{grid-column:1/-1;list-style:none;margin:2px 0 0;padding:0}.ksubs li{border-top:1px dashed var(--line);padding:8px 0 2px}.ksubs .nm{font-size:13.5px;font-weight:600}
+.kchips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}.kch{border:1.5px solid var(--k);background:var(--kb);color:var(--k);cursor:pointer;font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px}
+.kch.done{background:var(--k);color:#fff}.kch.none{background:transparent;border-style:dashed;border-color:var(--line);color:var(--mut)}.kch:disabled{cursor:default;opacity:.7}
+.qh.k1,.qh.k2,.qh.k3,.qh.k4{background:var(--kb);color:var(--k);border-left:6px solid var(--k)}
 .qh{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);color:var(--mut);padding:10px 16px;font-weight:600;font-size:13.5px}
 .qb{padding:16px}
 .dots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
@@ -331,13 +344,16 @@ function rToc(){
   const label={pass:"통과",open:"열림",lock:"잠김",wait:"준비 중"};
   V.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>목차</h2><button class="edit" data-act="edit">${editing?"편집 끝내기":"목차 편집"}</button></div><p class="mut sm" style="margin:0">통과: ${S.settings.count}문항 중 ${S.settings.pass}개 이상${BOOK==="kimyoung"?` (★★★ 빈출 단원은 ${Math.min(S.settings.count,S.settings.pass+1)}개)`:""} · 통과하면 1·3·7일 뒤 복습</p>
   ${editing?"":goalBox(catOf(bookOf(BOOK)))}
+  ${editing?"":(()=>{const P=vis.map(id=>unitProg(id).v),m=i=>{const a=P.map(v=>v[i]).filter(x=>x!=null);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null};const M=KIND.map((_,i)=>m(i));if(!M.some(x=>x!=null))return"";
+    return`<div class="card"><div class="sm mut">${esc(bookOf(BOOK).title||"")} · 전체 진행</div><div class="ksum">${KIND.map((k,i)=>M[i]==null?"":`<div class="${k[0]}"><b>${M[i]}%</b><span>${k[1]} ${k[2]}</span></div>`).join("")}</div></div>`})()}
   ${(()=>{const d=dueList();return d.length&&!editing?`<div class="due"><div><b>오늘 복습 ${d.length}단원</b><span>${d.map(x=>esc(unit(x).name)).join(" · ")}</span></div><button class="mini" data-act="rev" data-id="${d[0]}">시작</button></div>`:""})()}
-  <ul class="list">${vis.map((id,i)=>{const u=unit(id),s=st[id],p=S.progress[id];
+  <ul class="list">${(()=>{if(TOCX==null)TOCX=vis.find(id=>st[id]==="open")||"";return""})()}${vis.map((id,i)=>{const u=unit(id),s=st[id],p=S.progress[id],P=editing||s==="wait"?null:unitProg(id),ox=P&&P.subs.length&&TOCX===id;
     const sub=u.kind==="custom"?(u.ready?(u.book?u.src+" · AI 생성 문항":"직접 추가 · AI 생성 문항"):u.book&&!u.status?u.src+" · 열면 문항을 만들어요":u.status==="gen"?"문항 만드는 중…":u.status==="fail"?"문항 만들기 실패 · 다시 시도해 주세요":"문항 없음"):u.src;
     return `<li class="u ${s}"><span class="ic">${s==="pass"?"✓":s==="lock"?"🔒":esc(u.book?id.split("-").pop():u.kind==="custom"?"+":id.replace("U",""))}</span>
     <div><b>${esc(u.name)}${u.kind==="custom"&&!u.book?'<span class="tag">추가</span>':""}${freq(id)>=3?'<span class="tag">기출 빈출 ★★★</span>':freq(id)===2?'<span class="tag">기출 자주 ★★</span>':""}${revDue(id)?`<span class="tg">${revDue(id).retry?"다시 테스트":"복습"}</span>`:""}</b><span class="s">${esc(sub)}${p&&p.best!=null?` · 최고 ${p.best}/${p.total}`:""} · ${label[s]}</span>
+    ${P?kBars(P.v):""}${P&&P.subs.length?`<button class="tocx" data-act="tocx" data-id="${id}" aria-expanded="${ox}">세부 목차 ${P.subs.length}개 ${ox?"접기 ▴":"펼치기 ▾"}</button>`:""}
     ${editing?`<div class="tools">${u.book?`<button data-act="hide" data-id="${id}">숨기기</button>`:u.kind==="custom"?`<button data-act="up" data-id="${id}" aria-label="위로">▲</button><button data-act="down" data-id="${id}" aria-label="아래로">▼</button><button data-act="ren" data-id="${id}">이름 바꾸기</button>${!u.ready?`<button data-act="gen" data-id="${id}">문항 만들기</button>`:""}<button data-act="del" data-id="${id}">삭제</button>`:`<button data-act="hide" data-id="${id}">숨기기</button>`}</div>`:""}</div>
-    ${u.book&&!u.ready&&s==="open"?`<button class="go" data-act="gen" data-id="${id}" ${u.status==="gen"||!sample?"disabled":""}>${u.status==="gen"?"만드는 중":"문항 만들기"}</button>`:`<button class="go" data-act="open" data-id="${id}" ${s==="open"||s==="pass"?"":"disabled"}>${s==="pass"?"복습":s==="open"?"시작":label[s]}</button>`}</li>`}).join("")}</ul>
+    ${u.book&&!u.ready&&s==="open"?`<button class="go" data-act="gen" data-id="${id}" ${u.status==="gen"||!sample?"disabled":""}>${u.status==="gen"?"만드는 중":"문항 만들기"}</button>`:`<button class="go" data-act="open" data-id="${id}" ${s==="open"||s==="pass"?"":"disabled"}>${s==="pass"?"복습":s==="open"?"시작":label[s]}</button>`}${ox?kSubs(id,P):""}</li>`}).join("")}</ul>
   ${S.hidden.length?`<p class="sm mut" style="margin-top:12px">숨긴 단원 ${S.hidden.length}개 · <button class="tools" style="all:unset;color:var(--omr);cursor:pointer;text-decoration:underline" data-act="unhide">모두 다시 보이기</button></p>`:""}
   ${editing?`<div class="card"><h3 style="margin-top:0">단원 추가</h3>
   <div class="field"><label for="cn">단원 이름</label><input id="cn" maxlength="40" placeholder="예: 전치사 to + Ving"></div>
@@ -383,6 +399,7 @@ V.addEventListener("click",e=>{
   else if(a==="pat")patAI();
   else if(a==="subq")subQuiz(id,+b.dataset.k);
   else if(a==="thc")openCards(id,+b.dataset.k);
+  else if(a==="tocx"){TOCX=TOCX===id?"":id;rToc()}
   else if(a==="cards")openCards(b.dataset.u,+b.dataset.k);
   else if(a==="thq")theoryQuiz(id,+b.dataset.k);
   else if(a==="cpick"){if(CS.ans[CS.i]==null){CS.ans[CS.i]=+b.dataset.i;rCards()}}
@@ -676,9 +693,32 @@ function trackCard(id){
 }
 let CS=null;
 function openCards(id,k){const c=cardsFor(id,k);if(!c.length)return;const sb=k>=0?((window.SUBS||{})[id]||[])[k]:null;cur=id;CS={uid:id,k,cards:c,i:0,ans:{},title:`${unit(id).name}${sb?" · "+sb.name:""}`};go("cards")}
+function qKind(){return Q.mode==="theory"?"k2":Q.mode==="sub"?"k3":["test","retry","review"].includes(Q.mode)?"k4":""}
+function qIcon(){return{k2:"💡 ",k3:"✏️ ",k4:"🎯 "}[qKind()]||""}
+/* 목차 A안: 단원별 카드·이론·연습·기출 진행률 */
+const KIND=[["k1","📇","카드"],["k2","💡","이론"],["k3","✏️","연습"],["k4","🎯","기출"]];
+function unitProg(id){
+  const subs=(window.SUBS||{})[id]||[],p=S.progress[id]||{},cs=p.cs||{},th=p.th||{},ps=p.subs||{},u=unit(id);
+  const ks=subs.length?subs.map((_,k)=>k):[-1];
+  const cn=k=>k>=0?cardsFor(id,k).length:thSubs(id).flatMap(t=>t.cards).length;
+  const tot=ks.reduce((a,k)=>a+cn(k),0),seen=ks.reduce((a,k)=>a+Math.min(cn(k),cs[k]||0),0);
+  const hasTh=subs.length?ks.some(k=>thSub(id,k)):thSubs(id).length>0||th[-1]!=null;
+  const avg=o=>Math.round(ks.reduce((a,k)=>a+Math.min(100,o[k]||0),0)/ks.length);
+  const x=p.passed?100:p.best!=null&&p.total?Math.round(p.best/p.total*100):0;
+  return{subs,ks,cn,cs,th,ps,v:[tot?Math.round(seen/tot*100):null,hasTh?avg(th):null,subs.length?avg(ps):null,u&&u.ready!==false?x:null]};
+}
+function kBars(v){const on=KIND.map((k,i)=>[k,v[i]]).filter(x=>x[1]!=null);return on.length?`<div class="kbars n${on.length}">${on.map(([k,x])=>`<div class="${k[0]}"><div class="kbar"><i style="width:${x}%"></i></div><div class="kbl">${k[2]} ${x}%</div></div>`).join("")}</div>`:""}
+function kChip(cls,act,id,k,txt,state){return`<button class="kch ${cls} ${state}" data-act="${act}" data-id="${id}" data-k="${k}">${txt}</button>`}
+function kSubs(id,P){
+  if(!P.subs.length)return"";
+  return`<ul class="ksubs">${P.subs.map((sb,k)=>{const n=P.cn(k),c=Math.min(n,P.cs[k]||0),t=P.th[k],pr=P.ps[k],np=subPool(id,k).length;
+    return`<li><div class="nm">${k+1}. ${esc(sb.name)}</div><div class="kchips">${n?kChip("k1","thc",id,k,`📇 ${c}/${n}장${c>=n?" ✓":""}`,c>=n?"done":c?"":"none"):""}${thSub(id,k)||t!=null?kChip("k2","thq",id,k,`💡 ${t==null?"안 함":t+"%"}${t>=80?" ✓":""}`,t>=80?"done":t!=null?"":"none"):""}${kChip("k3","subq",id,k,`✏️ ${pr==null?"안 함":pr+"%"}${pr>=80?" ✓":""}`,pr>=80?"done":pr!=null?"":"none").replace("<button",np?"<button":"<button disabled")}</div></li>`}).join("")}</ul>`;
+}
+let TOCX=null;
 function rCards(){
   const c=CS.cards[CS.i],n=CS.cards.length,pk=CS.ans[CS.i],ch=c.check,last=CS.i===n-1;
-  V.innerHTML=`<div class="quiz"><div class="qh"><span>규칙 카드 · ${esc(CS.title)}</span><span>${CS.i+1} / ${n}<button class="x2" data-act="open" data-id="${CS.uid}">나가기</button></span></div><div class="qb">
+  {const p=S.progress[CS.uid]=S.progress[CS.uid]||{};p.cs=p.cs||{};if((p.cs[CS.k]||0)<CS.i+1){p.cs[CS.k]=Math.min(n,CS.i+1);saveState()}}
+  V.innerHTML=`<div class="quiz"><div class="qh k1"><span>📇 규칙 카드 · ${esc(CS.title)}</span><span>${CS.i+1} / ${n}<button class="x2" data-act="open" data-id="${CS.uid}">나가기</button></span></div><div class="qb">
   <div class="cprog">${CS.cards.map((_,i)=>`<i class="${i<=CS.i?"on":""}"></i>`).join("")}</div>
   <div class="rcard"><p class="rule">${esc(c.rule)}</p>${c.why?`<p class="why">${esc(c.why)}</p>`:""}
   ${c.ok?`<p class="ex good">${esc(c.ok)}</p>`:""}${c.bad?`<p class="ex badx">${esc(c.bad)}${c.fix?`<small>${esc(c.fix)}</small>`:""}</p>`:c.fix&&!c.bad?`<p class="ex"><small>${esc(c.fix)}</small></p>`:""}
@@ -805,7 +845,7 @@ function rQuiz(){
   if(auto)nav=`<div class="row">${done>=n?`<button class="btn pri" data-act="done">채점하기</button>`:inst&&Q.pos<Q.items.length-1?`<button class="btn pri" data-act="nq">다음 문제</button>`:""}</div><p class="sm mut">단계형은 한 번 고른 답을 바꿀 수 없어요.${S.settings.instant?"":" 정답은 채점할 때 한꺼번에 보여 줘요."}</p>`;
   else nav=`<div class="row"><button class="btn" data-act="pq" ${Q.pos===0?"disabled":""}>이전</button>${!last?`<button class="btn pri" data-act="nq">다음</button>`:`<button class="btn pri" data-act="done" ${done<n?"disabled":""}>채점하기</button>`}</div>
   ${last&&done<n?`<p class="sm mut">안 푼 문제가 ${n-done}개 있어요. 위 동그라미에서 빈 칸을 눌러 확인하세요.</p>`:""}`;
-  V.innerHTML=`<div class="quiz"><div class="qh"><span>${title}</span><span>${Q.pos+1} / ${n}<button class="x2" data-act="quit">나가기</button></span></div><div class="qb">
+  V.innerHTML=`<div class="quiz"><div class="qh ${qKind()}"><span>${qIcon()}${title}</span><span>${Q.pos+1} / ${n}<button class="x2" data-act="quit">나가기</button></span></div><div class="qb">
   <div class="dots">${Array.from({length:n},(_,i)=>`<button ${auto?"disabled":`data-act="jump" data-i="${i}"`} class="${Q.ans[i]!=null?"f":""}${i===Q.pos?" c":""}" aria-label="${i+1}번"></button>`).join("")}</div>
   <p class="qt">${dTag(q.d)} ${QT[q.t]||"빈칸에 알맞은 것을 고르세요"}</p>
   <div class="qs">${q.s}</div>

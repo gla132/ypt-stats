@@ -12,7 +12,7 @@ const LEARN_SRC = {
 const LS_DAYS = 14;
 // 과목 칸(영어 학습기 도서의 cat): 도서 id → 칸. quiz/catmap.json(동기화 때 자동으로 만듦)을 받아 새 도서도 맞춤, 못 받으면 아래 표
 const LS_CATS = ['문법', '논리', '독해', '어휘·숙어'];
-let lsCatMap = { kimyoung: '문법', gichul1: '문법', 'idiom-md-suneung': '어휘·숙어', 'idiom-md-33000': '어휘·숙어', 'idiom-vocabible': '어휘·숙어', 'cat-logic': '논리', 'cat-reading': '독해', 'cat-vocab': '어휘·숙어' };
+let lsCatMap = { kimyoung: '문법', gichul1: '문법', 'idiom-pyeonip': '어휘·숙어', 'idiom-md-suneung': '어휘·숙어', 'idiom-md-33000': '어휘·숙어', 'idiom-vocabible': '어휘·숙어', 'cat-logic': '논리', 'cat-reading': '독해', 'cat-vocab': '어휘·숙어' };
 fetch('quiz/catmap.json').then(r => r.ok ? r.json() : null).then(o => { if (o) { Object.entries(o).forEach(([k, v]) => { lsCatMap[k] = v[0]; }); renderLearnStats(); } }).catch(() => {});
 const lsCatOf = a => lsCatMap[a.book] || (/^idiom/.test(a.book || '') ? '어휘·숙어' : '문법');
 // 📗 수학 공식 노트(수학 학습기, feat-mathnote.js)를 수학 칸 맨 위에
