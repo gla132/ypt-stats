@@ -253,9 +253,13 @@ EM-23@@푸리에@@반구간 전개(사인·코사인 급수)@@1@@\text{사인급
 <script>{
 const BK=[["df","DF","미분학"],["in","IN","적분학"],["sr","SR","급수"],["la","LA","선형대수"],["mv","MV","다변수미적분"],["em","EM","공학수학"]];
 const BN=Object.fromEntries(BK.map(b=>[b[0],b[2]]));
-const MODES={blank:"빈칸 채우기",mc:"객관식",flash:"플래시카드",wrong:"오답 재풀이"};
+const MODES={blank:"빈칸 채우기",mc:"객관식",flash:"플래시카드",wrong:"오답 재풀이",day:"오늘의 10개",pair:"헷갈리는 짝"};
 const F=document.getElementById('data').textContent.trim().split('\n').map(l=>{const p=l.split('@@');const f={id:p[0],bk:p[0].slice(0,2).toLowerCase(),unit:p[1],name:p[2],fr:+p[3],cond:p[5],pit:p[6],bq:p[7],ba:p[8],ws:p[9].split(';;')};f.tex=p[4]||f.bq.replace('⬚','{'+f.ba+'}');return f});
 const BY=Object.fromEntries(F.map(f=>[f.id,f]));
+const GX={"IN-16": [["2024 중앙대 15번", "https://suhakallin.com/178"], ["2023 중앙대(수학과) 17번", "https://suhakallin.com/140"]], "IN-17": [["2023 한양대 21번", "https://suhakallin.com/137"]], "IN-23": [["2023 서울과기대 2번", "https://suhakallin.com/121"]], "IN-24": [["2023 가천대 11번", "https://suhakallin.com/100"]], "SR-09": [["2023 가천대 1번", "https://suhakallin.com/100"], ["2023 중앙대(수학과) 15번", "https://suhakallin.com/140"]], "SR-13": [["2024 중앙대 4번", "https://suhakallin.com/178"], ["2022 건국대 8번", "https://suhakallin.com/117"], ["2025 한양대 42번", "https://suhakallin.com/279"]], "LA-15": [["2025 중앙대 10번", "https://suhakallin.com/278"]], "LA-16": [["2023 서울시립대 9번", "https://suhakallin.com/101"]], "MV-17": [["2024 중앙대 17번", "https://suhakallin.com/178"], ["2024 인하대 26번", "https://suhakallin.com/164"], ["2023 서울과기대 6번", "https://suhakallin.com/121"]], "EM-13": [["2023 가천대 16번", "https://suhakallin.com/100"], ["2023 서울시립대 22번", "https://suhakallin.com/101"], ["2023 서울과기대 12번", "https://suhakallin.com/121"]]};
+const gx=f=>GX[f.id]?`<p class="meta gx">편입 기출: ${GX[f.id].map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')} <span class="mine">(문제와 풀이는 링크한 풀이 글에서)</span></p>`:'';
+const PLAN=F.slice().sort((a,b)=>b.fr-a.fr),DAYS=Math.ceil(PLAN.length/10);
+const PAIRS=[["SR-02","SR-01","분모에 팩토리얼이 있으면 sin, 없으면 tan⁻¹"],["DF-15","DF-03","근호가 있으면 sinh⁻¹(x²+1), 없으면 tan⁻¹(1+x²)"],["IN-06","SR-05","[0,1] 적분은 p<1, 급수와 [1,∞) 적분은 p>1"],["IN-19","IN-03","x²+a²는 tan⁻¹, x²−a²는 로그와 1/(2a)"],["EM-20","EM-06","쌍곡선은 s²−a², 삼각은 s²+b²"],["MV-07","MV-06","평면 극좌표는 r, 구면좌표는 ρ²sinφ"],["LA-03","LA-01","det(kA)는 kⁿ, det(adj A)는 (det A)ⁿ⁻¹"],["MV-14","MV-13","발산정리는 ∇·F(부피), 스토크스는 ∇×F(곡면)"],["SR-11","SR-08","교대급수 오차는 b_{n+1}, 테일러 오차는 (n+1)!이 들어감"],["IN-09","IN-07","가우스 적분은 √π/2, 감마는 n!"],["EM-18","EM-07","델타는 e^{−as}만, 계단 이동은 e^{−as}F(s)"],["MV-16","MV-15","매개곡면은 외적의 크기, z=g(x,y)는 √(1+g_x²+g_y²)"],].filter(p=>BY[p[0]]&&BY[p[1]]);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const M=(t,d)=>`<span class="m${d?' d':''}" data-t="${esc(t)}"></span>`;
 const SPL=t=>t.split(/[,;]?\\qquad|,\\ \\ |,\\quad(?![a-z])/).filter(x=>x.trim());
@@ -297,13 +301,16 @@ async function sync(){
 function mark(id,ok,fromWrong){const s=R.s[id]||(R.s[id]={c:0,w:0});ok?s.c++:s.w++;s.t=Date.now();if(!ok&&!R.wrong.includes(id))R.wrong.push(id);if(ok&&fromWrong)R.wrong=R.wrong.filter(x=>x!==id);save()}
 const app=document.getElementById('app');
 let Q=null;
-function pool(bk,mode){let a=bk==='all'?F:F.filter(f=>f.bk===bk);if(mode==='wrong')return a.filter(f=>R.wrong.includes(f.id));if(R.pref.hot)a=a.filter(f=>f.fr===3);return a}
-function start(bk,mode){const p=pool(bk,mode);const n=mode==='wrong'?p.length:(R.pref.n||p.length);Q={bk,mode,list:shuf(p).slice(0,n),i:0,ok:0,miss:[],ans:null,flip:false,done:false};Q.list.forEach(f=>{f._o=shuf([f.ba,...f.ws])});}
-const link=(bk,mode)=>mode==='wrong'?(bk==='all'?'#wrong':'#wrong-'+bk):'#quiz-'+bk+'-'+mode;
+function pool(bk,mode){if(mode==='day'){const d=(R.pref.day||0)%DAYS;return PLAN.slice(d*10,d*10+10)}let a=bk==='all'?F:F.filter(f=>f.bk===bk);if(mode==='wrong')return a.filter(f=>R.wrong.includes(f.id));if(R.pref.hot)a=a.filter(f=>f.fr===3);return a}
+function pairList(){const L=[];PAIRS.forEach(([a,b,why])=>{for(const [x,y] of [[a,b],[b,a]]){const f=BY[x],g=BY[y];const o=[f.ba];if(g.ba!==f.ba)o.push(g.ba);shuf(f.ws).forEach(w=>{if(o.length<4&&!o.includes(w))o.push(w)});L.push(Object.assign({},f,{_p:y,_why:why,_o:shuf(o)}))}});return L}
+function start(bk,mode){if(mode==='pair'){const L=shuf(pairList());Q={bk:'all',mode,list:L.slice(0,R.pref.n||L.length),i:0,ok:0,miss:[],ans:null,flip:false,done:false};return}
+ const p=pool(bk,mode);const n=mode==='wrong'||mode==='day'?p.length:(R.pref.n||p.length);Q={bk,mode,list:shuf(p).slice(0,n),i:0,ok:0,miss:[],ans:null,flip:false,done:false};Q.list.forEach(f=>{f._o=shuf([f.ba,...f.ws])});}
+function dayNote(){const d=(R.pref.day||0)%DAYS;return `<p class="note">${Q.done?(Q.ok>=8?`통과! 다음에는 ${d+1}일째 묶음을 풀어요.`:`8개 이상 맞히면 다음 묶음으로 넘어가요. 같은 묶음을 다시 풀어 보세요.`):''} 빈출 ★★★부터 하루 10개 · 전체 ${DAYS}일 중 ${d+1}일째</p>`}
+const link=(bk,mode)=>mode==='day'?'#day':mode==='pair'?'#pair':mode==='wrong'?(bk==='all'?'#wrong':'#wrong-'+bk):'#quiz-'+bk+'-'+mode;
 function side(){
  const bc=[["all","전체"],...BK.map(b=>[b[0],b[2]])];
  return `<aside class="panel"><h2>퀴즈 설정</h2>
- <div class="set"><p>범위 (THE 개념 순서)</p><div class="chips">${bc.map(([k,n])=>`<a class="chip" href="${link(k,Q.mode)}" aria-current="${Q.bk===k}">${n}</a>`).join('')}</div></div>
+ ${Q.mode==='day'||Q.mode==='pair'?`<div class="set"><p>범위</p><p class="meta">${Q.mode==='day'?`빈출 ★★★부터 148개를 하루 10개씩 (${((R.pref.day||0)%DAYS)+1} / ${DAYS}일째)`:`헷갈리기 쉬운 공식 ${PAIRS.length}쌍`}</p>${Q.mode==='day'?`<div class="chips"><button class="chip" id="dprev">이전 묶음</button><button class="chip" id="dnext">다음 묶음</button></div>`:''}</div>`:`<div class="set"><p>범위 (THE 개념 순서)</p><div class="chips">${bc.map(([k,n])=>`<a class="chip" href="${link(k,Q.mode)}" aria-current="${Q.bk===k}">${n}</a>`).join('')}</div></div>`}
  <div class="set"><p>방식</p><div class="chips">${Object.entries(MODES).map(([k,n])=>`<a class="chip" href="${link(Q.bk,k)}" aria-current="${Q.mode===k}">${n}${k==='wrong'?' '+R.wrong.length:''}</a>`).join('')}</div></div>
  <div class="set"><p>문항</p><div class="chips">${[10,20,0].map(n=>`<button class="chip" data-n="${n}" aria-current="${(R.pref.n||0)===n}">${n||'전부'}</button>`).join('')}</div>
  <label class="tg"><input type="checkbox" id="hot" ${R.pref.hot?'checked':''}> 빈출 ★★★만</label></div>
@@ -311,16 +318,16 @@ function side(){
  <p class="meta" style="margin-top:14px">단축키: 1~4 선택, Enter 다음, Space 뒤집기</p></aside>`}
 function card(){
  if(!Q.list.length)return `<section class="qcard"><p class="qname">${Q.mode==='wrong'?'오답이 없어요':'문제가 없어요'}</p><p class="ask">${Q.mode==='wrong'?'틀린 공식이 생기면 여기에서 다시 풀 수 있어요.':'범위나 빈출 필터를 바꿔 보세요.'}</p><div class="row mt"><a class="btn" href="${link(Q.bk,'blank')}">빈칸 퀴즈 풀기</a></div></section>`;
- if(Q.done){const pct=Math.round(Q.ok/Q.list.length*100);return `<section class="qcard"><div class="qtop">${esc(Q.bk==='all'?'전체':BN[Q.bk])} · ${MODES[Q.mode]} 끝</div><div class="big">${Q.ok} / ${Q.list.length}</div><p class="ask">정답률 ${pct}%</p>${Q.miss.length?`<div><h2>다시 볼 공식</h2>${Q.miss.map(id=>{const f=BY[id];return `<div class="fc"><div class="fh"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span class="n">${esc(f.name)}</span></div><div class="fx">${MD(f.tex)}</div>${f.pit?`<p class="meta warn">주의: ${T(f.pit)}</p>`:''}</div>`}).join('')}</div>`:'<p>전부 맞혔어요.</p>'}<div class="row mt"><button class="btn" id="again">다시 풀기</button>${R.wrong.length?`<a class="btn ghost" href="${link(Q.bk,'wrong')}">오답 재풀이 (${R.wrong.length})</a>`:''}</div></section>`}
+ if(Q.done){const pct=Math.round(Q.ok/Q.list.length*100);return `<section class="qcard"><div class="qtop">${esc(Q.bk==='all'?'전체':BN[Q.bk])} · ${MODES[Q.mode]} 끝</div><div class="big">${Q.ok} / ${Q.list.length}</div><p class="ask">정답률 ${pct}%</p>${Q.mode==='day'?dayNote():''}${Q.miss.length?`<div><h2>다시 볼 공식</h2>${Q.miss.map(id=>{const f=BY[id];return `<div class="fc"><div class="fh"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span class="n">${esc(f.name)}</span></div><div class="fx">${MD(f.tex)}</div>${f.pit?`<p class="meta warn">주의: ${T(f.pit)}</p>`:''}</div>`}).join('')}</div>`:'<p>전부 맞혔어요.</p>'}<div class="row mt"><button class="btn" id="again">다시 풀기</button>${R.wrong.length?`<a class="btn ghost" href="${link(Q.bk,'wrong')}">오답 재풀이 (${R.wrong.length})</a>`:''}</div></section>`}
  const f=Q.list[Q.i],n=Q.list.length;
  const top=`<div class="qtop"><span>${Q.i+1} / ${n}</span><span class="bar"><i style="width:${Q.i/n*100}%"></i></span><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span>${esc(BN[f.bk])} · ${esc(f.unit)} · ${'★'.repeat(f.fr)}</span></div>`;
- const after=ok=>`<div class="fb ${ok?'ok':'no'}"><h3>${ok?'정답':'오답'}</h3><div class="fx">${MD(f.tex)}</div>${f.cond?`<p class="note">조건: ${T(f.cond)}</p>`:''}${f.pit?`<p class="note warn">주의: ${T(f.pit)}</p>`:''}</div><div class="row"><button class="btn" id="next">${Q.i+1<n?'다음':'결과 보기'}</button></div>`;
+ const after=ok=>`<div class="fb ${ok?'ok':'no'}"><h3>${ok?'정답':'오답'}</h3><div class="fx">${MD(f.tex)}</div>${gx(f)}${f.cond?`<p class="note">조건: ${T(f.cond)}</p>`:''}${f.pit?`<p class="note warn">주의: ${T(f.pit)}</p>`:''}${f._p?`<p class="note">헷갈리는 짝 <a class="id" href="#${f._p.toLowerCase()}">${f._p}</a> ${esc(BY[f._p].name)}</p><div class="fx">${MD(BY[f._p].tex)}</div><p class="note warn">구분: ${esc(f._why)}</p>`:''}</div><div class="row"><button class="btn" id="next">${Q.i+1<n?'다음':'결과 보기'}</button></div>`;
  if(Q.mode==='flash'){
   return `<section class="qcard">${top}<p class="qname">${esc(f.name)}</p>${f.cond?`<p class="ask">${T(f.cond)}</p>`:''}${Q.flip?`<div class="show">${MD(f.tex)}</div>${f.pit?`<p class="note warn">주의: ${T(f.pit)}</p>`:''}<div class="row mt"><button class="btn okb" id="know">외웠어요</button><button class="btn redb" id="dunno">헷갈려요</button></div>`:`<button class="flip" id="flip">공식을 떠올린 뒤 눌러서 확인 (Space)</button>`}</section>`}
  const mc=Q.mode==='mc';
  const opts=f._o.map((o,k)=>{let c='';if(Q.ans!==null){if(o===f.ba)c='ok';else if(k===Q.ans)c='no'}return `<button class="opt ${c}" data-k="${k}" ${Q.ans!==null?'disabled':''}><b>${k+1}</b>${M(mc?blank(f,o):o,0)}</button>`}).join('');
- return `<section class="qcard">${top}<p class="qname">${esc(f.name)}</p><p class="ask">${mc?'올바른 공식을 고르세요.':'빈칸에 들어갈 것을 고르세요.'}</p>${mc?'':`<div class="show">${M(blank(f,'\\boxed{\\;?\\;}'),1)}</div>`}<div class="opts ${mc?'one':''}">${opts}</div>${Q.ans!==null?after(f._o[Q.ans]===f.ba):''}</section>`}
-function finish(){Q.done=true;R.log.unshift({d:Date.now(),bk:Q.bk,mode:Q.mode,ok:Q.ok,n:Q.list.length});R.log=R.log.slice(0,30);save()}
+ return `<section class="qcard">${top}<p class="qname">${esc(f.name)}</p><p class="ask">${mc?'올바른 공식을 고르세요.':Q.mode==='pair'?'빈칸에 들어갈 것을 고르세요. 보기에 짝 공식의 답이 섞여 있어요.':'빈칸에 들어갈 것을 고르세요.'}</p>${mc?'':`<div class="show">${M(blank(f,'\\boxed{\\;?\\;}'),1)}</div>`}<div class="opts ${mc?'one':''}">${opts}</div>${Q.ans!==null?after(f._o[Q.ans]===f.ba):''}</section>`}
+function finish(){Q.done=true;if(Q.mode==='day'&&Q.ok>=8)R.pref.day=((R.pref.day||0)+1)%DAYS;R.log.unshift({d:Date.now(),bk:Q.bk,mode:Q.mode,ok:Q.ok,n:Q.list.length});R.log=R.log.slice(0,30);save()}
 function answer(k){if(Q.ans!==null||Q.done)return;const f=Q.list[Q.i];Q.ans=k;const ok=f._o[k]===f.ba;ok?Q.ok++:Q.miss.push(f.id);mark(f.id,ok,Q.mode==='wrong');draw()}
 function grade(ok){const f=Q.list[Q.i];ok?Q.ok++:Q.miss.push(f.id);mark(f.id,ok,false);next()}
 function next(){if(Q.i+1>=Q.list.length)finish();else{Q.i++;Q.ans=null;Q.flip=false}draw();const c=app.querySelector('.qcard');if(c){c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),180)}}
@@ -328,7 +335,7 @@ function quizView(){app.innerHTML=`<div class="grid">${card()}${side()}</div>`;K
  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
  const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onclick=fn};
  on('next',next);on('flip',()=>{Q.flip=true;draw()});on('know',()=>grade(true));on('dunno',()=>grade(false));
- on('again',()=>{start(Q.bk,Q.mode);draw()});on('restart',()=>{start(Q.bk,Q.mode);draw()});
+ on('again',()=>{start(Q.bk,Q.mode);draw()});on('dprev',()=>{R.pref.day=((R.pref.day||0)+DAYS-1)%DAYS;save();start('all','day');draw()});on('dnext',()=>{R.pref.day=((R.pref.day||0)+1)%DAYS;save();start('all','day');draw()});on('restart',()=>{start(Q.bk,Q.mode);draw()});
  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{R.pref.n=+b.dataset.n;save();start(Q.bk,Q.mode);draw()});
  document.getElementById('hot').onchange=e=>{R.pref.hot=e.target.checked;save();start(Q.bk,Q.mode);draw()}}
 let B={bk:'all',q:'',hot:false,hit:null};
@@ -339,7 +346,7 @@ function bookView(){
  if(B.hot)rows=rows.filter(f=>f.fr===3);
  let html='',last='';
  for(const f of rows){const g=BN[f.bk]+' · '+f.unit;if(g!==last){html+=`<p class="unit">${esc(g)}</p>`;last=g}
-  const s=R.s[f.id];html+=`<article class="fc${B.hit===f.id?' hit':''}" id="${f.id.toLowerCase()}"><div class="fh"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span class="n">${esc(f.name)}</span><span class="s">빈출 ${'★'.repeat(f.fr)}${'☆'.repeat(3-f.fr)}</span></div><div class="fx">${MD(f.tex)}</div>${f.cond?`<p class="meta">조건: ${T(f.cond)}</p>`:''}${f.pit?`<p class="meta warn">흔한 실수: ${T(f.pit)}</p>`:''}${s?`<p class="mine">내 기록: 정답 ${s.c} · 오답 ${s.w}${R.wrong.includes(f.id)?' · 오답노트에 있음':''}</p>`:''}</article>`}
+  const s=R.s[f.id];html+=`<article class="fc${B.hit===f.id?' hit':''}" id="${f.id.toLowerCase()}"><div class="fh"><a class="id" href="#${f.id.toLowerCase()}">${f.id}</a><span class="n">${esc(f.name)}</span><span class="s">빈출 ${'★'.repeat(f.fr)}${'☆'.repeat(3-f.fr)}</span></div><div class="fx">${MD(f.tex)}</div>${gx(f)}${f.cond?`<p class="meta">조건: ${T(f.cond)}</p>`:''}${f.pit?`<p class="meta warn">흔한 실수: ${T(f.pit)}</p>`:''}${s?`<p class="mine">내 기록: 정답 ${s.c} · 오답 ${s.w}${R.wrong.includes(f.id)?' · 오답노트에 있음':''}</p>`:''}</article>`}
  app.innerHTML=`<div class="tools"><div class="chips">${bc.map(([k,n])=>`<a class="chip" href="${k==='all'?'#book':'#'+k}" aria-current="${B.bk===k}">${n}</a>`).join('')}</div></div>
  <div class="tools"><input type="search" id="q" placeholder="공식 이름, 단원, ID로 검색" aria-label="공식 검색" value="${esc(B.q)}"><label class="tg"><input type="checkbox" id="bhot" ${B.hot?'checked':''}> 빈출 ★★★만</label><a class="btn" href="${link(B.bk,'blank')}">이 범위 퀴즈</a></div>
  <div id="fl">${html||'<p class="empty">맞는 공식이 없습니다.</p>'}</div>`;
@@ -364,8 +371,10 @@ const KS='(all|df|in|sr|la|mv|em)';
 function route(){
  const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();let m;
  const want=(bk,mode)=>{V='quiz';if(!Q||Q.bk!==bk||Q.mode!==mode)start(bk,mode)};
- if(!h||h==='quiz')want(Q?Q.bk:'all',Q&&Q.mode!=='wrong'?Q.mode:'blank');
+ if(!h||h==='quiz')want(Q?Q.bk:'all',Q&&!['wrong','day','pair'].includes(Q.mode)?Q.mode:'blank');
  else if(m=h.match(new RegExp('^quiz-'+KS+'(?:-(blank|mc|flash))?$')))want(m[1],m[2]||'blank');
+ else if(h==='day'||h==='quiz-all-day')want('all','day');
+ else if(h==='pair'||h==='quiz-all-pair')want('all','pair');
  else if(h==='wrong')want('all','wrong');
  else if(m=h.match(new RegExp('^wrong-'+KS+'$')))want(m[1],'wrong');
  else if(h==='book'){V='book';B.bk='all';B.hit=null}
@@ -380,6 +389,7 @@ document.addEventListener('keydown',e=>{if(V!=='quiz'||!Q||e.target.tagName==='I
  else if(e.key==='Enter'&&Q.ans!==null&&!Q.done){e.preventDefault();next()}
  else if(e.key===' '&&Q.mode==='flash'&&!Q.done){e.preventDefault();if(!Q.flip){Q.flip=true;draw()}}});
 const LK=[["#quiz","퀴즈 (마지막 설정, 기본은 전체 빈칸)"],["#quiz-all-blank","전체 빈칸 채우기"],["#quiz-all-mc","전체 객관식"],["#quiz-all-flash","전체 플래시카드"],...BK.map(b=>["#quiz-"+b[0]+"-blank",b[2]+" 빈칸 (-mc, -flash로 바꾸면 객관식, 플래시카드)"]),["#wrong","오답 재풀이 (권별: #wrong-df 등)"],["#book","공식집 전체"],...BK.map(b=>["#"+b[0],b[2]+" 공식집 (#book-"+b[0]+"도 같음)"]),["#df-01","공식 하나 바로 열기 (예: #df-01 … #em-11)"],["#stats","기록"]];
+LK.splice(4,0,["#day","오늘의 10개 (빈출 ★★★부터 하루 10개, 8개 이상 맞히면 다음 묶음)"],["#pair","헷갈리는 짝 퀴즈"]);
 document.getElementById('links').innerHTML=LK.map(([h,d])=>`<tr><td><code>${h}</code></td><td>${esc(d)}</td></tr>`).join('');
 window.TFX_wrongN=()=>R.wrong.length;window.addEventListener('hashchange',route);route();sync();
 }</script>

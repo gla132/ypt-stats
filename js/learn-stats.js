@@ -21,7 +21,8 @@ LEARN_SRC.ma.list.unshift({ id: 'tfq', name: '📗 공식 노트', open: '#mathq
 const MN_BOOKS_LS = typeof MN_BOOKS !== 'undefined' ? MN_BOOKS : [['df', '미분학'], ['in', '적분학'], ['sr', '급수'], ['la', '선형대수'], ['mv', '다변수미적분'], ['em', '공학수학']];
 function lsTfq() {
   const R = lsRead('tfq-v1') || {}, s = R.s || {}, nm = Object.fromEntries(MN_BOOKS_LS);
-  const att = (R.log || []).filter(l => l && l.d).map(l => ({ ts: l.d, unit: l.bk, unitName: l.bk === 'all' ? '전체 섞기' : nm[l.bk] || l.bk,
+  const MODE_NM = { day: '📅 오늘 10개 복습', pair: '🔀 헷갈리는 짝' };   // 학습기 판 1797224341~ 새 풀이 방식(bk는 'all')
+  const att = (R.log || []).filter(l => l && l.d).map(l => ({ ts: l.d, unit: MODE_NM[l.mode] ? l.mode : l.bk, unitName: MODE_NM[l.mode] || (l.bk === 'all' ? '전체 섞기' : nm[l.bk] || l.bk),
     mode: l.mode === 'wrong' ? 'wrong' : 'test', counted: l.mode !== 'flash', score: +l.ok || 0, total: +l.n || 0 })).filter(a => a.total);
   const ids = typeof MN_IDS !== 'undefined' && MN_IDS ? MN_IDS : null, progress = {};
   MN_BOOKS_LS.forEach(([k]) => {
