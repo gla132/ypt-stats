@@ -178,25 +178,47 @@ function renderRmVocab(d) {
 }
 
 // ---------- 3+) 숙어 카드
-const rmIdiomAll = () => RM_IDIOMS.map(([e, k], i) => ({ id: 'i' + i, e, k })).concat(xGet('yp-idiom-custom', []));
+// 숙어 한 목록: 기본 120개(id 'i'+순번, 기록 그대로) + 내가 넣은 것 + 영어 학습기 숙어 단원 요약표(quiz/idiomlist.json, 퀴즈 동기화 때 자동 생성)
+// 학습기에만 있는 숙어는 id 'q:'+이름. 학습기에서 그 숙어 단원을 통과했으면 새 숙어로는 안 띄우고 '아는 것'으로 셈
+let rmIdiomLearn = [], rmIdiomD = null;
+fetch('quiz/idiomlist.json').then(r => r.ok ? r.json() : null).then(o => { if (o && Array.isArray(o.items)) { rmIdiomLearn = o.items; if (rmIdiomD) renderRmIdiom(rmIdiomD); } }).catch(() => {});
+const rmIdiomKey = s => String(s || '').toLowerCase().replace(/\(.*?\)|one's|oneself|~/g, '').replace(/[^a-z]/g, '');
+function rmIdiomAll() {
+  const all = RM_IDIOMS.map(([e, k], i) => ({ id: 'i' + i, e, k })).concat(xGet('yp-idiom-custom', []));
+  const seen = new Map(all.map(c => [rmIdiomKey(c.e), c]));
+  rmIdiomLearn.forEach(x => {
+    const key = rmIdiomKey(x.e), c = seen.get(key);
+    if (c) { if (!c.u) { c.u = x.u; c.b = x.b; } return; }
+    const n = { id: 'q:' + key, e: x.e, k: x.k, u: x.u, b: x.b }; seen.set(key, n); all.push(n);
+  });
+  return all;
+}
+function rmIdiomPassed() {
+  const P = new Set();
+  new Set(rmIdiomLearn.map(x => x.b)).forEach(b => {
+    try { Object.entries((JSON.parse(localStorage.getItem('gq2-state-' + b)) || {}).progress || {}).forEach(([u, p]) => { if (p && p.passed) P.add(u); }); } catch (e) {}
+  });
+  return P;
+}
 const RM_GAPS = [1, 3, 7, 14, 30];
 function rmIdiomQueue(end) {
   const S = xGet('yp-idiom', {}), N = rmGet().idiomN, D = xGet('yp-idiom-day', {}), today = D.date === end ? D : { date: end, done: [] };
-  const all = rmIdiomAll(), due = all.filter(c => S[c.id] && S[c.id].due <= end && !today.done.includes(c.id));
-  const fresh = all.filter(c => !S[c.id] && !today.done.includes(c.id)).slice(0, Math.max(0, N - today.done.filter(id => S[id] && S[id].first === end).length));
-  return { due, fresh, today, all, S };
+  const all = rmIdiomAll(), due = all.filter(c => S[c.id] && S[c.id].due <= end && !today.done.includes(c.id)), P = rmIdiomPassed();
+  const quizKnown = all.filter(c => !S[c.id] && c.u && P.has(c.u));
+  const fresh = all.filter(c => !S[c.id] && !today.done.includes(c.id) && !(c.u && P.has(c.u))).slice(0, Math.max(0, N - today.done.filter(id => S[id] && S[id].first === end).length));
+  return { due, fresh, today, all, S, quizKnown };
 }
 let rmFlip = false, rmIdiomMsg = '', rmIdiomForm = false;
 function renderRmIdiom(d) {
-  const box = rmBody('rmIdiom'); if (!box) return;
+  const box = rmBody('rmIdiom'); if (!box) return; rmIdiomD = d;
   const end = d.period.end, Q = rmIdiomQueue(end), list = Q.due.concat(Q.fresh), c = list[0];
-  const known = Object.values(Q.S).filter(x => x.lv >= 3).length, mine = xGet('yp-idiom-custom', []).length;
+  const known = Object.values(Q.S).filter(x => x.lv >= 3).length + Q.quizKnown.length, mine = xGet('yp-idiom-custom', []).length, fromQ = Q.all.filter(c => String(c.id).startsWith('q:')).length;
   box.innerHTML = `<div class="rm-line rm-mute">오늘 남은 카드 <b>${list.length}</b>개(복습 ${Q.due.length} · 새 숙어 ${Q.fresh.length}) · 오늘 본 것 ${Q.today.done.length}개 · 하루 새 숙어
       <button class="btn rm-sm" data-in="-5">−</button> <b>${rmGet().idiomN}</b> <button class="btn rm-sm" data-in="5">＋</button></div>
     ${c ? `<div class="rm-flash" id="rmFlash"><div class="rm-e">${esc(c.e)}</div>${rmFlip ? `<div class="rm-k">${esc(c.k)}</div>` : '<div class="rm-mute">눌러서 뜻 보기</div>'}</div>
       ${rmFlip ? '<div class="rm-btns"><button class="btn" id="rmNo">✗ 몰랐어요</button><button class="btn" id="rmYes">✓ 알았어요</button></div>' : ''}`
       : '<div class="rm-done">오늘 숙어 끝! 👏 내일 또 나와요.</div>'}
-    <div class="rm-mute" style="margin-top:6px">숙어 ${Q.all.length}개(기본 ${RM_IDIOMS.length} + 내가 넣은 ${mine}) · 잘 외운 것 ${known}개 · 맞히면 1·3·7·14·30일 뒤 다시</div>
+    <div class="rm-mute" style="margin-top:6px">숙어 ${Q.all.length}개(기본 ${RM_IDIOMS.length} + 영어 학습기 ${fromQ} + 내가 넣은 ${mine}) · 잘 외운 것 ${known}개${Q.quizKnown.length ? `(학습기 퀴즈 통과 ${Q.quizKnown.length})` : ''} · 맞히면 1·3·7·14·30일 뒤 다시</div>
     <div class="rm-btns"><button class="btn" id="rmQzOut">Quizlet으로 보내기</button><button class="btn" id="rmQzIn">Quizlet에서 가져오기</button></div>
     ${rmIdiomForm ? `<textarea id="rmQzText" rows="5" placeholder="한 줄에 하나씩: 영어 [탭 또는 , 또는 -] 뜻"></textarea><button class="btn primary" id="rmQzAdd">넣기</button>` : ''}
     ${rmIdiomMsg ? `<div class="rm-mute rm-msg">${rmIdiomMsg}</div>` : ''}`;
