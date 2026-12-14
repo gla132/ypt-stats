@@ -99,14 +99,40 @@ function quizWeakUnits() {
   return Object.values(by).filter(u => QZ_GICHUL[u.id] && u.t).map(u => Object.assign(u, { rate: Math.round(u.s / u.t * 100), passed: !!(prog[u.id] && prog[u.id].passed) }))
     .filter(u => !u.passed || u.rate < 85).sort((a, b) => (a.passed - b.passed) || (a.rate - b.rate)).slice(0, 2);
 }
+// ⑤ 과목 칸 누르면 학습기를 그 칸(문법·논리·독해·어휘·숙어)으로 열기: 학습기 안 칸 버튼을 대신 눌러 줌
+function quizOpenCat(c) {
+  location.hash = 'quiz';
+  let n = 0;
+  const tryIt = () => {
+    const f = document.getElementById('quizFrame'), doc = f && f.getAttribute('src') && f.contentDocument;
+    const b = doc && doc.querySelector(`#cats [data-cat="${c}"]`);
+    if (b) { b.click(); return; }
+    if (++n < 40) setTimeout(tryIt, 200);
+  };
+  setTimeout(tryIt, 150);
+}
+// ⑧ 30 CODE 하는 날엔 학습기 논리 다음 단원 한 세트를 같이 (논리 책 cat-logic, 아직 통과 못 한 첫 단원부터 하루 한 단원씩)
+const QZ_LOGIC = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8'];
+function quizNextLogic() { const p = (quizRead('gq2-state-cat-logic') || {}).progress || {}; return QZ_LOGIC.findIndex(id => !(p[id] && p[id].passed)); }
 if (typeof extraSuggest === 'function') {
   const _qzExtraSuggest = extraSuggest;
   extraSuggest = function (d, days, push) {
-    _qzExtraSuggest(d, days, push);
+    const codeDays = {};
+    try { _qzExtraSuggest(d, days, (day, text, sub, ...rest) => { if (/CODE/.test(text) && !codeDays[day]) codeDays[day] = sub; push(day, text, sub, ...rest); }); } catch (e) { console.warn(e); }
     try {
       quizWeakUnits().forEach(u => {
         const [ch, n] = QZ_GICHUL[u.id];
         push(days[0], `문법 기출 1단계 · ${ch} TEST ${n > 1 ? `01~0${n}` : '01'}`, '문법', `퀴즈 약한 단원 (정답률 ${u.rate}%)`, 'next', 3);
+      });
+      // ⑥ 목표 정답률에 못 미친 과목 칸 → 오늘 그 칸 한 세트
+      const under = typeof lsCatGoalRows === 'function' ? lsCatGoalRows().filter(g => g.under) : [];
+      under.forEach(g => push(days[0], `영어 학습기 · ${g.c} 한 세트`, g.c === '어휘·숙어' ? '어휘' : g.c, `칸 정답률 ${g.p}% · 목표 ${g.goal}%`, 'next', 3));
+      let k = quizNextLogic();
+      if (k >= 0) days.forEach(day => {
+        if (!codeDays[day] || k >= QZ_LOGIC.length) return;
+        if (day === days[0] && under.some(g => g.c === '논리')) return;   // 오늘 이미 논리 한 세트가 있으면 겹치지 않게
+        push(day, `영어 학습기 · 논리 ${QZ_LOGIC[k]} 한 세트`, codeDays[day], '30 CODE 하는 날 같이', 'next', 2);
+        k++;
       });
     } catch (e) { console.warn(e); }
   };
