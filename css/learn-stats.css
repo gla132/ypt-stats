@@ -35,3 +35,13 @@
 .ls-empty { color: var(--mute); font-size: 13.5px; margin: 0 0 8px; }
 .ls-cat.off .ls-n small { opacity: .8; }
 .ls-cat.off .ls-track { opacity: .35; }
+
+/* 과목 칸: 목표선 · 누르면 그 칸 퀴즈 */
+.ls-cat { cursor: pointer; }
+.ls-cat .ls-n { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; }
+.ls-cat .ls-n small { flex-basis: 100%; }
+.ls-track b.ls-goal { background: var(--accent, #1f6fd1); opacity: .9; width: 3px; border-radius: 1px; }
+.ls-cat em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--mute); }
+.ls-cat em.ls-under { color: var(--down, #d03434); }
+.ls-cat.under .ls-n { font-weight: 700; }
+.ls-cat:focus-visible { outline: 2px solid var(--accent, #1f6fd1); outline-offset: 2px; border-radius: 6px; }
