@@ -71,7 +71,7 @@ function tenBindStop() { const b = document.getElementById('tenStop'); if (b) b.
 function tenStop() { const s = tenState(); s.on = false; s.cur = -1; tenSave(s); clearTimeout(tenWait); tenBar(null); tenRender(); }
 function tenFrame(cb, n) {   // 학습기가 열리고 GQ가 준비되면 cb(GQ)
   const f = document.getElementById('quizFrame'), w = f && f.getAttribute('src') && f.contentWindow;
-  if (w && w.GQ && w.document.body && w.document.body.dataset.v) { w.GQ.ensure().then(() => cb(w.GQ)); return; }
+  if (w && w.GQ && w.document.querySelector('#view') && w.document.querySelector('#view').children.length) { w.GQ.ensure().then(() => cb(w.GQ)); return; }
   if ((n || 0) > 60) return;
   setTimeout(() => tenFrame(cb, (n || 0) + 1), 250);
 }
