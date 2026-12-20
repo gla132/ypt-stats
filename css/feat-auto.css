@@ -1,0 +1,12 @@
+/* 🔗 저절로 된 일 (feat-auto.js) — 홈 '오늘 한눈에' 바로 아래 */
+.au-card h2 small { font-weight: 400; }
+body.in-page .au-card { display: none !important; }
+.au-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.au-row:last-child { border-bottom: 0; }
+.au-row .au-i { flex: none; width: 22px; text-align: center; }
+.au-row .au-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.au-row .au-t small { display: block; color: var(--ink3, var(--mute)); font-size: 12px; margin-top: 2px; }
+.au-row .au-bs { display: flex; gap: 4px; flex: none; }
+.au-row .au-b { width: auto; padding: 5px 10px; font-size: 12.5px; flex: none; min-height: 32px; }
+.au-row.warn .au-t { color: var(--warn, inherit); }
+.au-row.warn .au-t small { color: var(--ink3, var(--mute)); }
