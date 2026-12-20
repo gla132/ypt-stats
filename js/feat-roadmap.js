@@ -103,6 +103,31 @@ function rmStages(T) {
     { k: 'final', name: '실전', from: `${y}-11-01`, to: `${T}-01-31`, todo: '대학별 실전 모의고사, 시간 재고 풀기, 원서 접수' },
   ];
 }
+// 달별 목표: 위 단계표를 달마다 나눈 것(김영편입 교재 순서: 문법이론·30 CODE → 기출 1단계 → 2단계 → 대학별 5개년,
+// 수학 THE 개념 → 단단 → 쎄다, 미분학→적분학→급수→선형대수→다변수→공학수학). 김영편입이 공개한 월별 표는 아니고, 그 순서에 맞춘 앱 계획.
+// 키 = 시험 해(y=T-1) 기준 달 차이: -1 = y-1년 12월 … 12 = y년 12월, 13 = T년 1월
+const RM_MONTHS = {
+  '-1': ['문법이론·30 CODE 1회독 시작', 'THE 개념 미분학', '단어책 매일'],
+  0: ['문법이론·30 CODE 계속', 'THE 개념 적분학·급수', '단어책 매일'],
+  1: ['문법이론·30 CODE 1회독 끝내기', 'THE 개념 선형대수·다변수·공학수학', '숙어 하루 분량 시작'],
+  2: ['문법·독해 기출 1단계 시작', 'THE 단단 미분학·적분학', '단어·숙어 매일'],
+  3: ['기출 1단계 계속', 'THE 단단 급수·선형대수', '틀린 문법 단원 다시 보기'],
+  4: ['기출 1단계 끝내기', 'THE 단단 다변수·공학수학', '토익 한 번 보기(점수 확인)'],
+  5: ['기출 1단계 오답 다시 풀기', 'THE 단단 마무리·약한 단원', '학원 모의고사 보기'],
+  6: ['기출 2단계 시작', 'THE 쎄다 미분학·적분학', '토익 정기 접수(8월 시험)'],
+  7: ['기출 2단계 계속', 'THE 쎄다 급수·선형대수·다변수', '토익 시험'],
+  8: ['목표 학교 5개년 기출 시작', 'THE 쎄다 공학수학·오답', '학원 모의고사 보기'],
+  9: ['목표 학교 5개년 기출 끝내기', '틀린 유형 공식 노트로 다시', '원서 날짜·서류 챙기기'],
+  10: ['대학별 실전 모의고사', '시험 시간에 맞춰 시간 재고 풀기', '원서 접수'],
+  11: ['시험 보는 학교 기출 한 번 더', '시험 시간 적응(아침 시작)', '시험 날짜·장소 확인'],
+  12: ['남은 학교 실전 연습', '오답·공식 노트만 다시', '1월 시험 준비'],
+};
+function rmMonthPlan(T, ym) {
+  const y = T - 1, k = (+ym.slice(0, 4) - y) * 12 + (+ym.slice(5, 7)) - 1;   // y년 1월 = 0
+  const L = RM_MONTHS[k]; if (!L) return null;
+  const st = rmStageNow(T, `${ym}-15`);
+  return { list: L, stage: st };
+}
 function rmStageNow(T, day) { const S = rmStages(T); return S.find(s => day >= s.from && day <= s.to) || (day < S[0].from ? S[0] : S[S.length - 1]); }
 function renderRmStage(d) {
   const box = rmBody('rmStage'); if (!box) return;
@@ -116,7 +141,7 @@ function renderRmStage(d) {
   if (cur.k !== 'theory' && theory.some(b => b.done < b.total && (b.round || 1) === 1)) warn = `<div class="rm-warn">⚠️ 이론 책이 아직 남았어요: ${theory.filter(b => b.done < b.total).map(b => `${esc(b.name)} ${pct(b)}%`).join(', ')}</div>`;
   box.innerHTML = `<div class="rm-stage"><div class="rm-bar">${bar}<b class="rm-now" style="left:${pos}%"></b></div>
     <div class="rm-line">지금은 <b>${cur.name}</b> 단계${end <= cur.to ? ` · ${next ? `'${next.name}'까지` : '끝까지'} <b>${Math.max(0, left)}일</b>` : ''}</div>
-    <div class="rm-line">이번 달에 할 것: ${esc(cur.todo)}</div>
+    <div class="rm-line">이번 달에 할 것: ${esc((rmMonthPlan(T, end.slice(0, 7)) || { list: [cur.todo] }).list.join(', '))}</div>
     ${cur.k === 'theory' && theory.length ? `<div class="rm-line rm-mute">이론 책 진도: ${theory.map(b => `${esc(b.name)} ${pct(b)}%`).join(' · ')}</div>` : ''}${warn}
     <div class="rm-line rm-mute">${T}학년도 시험 기준(${T - 1}년 12월~${T}년 1월) · 단계 나눔은 김영편입·편입N 과정 순서를 보고 정한 것 <button class="btn rm-sm" id="rmTgt">${T}학년도 ▾</button></div></div>`;
   $('rmTgt').onclick = () => { const n = T === 2028 ? 2029 : T === 2029 ? 2027 : 2028; rmSet({ target: n, seenStage: '' }); render(d); };
@@ -346,9 +371,13 @@ function renderRmCal(d, ym) {
   ym = ym || rmCalYm || d.period.end.slice(0, 7); rmCalYm = ym;
   const E = rmEvents(), inM = E.filter(e => e.day.slice(0, 7) === ym), end = d.period.end, up = E.filter(e => e.day >= end && !e.month).slice(0, 4);
   const row = e => `<div class="rm-ev"><i class="rm-dot ${e.c}"></i><span>${e.month ? `${+e.day.slice(5, 7)}월 중` : `${rmMd(e.day)}(${wdOf(e.day)})`}</span><span>${esc(e.title)}${e.ok ? '' : ' <small class="rm-guess">예상</small>'}</span></div>`;
-  box.innerHTML = `<div class="rm-mute">${+ym.slice(0, 4)}년 ${+ym.slice(5)}월</div>${inM.length ? inM.map(row).join('') : '<div class="empty">이 달엔 편입 일정이 없어요.</div>'}
+  const MP = rmMonthPlan(rmGet().target, ym), cnt = { ap: '원서', ex: '시험', mk: '모의고사', tc: '토익' };
+  const cn = Object.entries(cnt).map(([c, n]) => [n, inM.filter(e => e.c === c).length]).filter(x => x[1]).map(x => `${x[0]} ${x[1]}`).join(' · ');
+  const goal = MP ? `<div class="rm-mgoal"><div class="rm-mg-h">🎯 ${+ym.slice(5)}월 목표 <span class="rm-mg-st">${MP.stage.name} 단계</span></div>
+    <ul>${MP.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${cn ? `<div class="rm-mute">이 달 일정: ${cn}</div>` : ''}</div>` : '';
+  box.innerHTML = goal + `<div class="rm-mute">${+ym.slice(0, 4)}년 ${+ym.slice(5)}월</div>${inM.length ? inM.map(row).join('') : '<div class="empty">이 달엔 편입 일정이 없어요.</div>'}
     ${up.length ? `<div class="rm-mute" style="margin-top:8px">곧 다가오는 일정</div>${up.map(row).join('')}` : ''}
-    <div class="rm-mute" style="margin-top:8px"><i class="rm-dot ap"></i>원서 <i class="rm-dot ex"></i>시험 <i class="rm-dot rs"></i>발표 <i class="rm-dot mk"></i>학원 모의고사 <i class="rm-dot tc"></i>토익 · '예상' = 지난해 같은 때로 짐작한 날<br>목표 학교를 고르면 그 학교만 보여요. 날짜는 꼭 학교 요강에서 다시 확인하세요.</div>`;
+    <div class="rm-mute" style="margin-top:8px"><i class="rm-dot ap"></i>원서 <i class="rm-dot ex"></i>시험 <i class="rm-dot rs"></i>발표 <i class="rm-dot mk"></i>학원 모의고사 <i class="rm-dot tc"></i>토익 · '예상' = 지난해 같은 때로 짐작한 날<br>목표 학교를 고르면 그 학교만 보여요. 날짜는 꼭 학교 요강에서 다시 확인하세요.${MP ? `<br>🎯 달 목표 = 편입 탭 단계표를 김영편입 교재 순서(이론서→기출 1·2단계→대학별 5개년, THE 개념→단단→쎄다)에 맞춰 달마다 나눈 앱 계획이에요.` : ''}</div>`;
 }
 function rmCalPaint(ym) {
   const g = $('calGrid'); if (!g) return;
