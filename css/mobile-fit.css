@@ -42,3 +42,14 @@ button.info { padding: 8px 7px; margin: -6px -5px; }
 
 /* 8. 카드 제목 옆 작은 버튼(예: '진도 한 줄 복사') 글이 두 줄로 깨지지 않게 */
 .card h2 button { white-space: nowrap; }
+
+/* 9. 그래프·달력의 작은 숫자 9~10px → 11px (2026-12-21 A안, 폰·노트북 모든 폭). 칸 크기는 그대로 */
+.cal button .tdn { font-size: 11px; min-width: 16px; height: 16px; line-height: 16px; border-radius: 8px; bottom: 2px; right: 2px; }
+.cal-legend .tdn-l { font-size: 11px; min-width: 16px; height: 16px; line-height: 16px; border-radius: 8px; }
+.cal button .ok { font-size: 11px; }
+.yr-m span { font-size: 11px; }
+.sit-bar i { font-size: 11px; }
+.fc-col i b, .fc-col em, .fc-goal span { font-size: 11px; }
+.cut-bars + .gb-text { font-size: 11px !important; }
+/* 폭 600짜리 그래프 그림이 폰에서 0.55배로 줄어 축 숫자가 10px가 됨 → 폰에서만 그림 속 글씨를 키움 */
+@media (max-width: 440px) { svg text { font-size: 21.5px; } }

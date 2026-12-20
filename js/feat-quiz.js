@@ -29,6 +29,7 @@ function quizSummary() {
     <a class="btn-qprint" href="./qprint.html">🖨️ 문제지 인쇄 <small>목차별로 골라 A4 + 답안지</small></a>
     <p class="quiz-note">영어 학습기와 같은 퀴즈예요. 앱에서 푼 기록은 이 폰에만 저장돼요. AI 문항 만들기는 Claude 앱에서만 돼요.</p>`;
   holder.appendChild(page);
+  page.querySelector('iframe').addEventListener('load', () => quizTheme());   // iframe이 다시 읽혀도 앱 스타일(appStyle)이 빠지지 않게 로드마다 붙임
 
   // 2) 할 일 페이지 요약 카드
   const card = document.createElement('section');
@@ -66,7 +67,13 @@ function quizTheme() {
     st.textContent = 'header h1{display:none} header{padding-top:10px}'
       // 좁은 폰: 위 메뉴 글이 두 줄로 깨지지 않게, 단원 줄의 '풀기' 버튼은 글 아래 한 줄로(진행 막대 글씨 겹침 막기)
       + ' body{word-break:keep-all;overflow-wrap:anywhere} .nav{overflow-x:auto;scrollbar-width:none} .nav button{white-space:nowrap;padding:0 8px}'
-      + ' @media (max-width:420px){.nav button{font-size:13px;padding:0 6px;flex:1 0 auto} .u{grid-template-columns:34px minmax(0,1fr);gap:10px} .u .go{grid-column:1/-1;width:100%} .kbl{font-size:11px}}';
+      + ' @media (max-width:420px){.nav button{font-size:13px;padding:0 6px;flex:1 0 auto}}'
+      // 단원 줄 막대 이름('카드 0% 이론 0% 연습 0% 기출 100%')이 서로 붙거나 '풀기' 버튼에 가리지 않게:
+      // 퀴즈 폭 520px 이하(폰·큰 글씨·좁은 창)면 버튼을 글 아래 한 줄로, 이름은 넘치면 칸 안에서 줄바꿈
+      + ' @media (max-width:520px){.u{grid-template-columns:34px minmax(0,1fr);gap:10px} .u .go{grid-column:1/-1;width:100%}}'
+      + ' .kbars{column-gap:8px} .kbars>*{min-width:0} .kbl{font-size:11px;white-space:normal;line-height:1.25}'
+      // 목차의 작은 버튼('하나씩 고르기', '단원 자세히', 세부 칩)을 마우스·손가락으로 누르기 쉽게 높이 28px 이상
+      + ' .u .tocx{padding:6px 2px;margin-top:0;min-height:28px;box-sizing:border-box;display:inline-flex;align-items:center} .kch{min-height:28px;padding:4px 10px}';
     (doc.head || doc.documentElement).appendChild(st);
   }
 }

@@ -5,7 +5,7 @@
 // - 통계는 statsFor를 감싸서 열품타 기록(raw)에 '퀴즈 블록'을 더한 사본으로 계산. 열품타 타이머와 겹친 시간은 빼서 두 번 세지 않음
 // - 끄기: yp-auto-off = '1' (퀴즈 아래 한 줄에서 켜고 끔)
 const AT_KEY = 'yp-auto', AT_OFF = 'yp-auto-off', AT_IDLE = 3 * 60e3, AT_TAIL = 30e3, AT_KEEP_DAYS = 120;
-const AT_SRC = { en: '영어 학습기', ma: '수학 공식 노트', mc: '수학 공식 카드' };
+const AT_SRC = { en: '영어 학습기', ma: '수학 공식 노트', mc: '수학 공식 카드', id: '숙어 카드', vt: '단어 회독 테스트' };
 let atCur = null;   // 지금 이어지는 한 덩어리 {s, e, sub, src} (yp-auto 마지막 칸과 같은 것)
 
 function atOn() { return localStorage.getItem(AT_OFF) !== '1'; }
@@ -21,6 +21,7 @@ function atPick(cands) {
 }
 // 영어 학습기는 지금 보고 있는 칸(문법·논리·독해·어휘·숙어)으로 과목을 정함
 function atSubject(src) {
+  if (src === 'id') return atPick(['숙어', '단어', '어휘']);
   if (src !== 'en') return atPick(['수학']);
   let cat = '문법';
   try {
@@ -76,19 +77,21 @@ function atHook(frameId, src) {
   attach();
   return true;
 }
-function atHookCard() {
-  const sec = document.getElementById('secMathq');
-  if (!sec || sec.dataset.atHook) return;
+// 앱 화면 안의 카드(📐 공식 카드 · 🗂 숙어 카드)는 카드 안을 누를 때
+function atHookCard(id = 'secMathq', src = 'mc') {
+  const sec = document.getElementById(id);
+  if (!sec || sec.dataset.atHook) return !!sec;
   sec.dataset.atHook = '1';
   let lastT = 0;
-  ['pointerdown', 'keydown'].forEach(ev => sec.addEventListener(ev, () => { const t = Date.now(); if (t - lastT > 5e3) { lastT = t; atTouch('mc'); } }, { passive: true }));
+  ['pointerdown', 'keydown'].forEach(ev => sec.addEventListener(ev, () => { const t = Date.now(); if (t - lastT > 5e3) { lastT = t; atTouch(src); } }, { passive: true }));
+  return true;
 }
 (function atSetup() {
   let n = 0;
-  const tryHook = () => { const a = atHook('quizFrame', 'en'), b = atHook('mnFrame', 'ma'); atHookCard(); if (!(a && b) && ++n < 20) setTimeout(tryHook, 500); };
+  const tryHook = () => { const a = atHook('quizFrame', 'en'), b = atHook('mnFrame', 'ma'), c = atHookCard('rmIdiom', 'id'); atHookCard(); if (!(a && b && c) && ++n < 20) setTimeout(tryHook, 500); };
   tryHook();
-  // 퀴즈·공식 노트 아래 안내 한 줄
-  [['secQuiz', 'en'], ['secMathNote', 'ma']].forEach(([id]) => {
+  // 퀴즈·공식 노트·숙어 카드 아래 안내 한 줄
+  [['secQuiz', 'en'], ['secMathNote', 'ma'], ['rmIdiom', 'id']].forEach(([id]) => {
     const sec = document.getElementById(id); if (!sec || sec.querySelector('.at-line')) return;
     const p = document.createElement('p'); p.className = 'quiz-note at-line';
     sec.appendChild(p);
@@ -121,7 +124,9 @@ function atMerge(r) {
   const dayRec = {};
   c.tls.days.forEach(d => dayRec[d.date] = d);
   const byDay = {};
-  list.forEach(x => {
+  // 덩어리끼리 겹치면(종이 단어 테스트를 재면서 퀴즈를 만진 경우 등) 뒤 덩어리는 앞 덩어리 끝부터만 셈
+  let lastE = 0;
+  list.slice().sort((a, b) => a.s - b.s).map(x => { const y = Object.assign({}, x, { s: Math.max(x.s, lastE) }); lastE = Math.max(lastE, x.e); return y; }).filter(x => x.e > x.s).forEach(x => {
     const date = atDayOf(x.s);
     const rec = dayRec[date];
     const yp = ((date === tday.date ? tday.timeline : rec && rec.timeline) || []).filter(b => b.type === 'study' && b.start_at && !b.auto);
@@ -194,3 +199,48 @@ function atDirty() {
 // 퀴즈 화면(#quiz)·진도 탭(공식 노트가 있는 곳)에 있는 동안은 다시 그리지 않고, 나올 때 한 번 그림
 const atBusyPage = () => ['quiz', 'study', 'mathq'].includes(location.hash.slice(1));
 window.addEventListener('hashchange', () => { if (!atBusyPage()) atRedraw(); });
+
+// ---- 📝 단어 회독 테스트 (종이로 푸는 테스트라 만짐 대신 '시작~점수 고를 때'를 잼)
+// 할 일의 단어 테스트 줄 아래 '⏱ 시간 재며 풀기' → 점수를 고르거나 '그만'을 누르면 yp-auto에 한 덩어리로 들어감
+// 진행 중 키 yp-auto-run {s, sub, tk}. 한 번에 최대 90분(AT_VT_MAX)만 넣고, 3시간 넘게 잊고 둔 건 버림
+const AT_RUN = 'yp-auto-run', AT_VT_MAX = 90 * 60e3, AT_VT_STALE = 3 * 3600e3;
+const atRun = () => { try { return JSON.parse(localStorage.getItem(AT_RUN)); } catch { return null; } };
+function atVtStart(it) {
+  if (!atOn()) return;
+  localStorage.setItem(AT_RUN, JSON.stringify({ s: Date.now(), sub: it.sub || atPick(['단어', '어휘']), tk: it.tk || it.key }));
+}
+function atVtStop(keep = true) {
+  const r = atRun(); if (!r) return 0;
+  localStorage.removeItem(AT_RUN);
+  const now = Date.now();
+  if (!keep || now - r.s > AT_VT_STALE || now - r.s < 60e3) { atDirty(); return 0; }
+  const list = atList(); list.push({ s: r.s, e: Math.min(now, r.s + AT_VT_MAX), sub: r.sub, src: 'vt' }); atSave(list);
+  atDirty();
+  return Math.round((Math.min(now, r.s + AT_VT_MAX) - r.s) / 60e3);
+}
+function atVtHtml(it) {
+  if (!atOn()) return '';
+  const r = atRun(), mine = r && r.tk === (it.tk || it.key);
+  if (mine) {
+    const m = Math.floor((Date.now() - r.s) / 60e3);
+    return `<div class="at-vt quiz-note">⏱ 재는 중 · <b>${m}분</b> (${new Date(r.s).toTimeString().slice(0, 5)} 시작) · 체크해서 점수를 고르면 순공에 들어가요 · <button type="button" class="linkbtn" data-at-vt-stop>그만</button></div>`;
+  }
+  return `<div class="at-vt quiz-note"><button type="button" class="linkbtn" data-at-vt="${esc(it.key)}">⏱ 시간 재며 풀기</button>${r ? ' (다른 테스트를 재는 중)' : ''}</div>`;
+}
+if (typeof itemRow === 'function') {
+  const _atItemRow = itemRow;
+  itemRow = function (it, del) { const h = _atItemRow(it, del); return it && it.src === 'test' && !it.done ? h + atVtHtml(it) : h; };
+}
+if (typeof bindItems === 'function') {
+  const _atBind = bindItems;
+  bindItems = function (box, d, items) {
+    _atBind(box, d, items);
+    if (!box) return;
+    box.querySelectorAll('[data-at-vt]').forEach(b => b.onclick = e => { e.preventDefault(); const it = items.find(x => x.key === b.dataset.atVt); if (!it) return; atVtStart(it); if (typeof data !== 'undefined' && data) render(data); });
+    box.querySelectorAll('[data-at-vt-stop]').forEach(b => b.onclick = e => { e.preventDefault(); atVtStop(true); if (typeof data !== 'undefined' && data) render(data); });
+  };
+}
+if (typeof testSave === 'function') {
+  const _atTestSave = testSave;
+  testSave = function (d, it, p) { _atTestSave(d, it, p); const r = atRun(); if (r && r.tk === (it.tk || it.key)) atVtStop(true); };
+}
