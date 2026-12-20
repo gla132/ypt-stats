@@ -103,6 +103,52 @@ function quizWeakUnits() {
   return Object.values(by).filter(u => QZ_GICHUL[u.id] && u.t).map(u => Object.assign(u, { rate: Math.round(u.s / u.t * 100), passed: !!(prog[u.id] && prog[u.id].passed) }))
     .filter(u => !u.passed || u.rate < 85).sort((a, b) => (a.passed - b.passed) || (a.rate - b.rate)).slice(0, 2);
 }
+// ⑦ 문법 오답 → 같은 단원 『문법 기출 1단계』 TEST에서 비슷한 함정 3문제 다시 보기 (오늘 할 일 제안)
+//   오답 = 문항별 가장 최근 결과가 오답(학습기 오답노트와 같은 기준), 마지막으로 틀린 지 14일 안.
+//   함정 이름은 학습기 quiz/bank.js의 HOT(단원별 함정 묶음)에서 찾음. 앱은 bank.js를 한 번 읽어 yp-qz-hot에 저장.
+//   한 함정은 처음 제안한 날부터 3일 동안만 나옴(그 뒤 또 틀리면 다시). 한 단원에 1개, 최대 2개, 틀린 수 많은 순 → 최근 순.
+//   그 단원 TEST 전체를 이미 권하면(약한 단원) 따로 줄을 만들지 않고 그 줄 이름 끝에 (특히 '함정')을 붙임.
+//   이유 칸(.why)은 한 줄로 나오므로 짧게, 함정 이름은 할 일 이름 쪽에.
+let QZ_HOT = (quizRead('yp-qz-hot') || {}).hot || null;
+function quizLoadHot() {
+  fetch('quiz/bank.js').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => {
+    const w = {}; new Function('window', t)(w);
+    if (!w.HOT) return;
+    const hot = {};
+    Object.entries(w.HOT).forEach(([u, arr]) => arr.forEach(([name, ids]) => ids.forEach(x => { hot[u + '-' + x] = name; })));
+    QZ_HOT = hot;
+    try { localStorage.setItem('yp-qz-hot', JSON.stringify({ n: t.length, hot })); } catch (e) {}
+  }).catch(e => console.warn('quiz HOT', e));
+}
+function quizTrapShort(name) { const s = String(name).split(/[:(]/)[0].trim(); return s.length > 20 ? s.slice(0, 19) + '…' : s; }
+function quizTrapWrong(now) {
+  if (!QZ_HOT) return [];
+  now = now || Date.now();
+  const last = {};
+  (quizRead('gq2-att') || []).filter(a => a && (!a.book || a.book === 'kimyoung')).sort((x, y) => x.ts - y.ts)
+    .forEach(a => (a.answers || []).forEach(r => { last[r.qid] = { ok: r.ok, ts: a.ts }; }));
+  const by = {};
+  Object.entries(last).forEach(([qid, v]) => {
+    if (v.ok || now - v.ts > 14 * 864e5) return;
+    const u = qid.slice(0, qid.indexOf('-')), name = QZ_HOT[qid];
+    if (!name || !QZ_GICHUL[u]) return;
+    const k = u + '|' + name, g = by[k] = by[k] || { u, name, n: 0, ts: 0 };
+    g.n++; g.ts = Math.max(g.ts, v.ts);
+  });
+  const seen = quizRead('yp-qz-trap') || {}, keep = {};
+  const out = Object.entries(by).map(([k, g]) => {
+    let first = seen[k];
+    if (!first || g.ts > first) first = now;   // 처음이거나, 제안한 뒤 또 틀렸으면 다시 3일
+    keep[k] = first;
+    return Object.assign(g, { k, first });
+  }).filter(g => now - g.first < 3 * 864e5)
+    .sort((a, b) => b.n - a.n || b.ts - a.ts).filter((g, i, a) => a.findIndex(x => x.u === g.u) === i)
+    .map(g => ({ title: `문법 기출 1단계 · ${QZ_GICHUL[g.u][0]} TEST · '${quizTrapShort(g.name)}' 함정 3문제 다시 보기`,
+      why: `퀴즈 오답 ${g.n}문제`, u: g.u, name: g.name, n: g.n }));
+  try { localStorage.setItem('yp-qz-trap', JSON.stringify(keep)); } catch (e) {}
+  return out;
+}
+window.addEventListener('load', () => setTimeout(quizLoadHot, 1500));
 // ⑤ 과목 칸 누르면 학습기를 그 칸(문법·논리·독해·어휘·숙어)으로 열기: 학습기 안 칸 버튼을 대신 눌러 줌
 function quizOpenCat(c) {
   location.hash = 'quiz';
@@ -124,13 +170,15 @@ if (typeof extraSuggest === 'function') {
     const codeDays = {};
     try { _qzExtraSuggest(d, days, (day, text, sub, ...rest) => { if (/CODE/.test(text) && !codeDays[day]) codeDays[day] = sub; push(day, text, sub, ...rest); }); } catch (e) { console.warn(e); }
     try {
-      quizWeakUnits().forEach(u => {
-        const [ch, n] = QZ_GICHUL[u.id];
-        push(days[0], `문법 기출 1단계 · ${ch} TEST ${n > 1 ? `01~0${n}` : '01'}`, '문법', `퀴즈 약한 단원 (정답률 ${u.rate}%)`, 'next', 3);
+      const traps = quizTrapWrong(), weak = quizWeakUnits();
+      weak.forEach(u => {
+        const [ch, n] = QZ_GICHUL[u.id], t = traps.find(x => x.u === u.id);
+        push(days[0], `문법 기출 1단계 · ${ch} TEST ${n > 1 ? `01~0${n}` : '01'}${t ? ` (특히 '${quizTrapShort(t.name)}' 함정)` : ''}`, '문법', `퀴즈 약한 단원 (정답률 ${u.rate}%)`, 'next', 3);
       });
       // ⑥ 목표 정답률에 못 미친 과목 칸 → 오늘 그 칸 한 세트
       const under = typeof lsCatGoalRows === 'function' ? lsCatGoalRows().filter(g => g.under) : [];
       under.forEach(g => push(days[0], `영어 학습기 · ${g.c} 한 세트`, g.c === '어휘·숙어' ? '어휘' : g.c, `칸 정답률 ${g.p}% · 목표 ${g.goal}%`, 'next', 3));
+      traps.filter(t => !weak.some(u => u.id === t.u)).slice(0, 2).forEach(t => push(days[0], t.title, '문법', t.why, 'next', 2));   // TEST 전체를 이미 권한 단원은 위 줄 이유에만
       let k = quizNextLogic();
       if (k >= 0) days.forEach(day => {
         if (!codeDays[day] || k >= QZ_LOGIC.length) return;
