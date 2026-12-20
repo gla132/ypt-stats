@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영어 문제지 인쇄</title>
+<link rel="stylesheet" href="./fonts/pretendard/pretendard.css">
+<link rel="stylesheet" href="./css/qprint.css">
+</head>
+<body>
+<!-- 🖨️ 영어 학습기 문항을 목차별로 골라 A4 문제지 + 뒤쪽 답안지로 인쇄 (js/qprint.js). 문항은 quiz/ 학습기 복사본을 그대로 읽음 -->
+<div class="qp-ctl" id="qpCtl">
+  <div class="qp-top">
+    <a class="qp-back" href="./#quiz">← 앱으로</a>
+    <h1>🖨️ 영어 문제지 인쇄</h1>
+  </div>
+  <p class="qp-help">목차에서 단원이나 세부 목차를 고르고 <b>인쇄</b>를 누르세요. 문제지 뒤에 답과 해설이 한쪽에 모여서 나와요.</p>
+  <div class="qp-tabs" id="qpTabs" role="tablist"></div>
+  <div class="qp-tree" id="qpTree"></div>
+  <div class="qp-opts">
+    <label>제목 <input id="qpTitle" type="text" placeholder="자동"></label>
+    <label>세부 목차당 <select id="qpMax"><option value="0">전부</option><option value="3">3문항</option><option value="5">5문항</option><option value="10">10문항</option></select></label>
+    <label><input type="checkbox" id="qpShuf"> 문항 순서 섞기</label>
+    <label><input type="checkbox" id="qpMix" checked> 보기 순서 섞기</label>
+    <label><input type="checkbox" id="qpCols" checked> 2단으로</label>
+    <label><input type="checkbox" id="qpSheet" checked> 답 적는 칸</label>
+    <label><input type="checkbox" id="qpExp" checked> 해설 넣기</label>
+  </div>
+  <div class="qp-bar">
+    <span id="qpCount">0문항</span>
+    <button type="button" id="qpClear" class="qp-sub">고른 것 지우기</button>
+    <button type="button" id="qpPrint" class="qp-go" disabled>인쇄</button>
+  </div>
+</div>
+<div id="qpOut" class="qp-out"></div>
+
+<script src="./quiz/books.js"></script>
+<script src="./quiz/bank.js"></script>
+<script src="./quiz/bank2.js"></script>
+<script src="./quiz/idioms.js"></script>
+<script src="./quiz/subs.js"></script>
+<script src="./quiz/v5data.js"></script>
+<script src="./quiz/boost.js"></script>
+<script src="./js/qprint.js"></script>
+</body>
+</html>

@@ -1,12 +1,12 @@
 // 오프라인용 서비스 워커: 인터넷이 없어도 앱 화면이 열리게 해 줌
 // VERSION 은 tools/build.py 가 파일이 바뀔 때마다 새로 적어 넣음 → 새 버전이 자동으로 깔림
-const VERSION = '58a5170979';
+const VERSION = '9e4ba1e45a';
 const CORE = `ypt-core-${VERSION}`, FONTS = 'ypt-fonts-v1';
 const FILES = [
   './js/feat-mathnote.js', './mathquiz/index.html', './mathquiz/tfx.js', './mathquiz/katex/katex.min.js', './mathquiz/katex/katex.min.css', './mathquiz/katex/fonts/KaTeX_AMS-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Caligraphic-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Caligraphic-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Fraktur-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Fraktur-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Main-Bold.woff2', './mathquiz/katex/fonts/KaTeX_Main-BoldItalic.woff2', './mathquiz/katex/fonts/KaTeX_Main-Italic.woff2', './mathquiz/katex/fonts/KaTeX_Main-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Math-BoldItalic.woff2', './mathquiz/katex/fonts/KaTeX_Math-Italic.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Bold.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Italic.woff2', './mathquiz/katex/fonts/KaTeX_SansSerif-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Script-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size1-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size2-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size3-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Size4-Regular.woff2', './mathquiz/katex/fonts/KaTeX_Typewriter-Regular.woff2',
   './', './index.html', './manifest.webmanifest', './icon.svg', './icon.png', './icons/icon-192.png', './icons/icon-512.png',
-  './css/tokens.css', './css/app.css', './css/theme-light.css', './css/premium.css', './css/feat-now.css', './css/feat-cards.css', './css/stats.css', './css/ui-home.css', './fonts/pretendard/pretendard.css', './css/feat-tabs5.css', './css/feat-roadmap.css', './css/feat-coach.css', './css/feat-quiz.css', './css/feat-lec.css', './css/learn-stats.css', './css/feat-mathcard.css', './css/feat-ux5.css',
-  './js/core.js', './js/format.js', './js/render.js', './js/plan.js', './js/timetable.js', './js/insights.js', './js/ypt-api.js', './js/cheers.js', './js/booktoc.js', './js/extras.js', './js/feat-books.js', './js/today.js', './js/more5.js', './js/more6.js', './js/more7.js', './js/more8.js', './js/more9.js', './js/feat-now.js', './js/feat-cards.js', './js/ui-home.js', './js/changelog.js', './js/stats-10.js', './js/stats-11.js', './js/stats-12.js', './js/stats-13.js', './js/feat-idioms.js', './js/feat-roadmap.js', './js/feat-coach.js', './js/feat-home-books.js', './js/feat-quiz.js', './js/lec-data.js', './js/lec-data-en.js', './js/feat-lec.js', './js/merge9.js', './js/feat-rec5.js', './js/feat-tabs5.js', './js/mathcard-data.js', './js/feat-mathcard.js', './js/learn-stats.js', './js/feat-ux5.js', './js/app.js',
+  './css/tokens.css', './css/app.css', './css/theme-light.css', './css/premium.css', './css/feat-now.css', './css/feat-cards.css', './css/stats.css', './css/ui-home.css', './fonts/pretendard/pretendard.css', './css/feat-tabs5.css', './css/feat-roadmap.css', './css/feat-coach.css', './css/feat-quiz.css', './css/feat-lec.css', './css/learn-stats.css', './css/feat-mathcard.css', './css/feat-ux5.css', './css/qprint.css',
+  './js/core.js', './js/format.js', './js/render.js', './js/plan.js', './js/timetable.js', './js/insights.js', './js/ypt-api.js', './js/cheers.js', './js/booktoc.js', './js/extras.js', './js/feat-books.js', './js/today.js', './js/more5.js', './js/more6.js', './js/more7.js', './js/more8.js', './js/more9.js', './js/feat-now.js', './js/feat-cards.js', './js/ui-home.js', './js/changelog.js', './js/stats-10.js', './js/stats-11.js', './js/stats-12.js', './js/stats-13.js', './js/feat-idioms.js', './js/feat-roadmap.js', './js/feat-coach.js', './js/feat-home-books.js', './js/feat-quiz.js', './js/lec-data.js', './js/lec-data-en.js', './js/feat-lec.js', './js/merge9.js', './js/feat-rec5.js', './js/feat-tabs5.js', './js/mathcard-data.js', './js/feat-mathcard.js', './js/learn-stats.js', './js/feat-ux5.js', './js/app.js', './qprint.html', './js/qprint.js',
   './quiz/index.html', './quiz/bank.js', './quiz/bank2.js', './quiz/books.js', './quiz/boost.js', './quiz/examrefs.js', './quiz/idioms.js', './quiz/starter.js', './quiz/subs.js', './quiz/v5data.js', './quiz/catmap.json', './quiz/idiomlist.json',
 ];
 
@@ -37,6 +37,12 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate' && url.pathname.includes('/mathquiz/')) {
     e.respondWith(fetch(req).then(r => { const c = r.clone(); if (r.ok) caches.open(CORE).then(x => x.put('./mathquiz/index.html', c)); return r; })
       .catch(() => caches.match('./mathquiz/index.html', { cacheName: CORE })));
+    return;
+  }
+  // 🖨️ 영어 문제지 인쇄 화면: 앱 화면 저장본(index.html)을 덮어쓰지 않게 따로
+  if (req.mode === 'navigate' && url.pathname.endsWith('/qprint.html')) {
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); if (r.ok) caches.open(CORE).then(x => x.put('./qprint.html', c)); return r; })
+      .catch(() => caches.match('./qprint.html', { cacheName: CORE })));
     return;
   }
   // 앱 화면: 인터넷 먼저, 안 되면 저장해 둔 화면

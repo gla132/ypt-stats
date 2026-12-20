@@ -26,6 +26,7 @@ function quizSummary() {
   const page = document.createElement('section');
   page.dataset.page = 'quiz'; page.dataset.ord = '0'; page.className = 'quiz-wrap'; page.id = 'secQuiz';
   page.innerHTML = `<iframe id="quizFrame" title="문법 단계 퀴즈" loading="lazy"></iframe>
+    <a class="btn-qprint" href="./qprint.html">🖨️ 문제지 인쇄 <small>목차별로 골라 A4 + 답안지</small></a>
     <p class="quiz-note">영어 학습기와 같은 퀴즈예요. 앱에서 푼 기록은 이 폰에만 저장돼요. AI 문항 만들기는 Claude 앱에서만 돼요.</p>`;
   holder.appendChild(page);
 
