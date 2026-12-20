@@ -416,6 +416,7 @@ V.addEventListener("click",e=>{
   else if(a==="chk"){const q=b.dataset.q;if(S.chk[q])delete S.chk[q];else S.chk[q]=Date.now();saveState();b.setAttribute("aria-pressed",!!S.chk[q]);b.textContent=S.chk[q]?"✓ 다시 확인함":"다시 확인함"}
   else if(a==="inst"){S.settings.instant=b.dataset.v==="1";saveState();rSet()}
   else if(a==="mstart")memStart(b.dataset.kind,b.dataset.d,b.dataset.only==="1");
+  else if(a==="mixgo")mixStart(b.dataset.only==="1");
   else if(a==="mpick")memPick(+b.dataset.i);
   else if(a==="mnext")memNext();
   else if(a==="mlist")go("mem");
@@ -612,9 +613,33 @@ const memDecks=()=>mergeDecks(window.MEMDECKS,window.STARTER_MEM);
 const distDecks=()=>mergeDecks(window.DISTDECKS,window.STARTER_DIST);
 const BOX=[0,1,3,7,14];
 function memStat(d){const st=MEM.cards[d.id]||{},now=Date.now();let known=0,due=0;d.cards.forEach((_,i)=>{const c=st[i];if(c&&c.box>=2)known++;if(c&&c.next<=now)due++});return{known,due}}
+/* 오늘 복습 모아 풀기: 암기 덱 복습 날짜가 된 카드 + 구분 덱 전에 틀린(아직 못 고친) 문장 */
+const MIXN=20;
+function mixPool(){const now=Date.now(),mem=[],dist=[];
+  for(const d of memDecks()){const st=MEM.cards[d.id]||{};d.cards.forEach((_,i)=>{const c=st[i];if(c&&c.next<=now)mem.push({kind:"mem",deck:d,i})})}
+  for(const d of distDecks()){const st=MEM.dist[d.id]||{};d.items.forEach((_,i)=>{const c=st[i];if(c&&c.wrong>0&&c.lastOk!==true)dist.push({kind:"dist",deck:d,i})})}
+  return{mem,dist,all:[...mem,...dist]}}
+function mixStart(onlyWrong){
+  let list;
+  if(onlyWrong&&MQ&&MQ.mix)list=MQ.mixWrong.map(p=>MQ.mix[p]);
+  else{const P=mixPool();list=[...shuf(P.mem),...shuf(P.dist)].slice(0,MIXN)}
+  if(!list.length)return;list=shuf(list);
+  MQ={kind:list[0].kind,deck:list[0].deck,idx:list.map(x=>x.i),pos:0,ans:{},ans2:{},opts:{},wrong:[],mix:list,mixWrong:[]};go("mq");
+}
+function mixSync(){if(MQ&&MQ.mix){const x=MQ.mix[MQ.pos];MQ.kind=x.kind;MQ.deck=x.deck}}
+function mixCard(){const P=mixPool(),n=P.all.length;
+  if(!n)return`<div class="card mixc"><h3 style="margin-top:0">🔁 오늘 복습 모아 풀기</h3><p class="sm mut" style="margin:0">오늘 복습할 카드가 없어요. 덱을 풀면 복습 날짜가 된 카드와 틀린 문장이 여기 모여요.</p></div>`;
+  const by=new Map();for(const x of P.all){const k=x.kind+":"+x.deck.id;if(!by.has(k))by.set(k,{t:x.deck.title,n:0});by.get(k).n++}
+  const m=Math.min(n,MIXN);
+  return`<div class="card mixc"><h3 style="margin-top:0">🔁 오늘 복습 모아 풀기</h3>
+  <p style="margin:0 0 4px"><b style="font-size:22px">${n}장</b> <span class="mut">· 덱 ${by.size}개${by.size>1?"에 흩어져 있어요":""}</span></p>
+  <p class="sm mut" style="margin:0 0 8px">${[P.mem.length?`암기 덱: 복습 날짜가 된 카드 ${P.mem.length}장`:"",P.dist.length?`구분 덱: 전에 틀린 문장 ${P.dist.length}개`:""].filter(Boolean).join(" · ")}</p>
+  <div class="chips" style="margin-bottom:10px">${[...by.values()].map(v=>`<span class="chip" style="min-height:30px;font-size:13px;padding:0 10px;cursor:default">${esc(v.t)}<span>${v.n}</span></span>`).join("")}</div>
+  <div class="row" style="margin-top:0;align-items:center"><button class="btn pri" data-act="mixgo">섞어서 ${m}장 풀기</button>${n>m?`<span class="sm mut">남은 ${n-m}장은 다음 판에</span>`:""}</div></div>`}
 function rMem(){
   const md=memDecks(),dd=distDecks();
   V.innerHTML=`<h2>암기·구분</h2><p class="sm mut" style="margin:0">외워서 바로 떠올려야 하는 것은 암기 퀴즈로, 헷갈리는 구조는 구분 훈련으로 연습해요. 틀린 카드는 1·3·7일 뒤 다시 나와요.</p>
+  ${mixCard()}
   <div class="card"><h3 style="margin-top:0">암기 퀴즈</h3><ul class="sug">${md.map(d=>{const t=memStat(d);return`<li><div><b>${esc(d.title)}</b><span class="s">${d.cards.length}장 · 외움 ${t.known}${t.due?` · 오늘 복습 ${t.due}`:""}${d.starter?" · 기본 덱":""}</span></div><button class="mini" data-act="mstart" data-kind="mem" data-d="${esc(d.id)}">시작</button></li>`}).join("")||`<li class="sm mut">덱을 만드는 중이에요.</li>`}</ul></div>
   <div class="card"><h3 style="margin-top:0">구분 훈련</h3><ul class="sug">${dd.map(d=>{const st=MEM.dist[d.id]||{};let n=0,w=0;for(const v of Object.values(st)){n+=v.seen;w+=v.wrong}return`<li><div><b>${esc(d.title)}</b><span class="s">${d.items.length}문항 · 무엇인지 → 근거 2단계${n?` · 정답률 ${100-pct(w,n)}%`:""}${d.starter?" · 기본 덱":""}</span></div><button class="mini" data-act="mstart" data-kind="dist" data-d="${esc(d.id)}">시작</button></li>`}).join("")||`<li class="sm mut">덱을 만드는 중이에요.</li>`}</ul></div>`;
 }
@@ -632,10 +657,12 @@ function memStart(kind,did,onlyWrong){
 }
 function memOpts(i){
   const d=MQ.deck;if(d.bins)return d.bins;
-  if(!MQ.opts[i]){const right=d.cards[i].back;const others=shuf([...new Set(d.cards.map(c=>c.back).filter(b=>b!==right))]).slice(0,3);MQ.opts[i]=shuf([right,...others])}
-  return MQ.opts[i];
+  const ok=MQ.mix?"p"+MQ.pos:i;
+  if(!MQ.opts[ok]){const right=d.cards[i].back;const others=shuf([...new Set(d.cards.map(c=>c.back).filter(b=>b!==right))]).slice(0,3);MQ.opts[ok]=shuf([right,...others])}
+  return MQ.opts[ok];
 }
 function memPick(v){
+  mixSync();const w0=MQ.wrong.length;
   const d=MQ.deck,i=MQ.idx[MQ.pos];
   if(MQ.kind==="mem"){if(MQ.ans[MQ.pos]!=null)return;const o=memOpts(i);MQ.ans[MQ.pos]=v;const ok=o[v]===d.cards[i].back;
     const st=MEM.cards[d.id]=MEM.cards[d.id]||{},c=st[i]||{box:0},d0=dayStart(Date.now());
@@ -645,13 +672,15 @@ function memPick(v){
     if(MQ.ans[MQ.pos]==null)MQ.ans[MQ.pos]=v;
     else if(d.reasons&&d.reasons.length&&MQ.ans2[MQ.pos]==null)MQ.ans2[MQ.pos]=v;else return;
     const fin=!(d.reasons&&d.reasons.length)||MQ.ans2[MQ.pos]!=null;
-    if(fin){const ok=MQ.ans[MQ.pos]===it.label&&(!(d.reasons&&d.reasons.length)||MQ.ans2[MQ.pos]===it.reason);const st=MEM.dist[d.id]=MEM.dist[d.id]||{},c=st[i]||{seen:0,wrong:0};c.seen++;if(!ok){c.wrong++;MQ.wrong.push(i)}st[i]=c;saveMem()}}
+    if(fin){const ok=MQ.ans[MQ.pos]===it.label&&(!(d.reasons&&d.reasons.length)||MQ.ans2[MQ.pos]===it.reason);const st=MEM.dist[d.id]=MEM.dist[d.id]||{},c=st[i]||{seen:0,wrong:0};c.seen++;c.lastOk=ok;if(!ok){c.wrong++;MQ.wrong.push(i)}st[i]=c;saveMem()}}
+  if(MQ.mix&&MQ.wrong.length>w0)MQ.mixWrong.push(MQ.pos);
   rMQ();
 }
 function memNext(){if(MQ.pos<MQ.idx.length-1){MQ.pos++;rMQ();window.scrollTo({top:0})}else go("mres")}
 function eTxt(e){const E=splitE(e);return(E.trap?"함정: "+esc(E.trap)+"<br>":"")+esc(E.why)}
 function rMQ(){
-  const d=MQ.deck,i=MQ.idx[MQ.pos],n=MQ.idx.length,head=`<div class="quiz"><div class="qh"><span>${MQ.kind==="mem"?"암기":"구분"} · ${esc(d.title)}</span><span>${MQ.pos+1} / ${n}<button class="x2" data-act="mlist">나가기</button></span></div><div class="qb"><div class="cprog">${MQ.idx.map((_,k)=>`<i class="${k<=MQ.pos?"on":""}"></i>`).join("")}</div>`;
+  mixSync();
+  const d=MQ.deck,i=MQ.idx[MQ.pos],n=MQ.idx.length,head=`<div class="quiz"><div class="qh"><span>${MQ.mix?"🔁 오늘 복습 · 덱 섞음":`${MQ.kind==="mem"?"암기":"구분"} · ${esc(d.title)}`}</span><span>${MQ.pos+1} / ${n}<button class="x2" data-act="mlist">나가기</button></span></div><div class="qb"><div class="cprog">${MQ.idx.map((_,k)=>`<i class="${k<=MQ.pos?"on":""}"></i>`).join("")}</div>${MQ.mix?`<p style="text-align:center;margin:6px 0 0"><span class="tag" style="margin:0">${MQ.kind==="mem"?"암기":"구분"} · ${esc(d.title)}</span></p>`:""}`;
   const nextBtn=`<div class="row"><button class="btn pri" data-act="mnext">${MQ.pos<n-1?"다음":"결과 보기"}</button></div>`;
   if(MQ.kind==="mem"){const c=d.cards[i],o=memOpts(i),pk=MQ.ans[MQ.pos],ok=pk!=null&&o[pk]===c.back;
     V.innerHTML=head+`<p class="big">${esc(c.front)}</p><p class="sm mut" style="text-align:center;margin:0">${d.bins?"어디에 속할까요?":"알맞은 것을 고르세요"}</p>
@@ -666,7 +695,22 @@ function rMQ(){
   ${R&&p1!=null?`<p class="sm" style="margin:14px 0 6px;font-weight:700">2단계 · 근거</p><div class="opts">${d.reasons.map((x,k)=>`<button class="opt${p2==null?"":k===it.reason?" right":k===p2?" bad":""}" data-act="mpick" data-i="${k}" ${p2!=null?"disabled":""}><span class="bub">${k+1}</span><span>${esc(x)}</span></button>`).join("")}</div>`:""}
   ${step===3?`<div class="fb ${(p1===it.label&&(!R||p2===it.reason))?"ok":"no"}"><b>${R?(p2===it.reason?"근거도 맞았어요":"근거: "+esc(d.reasons[it.reason])):"해설"}</b>${eTxt(it.e)}</div>${nextBtn}`:""}</div></div>`;
 }
+function rMixRes(){
+  const L=MQ.mix,n=L.length,w=new Set(MQ.mixWrong),r=n-w.size;
+  const show=x=>{const d=x.deck,i=x.i;return x.kind==="mem"?`<b>${esc(d.cards[i].front)}</b> → ${esc(d.cards[i].back)}<p class="sm" style="margin:2px 0 0">${esc(d.cards[i].note||"")}${d.cards[i].ex?` · ${esc(d.cards[i].ex)}`:""}</p>`:`<div>${d.items[i].s}</div><p class="a" style="margin:4px 0 0">${esc(d.labels[d.items[i].label])}${d.reasons&&d.reasons.length?` · ${esc(d.reasons[d.items[i].reason])}`:""}</p><p class="sm" style="margin:2px 0 0">${eTxt(d.items[i].e)}</p>`};
+  const tag=x=>`<span class="tag" style="margin:0 0 4px">${x.kind==="mem"?"암기":"구분"} · ${esc(x.deck.title)}</span><br>`;
+  const by=new Map();L.forEach((x,p)=>{const k=x.kind+":"+x.deck.id;if(!by.has(k))by.set(k,{x,n:0,r:0});const o=by.get(k);o.n++;if(!w.has(p))o.r++});
+  const left=mixPool().all.length;
+  const wr=L.map((x,p)=>[x,p]).filter(([,p])=>w.has(p)),ok=L.filter((_,p)=>!w.has(p));
+  V.innerHTML=`<div class="quiz"><div class="qh"><span>결과 · 🔁 오늘 복습</span><span>${n}장</span></div><div class="qb"><p class="score">${r} / ${n}</p>
+  <p class="sm mut" style="margin:0 0 8px">맞힌 카드는 다음 복습이 뒤로(1→3→7→14일), 틀린 카드는 내일 다시 나와요. 구분 문장은 맞히면 복습 목록에서 빠져요.</p>
+  <p style="margin:0;font-weight:700">덱별 결과</p><ul class="sug" style="margin-bottom:10px">${[...by.values()].map(o=>`<li><div>${esc(o.x.deck.title)}<span class="s"> · ${o.x.kind==="mem"?"암기":"구분"}</span></div><b style="display:inline;color:var(${o.r<o.n?"--down":"--ok"})">${o.r}/${o.n}</b></li>`).join("")}</ul>
+  ${wr.length?`<p style="margin:0;font-weight:700">틀린 것 다시 확인 (${wr.length})</p>`+wr.map(([x])=>{const k=`${x.kind}:${x.deck.id}:${x.i}`;return`<div class="wr">${tag(x)}${show(x)}<button class="chk" data-act="chk" data-q="${esc(k)}" aria-pressed="${!!S.chk[k]}">${S.chk[k]?"✓ 다시 확인함":"다시 확인함"}</button></div>`}).join(""):`<p class="a">모두 맞혔어요.</p>`}
+  ${ok.length?`<details class="fold" data-k="mright" ${FOLD.mright?"open":""}><summary>맞힌 것 ${ok.length}개 · 왜 맞았는지 보기</summary><div>${ok.map(x=>`<div class="wr">${tag(x)}${show(x)}</div>`).join("")}</div></details>`:""}
+  <div class="row">${wr.length?`<button class="btn pri" data-act="mixgo" data-only="1">틀린 것만 다시</button>`:""}${left?`<button class="btn${wr.length?"":" pri"}" data-act="mixgo">남은 ${Math.min(left,MIXN)}장 풀기</button>`:""}<button class="btn" data-act="mlist">덱 목록</button></div></div></div>`;
+}
 function rMRes(){
+  if(MQ.mix)return rMixRes();
   const d=MQ.deck,n=MQ.idx.length,w=new Set(MQ.wrong),r=n-MQ.idx.filter(i=>w.has(i)).length;
   const key=i=>`${MQ.kind}:${d.id}:${i}`;
   const show=i=>MQ.kind==="mem"?`<b>${esc(d.cards[i].front)}</b> → ${esc(d.cards[i].back)}<p class="sm" style="margin:2px 0 0">${esc(d.cards[i].note||"")}${d.cards[i].ex?` · ${esc(d.cards[i].ex)}`:""}</p>`:`<div>${d.items[i].s}</div><p class="a" style="margin:4px 0 0">${esc(d.labels[d.items[i].label])}${d.reasons&&d.reasons.length?` · ${esc(d.reasons[d.items[i].reason])}`:""}</p><p class="sm" style="margin:2px 0 0">${eTxt(d.items[i].e)}</p>`;
