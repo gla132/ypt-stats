@@ -177,20 +177,42 @@ function renderRmVocab(d) {
   box.querySelectorAll('[data-vg]').forEach(x => x.onclick = () => { const R2 = rmGet(), id = x.dataset.vg; R2.vgoal[id] = Math.max(1, Math.min(10, (R2.vgoal[id] || 3) + +x.dataset.dv)); rmSet({ vgoal: R2.vgoal }); renderRmVocab(d); });
 }
 
-// ---------- 3+) 숙어 카드
-// 숙어 한 목록: 기본 120개(id 'i'+순번, 기록 그대로) + 내가 넣은 것 + 영어 학습기 숙어 단원 요약표(quiz/idiomlist.json, 퀴즈 동기화 때 자동 생성)
-// 학습기에만 있는 숙어는 id 'q:'+이름. 학습기에서 그 숙어 단원을 통과했으면 새 숙어로는 안 띄우고 '아는 것'으로 셈
-let rmIdiomLearn = [], rmIdiomD = null;
-fetch('quiz/idiomlist.json').then(r => r.ok ? r.json() : null).then(o => { if (o && Array.isArray(o.items)) { rmIdiomLearn = o.items; if (rmIdiomD) renderRmIdiom(rmIdiomD); } }).catch(() => {});
+// ---------- 3+) 어휘·숙어 카드 (영어 학습기 어휘·숙어 칸과 한 목록, 2026-12-21)
+// 한 목록: 기본 120개(id 'i'+순번, 기록 그대로) + 내가 넣은 것 + 영어 학습기 숙어 3권(quiz/idiomlist.json) + 학습기 어휘 칸 V1~V7 요약표
+// 학습기에만 있는 숙어는 id 'q:'+이름, 어휘는 'v:'+이름. 영어가 같으면(괄호·one's·~ 빼고) 한 장으로 합침
+// 학습기에서 그 단원을 통과했으면 새 카드로는 안 띄우고 '아는 것'으로 셈. yp-rm.idiomKind = 'all'|'i'(숙어)|'v'(어휘)
+// 어휘 단원·책 이름은 학습기 파일(quiz/idioms.js·v5data.js)을 가짜 window에 돌려 읽기만 함(quiz/는 고치지 않음). 못 읽으면 숙어만
+let rmIdiomLearn = [], rmIdiomBooks = {}, rmIdiomD = null;
+Promise.all([
+  fetch('quiz/idiomlist.json').then(r => r.ok ? r.json() : null).catch(() => null),
+  Promise.all(['quiz/idioms.js', 'quiz/v5data.js'].map(f => fetch(f).then(r => r.ok ? r.text() : '').catch(() => ''))).then(T => {
+    const W = { BOOKS: [], PREUNITS: [], DIFF: {} };
+    T.forEach(t => { try { if (t) new Function('window', t)(W); } catch (e) {} });
+    return W;
+  }),
+]).then(([o, W]) => {
+  const U = {}, items = [], bk = {}, isV = b => b.subject !== '숙어' && b.cat === '어휘·숙어';
+  (W.PREUNITS || []).forEach(u => { U[u.id] = u; });
+  (W.BOOKS || []).filter(b => b.subject === '숙어' || isV(b)).forEach(b => { bk[b.id] = { t: b.title || b.id, units: b.units || [], v: isV(b) }; });
+  ((o && o.items) || []).forEach(x => items.push(Object.assign({}, x, { un: (U[x.u] || {}).name || '' })));
+  Object.entries(bk).filter(([, b]) => b.v).forEach(([id, b]) => b.units.forEach(u => {
+    const n = U[u]; if (!n || /문맥/.test(n.name || '')) return;   // V8 문맥 빈칸(신호어)은 외울 카드가 아니라 뺌
+    (n.sum || []).forEach(([e, k]) => items.push({ e, k, u, un: n.name || '', b: id, t: 'v' }));
+  }));
+  rmIdiomLearn = items; rmIdiomBooks = bk;
+  if (rmIdiomD) renderRmIdiom(rmIdiomD);
+});
 const rmIdiomKey = s => String(s || '').toLowerCase().replace(/\(.*?\)|one's|oneself|~/g, '').replace(/[^a-z]/g, '');
 function rmIdiomAll() {
-  const all = RM_IDIOMS.map(([e, k], i) => ({ id: 'i' + i, e, k })).concat(xGet('yp-idiom-custom', []));
+  const all = RM_IDIOMS.map(([e, k], i) => ({ id: 'i' + i, e, k, t: 'i', base: 1 })).concat(xGet('yp-idiom-custom', []).map(c => Object.assign({ mine: 1 }, c)));
   const seen = new Map(all.map(c => [rmIdiomKey(c.e), c]));
+  let dup = 0;
   rmIdiomLearn.forEach(x => {
-    const key = rmIdiomKey(x.e), c = seen.get(key);
-    if (c) { if (!c.u) { c.u = x.u; c.b = x.b; } return; }
-    const n = { id: 'q:' + key, e: x.e, k: x.k, u: x.u, b: x.b }; seen.set(key, n); all.push(n);
+    const key = rmIdiomKey(x.e), c = seen.get(key), t = x.t === 'v' ? 'v' : 'i';
+    if (c) { dup++; if (!c.u) Object.assign(c, { u: x.u, un: x.un, b: x.b, t: c.t || t }); return; }
+    const n = { id: (t === 'v' ? 'v:' : 'q:') + key, e: x.e, k: x.k, u: x.u, un: x.un, b: x.b, t }; seen.set(key, n); all.push(n);
   });
+  all.dup = dup;
   return all;
 }
 function rmIdiomPassed() {
@@ -203,26 +225,47 @@ function rmIdiomPassed() {
 const RM_GAPS = [1, 3, 7, 14, 30];
 function rmIdiomQueue(end) {
   const S = xGet('yp-idiom', {}), N = rmGet().idiomN, D = xGet('yp-idiom-day', {}), today = D.date === end ? D : { date: end, done: [] };
-  const all = rmIdiomAll(), due = all.filter(c => S[c.id] && S[c.id].due <= end && !today.done.includes(c.id)), P = rmIdiomPassed();
+  const ALL = rmIdiomAll(), kind = rmGet().idiomKind || 'all', all = kind === 'all' ? ALL : ALL.filter(c => (c.t || 'i') === kind);
+  const due = all.filter(c => S[c.id] && S[c.id].due <= end && !today.done.includes(c.id)), P = rmIdiomPassed();
   const quizKnown = all.filter(c => !S[c.id] && c.u && P.has(c.u));
   const fresh = all.filter(c => !S[c.id] && !today.done.includes(c.id) && !(c.u && P.has(c.u))).slice(0, Math.max(0, N - today.done.filter(id => S[id] && S[id].first === end).length));
-  return { due, fresh, today, all, S, quizKnown };
+  return { due, fresh, today, all, ALL, kind, S, quizKnown };
+}
+const rmBookName = b => String((rmIdiomBooks[b] || {}).t || b || '').replace(/\s*\(.*\)$/, '').replace(/ 퀴즈$/, '');
+// 학습기 어휘·숙어 칸 진행: 책마다 통과한 단원 수
+function rmLearnLine() {
+  const B = Object.entries(rmIdiomBooks); if (!B.length) return '';
+  return `<div class="rm-learn"><span class="rm-mute">학습기 단원 통과</span>${B.map(([id, b]) => {
+    let p = {}; try { p = (JSON.parse(localStorage.getItem('gq2-state-' + id)) || {}).progress || {}; } catch (e) {}
+    const n = b.units.filter(u => p[u] && p[u].passed).length, tot = b.units.length;
+    return `<span class="rm-lb${tot && n >= tot ? ' ok' : ''}">${esc(rmBookName(id))} <b>${n}/${tot}</b></span>`;
+  }).join('')}</div>`;
 }
 let rmFlip = false, rmIdiomMsg = '', rmIdiomForm = false;
 function renderRmIdiom(d) {
   const box = rmBody('rmIdiom'); if (!box) return; rmIdiomD = d;
   const end = d.period.end, Q = rmIdiomQueue(end), list = Q.due.concat(Q.fresh), c = list[0];
-  const known = Object.values(Q.S).filter(x => x.lv >= 3).length + Q.quizKnown.length, mine = xGet('yp-idiom-custom', []).length, fromQ = Q.all.filter(c => String(c.id).startsWith('q:')).length;
-  box.innerHTML = `<div class="rm-line rm-mute">오늘 남은 카드 <b>${list.length}</b>개(복습 ${Q.due.length} · 새 숙어 ${Q.fresh.length}) · 오늘 본 것 ${Q.today.done.length}개 · 하루 새 숙어
+  const A = Q.ALL, ids = new Set(Q.all.map(c => c.id));
+  const known = Object.entries(Q.S).filter(([id, x]) => x.lv >= 3 && ids.has(id)).length + Q.quizKnown.length;
+  const nQi = A.filter(c => !c.mine && c.u && c.t === 'i').length, nQv = A.filter(c => !c.mine && c.u && c.t === 'v').length;
+  const nBase = A.filter(c => c.base && !c.u).length, nMine = A.filter(c => c.mine).length;
+  const src = x => x.mine ? '내가 넣은 것' : x.u ? `📘 학습기 ${esc(rmBookName(x.b))} · ${esc(x.u)}${x.un ? ' ' + esc(x.un) : ''}` : '앱 기본 숙어 · 학습기엔 없음(편입 출처 확인 전)';
+  const word = Q.kind === 'v' ? '어휘' : Q.kind === 'i' ? '숙어' : '카드';
+  box.innerHTML = `<div class="rm-kind" role="tablist">${[['all', '모두'], ['i', '숙어'], ['v', '어휘']].map(([k, n]) => `<button class="btn rm-sm${Q.kind === k ? ' on' : ''}" role="tab" data-kind="${k}" aria-selected="${Q.kind === k}">${n}</button>`).join('')}</div>
+    <div class="rm-line rm-mute">오늘 남은 ${word} <b>${list.length}</b>개(복습 ${Q.due.length} · 새 ${word} ${Q.fresh.length}) · 오늘 본 것 ${Q.today.done.length}개 · 하루 새 카드
       <button class="btn rm-sm" data-in="-5">−</button> <b>${rmGet().idiomN}</b> <button class="btn rm-sm" data-in="5">＋</button></div>
-    ${c ? `<div class="rm-flash" id="rmFlash"><div class="rm-e">${esc(c.e)}</div>${rmFlip ? `<div class="rm-k">${esc(c.k)}</div>` : '<div class="rm-mute">눌러서 뜻 보기</div>'}</div>
+    ${c ? `<div class="rm-flash" id="rmFlash"><div class="rm-e">${esc(c.e)}</div>${rmFlip ? `<div class="rm-k">${esc(c.k)}</div>` : '<div class="rm-mute">눌러서 뜻 보기</div>'}<div class="rm-src">${src(c)}</div></div>
       ${rmFlip ? '<div class="rm-btns"><button class="btn" id="rmNo">✗ 몰랐어요</button><button class="btn" id="rmYes">✓ 알았어요</button></div>' : ''}`
-      : '<div class="rm-done">오늘 숙어 끝! 👏 내일 또 나와요.</div>'}
-    <div class="rm-mute" style="margin-top:6px">숙어 ${Q.all.length}개(기본 ${RM_IDIOMS.length} + 영어 학습기 ${fromQ} + 내가 넣은 ${mine}) · 잘 외운 것 ${known}개${Q.quizKnown.length ? `(학습기 퀴즈 통과 ${Q.quizKnown.length})` : ''} · 맞히면 1·3·7·14·30일 뒤 다시</div>
+      : `<div class="rm-done">오늘 ${word} 끝! 👏 내일 또 나와요.</div>`}
+    ${rmLearnLine()}
+    <div class="rm-mute" style="margin-top:6px">카드 ${A.length}장 = 학습기 숙어 ${nQi} + 학습기 어휘 ${nQv} + 앱 기본 숙어 ${nBase} + 내가 넣은 ${nMine} · 겹친 ${A.dup}개는 한 장으로 합침 · 잘 외운 것 ${known}개${Q.quizKnown.length ? `(학습기 퀴즈 통과 ${Q.quizKnown.length})` : ''} · 맞히면 1·3·7·14·30일 뒤 다시</div>
+    <button class="btn primary rm-go" id="rmQuizGo">📘 학습기에서 어휘·숙어 퀴즈 풀기</button>
     <div class="rm-btns"><button class="btn" id="rmQzOut">Quizlet으로 보내기</button><button class="btn" id="rmQzIn">Quizlet에서 가져오기</button></div>
     ${rmIdiomForm ? `<textarea id="rmQzText" rows="5" placeholder="한 줄에 하나씩: 영어 [탭 또는 , 또는 -] 뜻"></textarea><button class="btn primary" id="rmQzAdd">넣기</button>` : ''}
     ${rmIdiomMsg ? `<div class="rm-mute rm-msg">${rmIdiomMsg}</div>` : ''}`;
   box.querySelectorAll('[data-in]').forEach(x => x.onclick = () => { rmSet({ idiomN: Math.max(5, Math.min(40, rmGet().idiomN + +x.dataset.in)) }); render(d); });
+  box.querySelectorAll('[data-kind]').forEach(x => x.onclick = () => { rmSet({ idiomKind: x.dataset.kind }); rmFlip = false; render(d); });
+  $('rmQuizGo').onclick = () => { if (typeof quizOpenCat === 'function') quizOpenCat('어휘·숙어'); else location.hash = 'quiz'; };
   if (c) {
     $('rmFlash').onclick = () => { rmFlip = !rmFlip; renderRmIdiom(d); };
     const mark = ok => {
@@ -246,7 +289,7 @@ function renderRmIdiom(d) {
       const m = line.match(/^\s*(.+?)\s*(?:\t|,| - | – )\s*(.+?)\s*$/); if (!m || have.has(rmNorm(m[1]))) return;
       C.push({ id: 'c' + xUid(), e: m[1].slice(0, 80), k: m[2].slice(0, 120) }); have.add(rmNorm(m[1])); n++;
     });
-    xSet('yp-idiom-custom', C); rmIdiomForm = false; rmIdiomMsg = n ? `${n}개 넣었어요. 새 숙어로 하루 ${rmGet().idiomN}개씩 나와요.` : '넣을 줄을 못 찾았어요. "영어[탭]뜻" 모양인지 봐 주세요.'; renderRmIdiom(d);
+    xSet('yp-idiom-custom', C); rmIdiomForm = false; rmIdiomMsg = n ? `${n}개 넣었어요. 새 카드로 하루 ${rmGet().idiomN}개씩 나와요.` : '넣을 줄을 못 찾았어요. "영어[탭]뜻" 모양인지 봐 주세요.'; renderRmIdiom(d);
   };
 }
 
@@ -430,7 +473,7 @@ function rmItems(d) {
   const end = d.period.end, out = [];
   if (isRest(end) && !rmGet().term) return out;
   const Q = rmIdiomQueue(end), left = Q.due.length + Q.fresh.length;
-  if (left || Q.today.done.length) out.push({ rid: 'rm-idiom', title: `숙어 ${left || Q.today.done.length}개 외우기`, sub: '단어', note: '숙어 카드에서', auto: !left });
+  if (left || Q.today.done.length) out.push({ rid: 'rm-idiom', title: `어휘·숙어 ${left || Q.today.done.length}개 외우기`, sub: '단어', note: '학습 › 영어 › 어휘·숙어 카드에서', auto: !left });
   out.push(...rmPairItems(end));
   if (wdOf(end) === '일' && books().some(b => b.sub === '단어' && (b.round || 1) >= 2)) out.push({ rid: 'rm-vocabx', title: '어휘 기출 1단계로 이번 주 단어 확인', sub: '단어', note: '2회독부터 매주' });
   const p = rmPastItem(end); if (p) out.push(p);
@@ -466,7 +509,7 @@ rmSection('rmToeic', 'goals', 5.6, '토익', '토익', '2027 시험 일정');
 rmSection('rmTerm', 'goals', 5.7, '학교 시험 기간', '학교 시험 기간', '하루 목표 줄이기');
 rmSection('rmCal', 'calendar', 1.5, '편입 일정', '편입 일정', '원서·시험·모의고사·토익');
 rmSection('rmVocab', 'todo', 1.6, '단어책 회독', '단어책 회독 목표', 'MD 수능 · MD 33000');
-rmSection('rmIdiom', 'todo', 1.7, '숙어 카드', '숙어 외우기', '하루 몇 개씩 · Quizlet 복사');
+rmSection('rmIdiom', 'todo', 1.7, '숙어 카드', '🔤 어휘·숙어 카드', '학습기 어휘·숙어와 한 목록');
 
 if (typeof renderBooks === 'function') {
   const rmRenderBooks0 = renderBooks;
