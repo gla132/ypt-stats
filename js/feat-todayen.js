@@ -71,7 +71,7 @@ function tenBindStop() { const b = document.getElementById('tenStop'); if (b) b.
 function tenStop() { const s = tenState(); s.on = false; s.cur = -1; tenSave(s); clearTimeout(tenWait); tenBar(null); tenRender(); }
 function tenFrame(cb, n) {   // 학습기가 열리고 GQ가 준비되면 cb(GQ)
   const f = document.getElementById('quizFrame'), w = f && f.getAttribute('src') && f.contentWindow;
-  if (w && w.GQ && w.document.body && w.document.body.dataset.v) { w.GQ.ensure().then(() => cb(w.GQ)); return; }
+  if (w && w.GQ && w.document.querySelector('#view') && w.document.querySelector('#view').children.length) { w.GQ.ensure().then(() => cb(w.GQ)); return; }
   if ((n || 0) > 60) return;
   setTimeout(() => tenFrame(cb, (n || 0) + 1), 250);
 }
@@ -125,7 +125,8 @@ window.addEventListener('message', e => {
 let tenIdTimer = null;
 function tenIdioms() {
   tenBar(null);
-  if (typeof t5SetSub === 'function') t5SetSub('study', 'voca');
+  // (학습 탭 바꾸기 뒤 숙어 카드는 학습>영어 안에 있음)
+  if (typeof t5SetSub === 'function') t5SetSub('study', 'en');
   if (location.hash.slice(1) !== 'study') location.hash = 'study'; else if (typeof t5Apply === 'function') t5Apply('study', true);
   setTimeout(() => {
     const c = document.getElementById('rmIdiom');
