@@ -1,6 +1,6 @@
 {
  "artifact": "https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL",
- "version": "1797778494-62b4 + 오답 이어 채점(ox1if0 12b6632, 1797778706-7c61의 두 변경을 git으로 합침) + 틀린 것 모아 보기·앱 연결 GQ(gk167k, 1797782404-e63d의 이 조각만 같은 내용으로 넣음)",
+ "version": "1797782404-e63d",
  "synced": "2026-12-21 01:00 KST",
  "files": [
   "bank.js",
@@ -12,7 +12,8 @@
   "index.html",
   "starter.js",
   "subs.js",
-  "v5data.js"
+  "v5data.js",
+  "whyx.js"
  ],
  "sha256": {
   "bank.js": "ce30f073df6a967a3908c8f6d10a3dbb020b09c65b53677b59d57179ca033a0f",
@@ -21,9 +22,10 @@
   "boost.js": "a859437fa29e86c40dc60054652d8bd7adb6c2b3cc678758ad424fa516516528",
   "examrefs.js": "e9ae62cda1f058dec84ef3064954b7a4f8498878050b27366f851e23c05c102e",
   "idioms.js": "38568fdb0e6e9b434663bfd61792c843d2eecd16be154fc076664ba40dd06b4b",
-  "index.html": "676db279f50a11c7e8fdc62c8240c45dd788dcc8449519a463cf5f84fe720d1f",
+  "index.html": "4b4b6b99614f76ca90bfb393ac0c1be2dd932ee43035ac49508d752b94e06a06",
   "starter.js": "d871554aea4bea3e16be78ff5db75a7806e8cf5024257708591891db25721c42",
   "subs.js": "967a722a0a3a0f4d77ae8cb8ad8814c0dae185ee74d763d490c3274b920cd85b",
-  "v5data.js": "9eb2ed1e2b565270985c68f10bd730b3a2948242cf0206b01eb315b6846b505a"
+  "v5data.js": "9eb2ed1e2b565270985c68f10bd730b3a2948242cf0206b01eb315b6846b505a",
+  "whyx.js": "19634f40164fce5f77e2db21cf9d4a9ec1e91c5b7de3144302a07f4ab7d1e26c"
  }
 }

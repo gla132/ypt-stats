@@ -84,6 +84,8 @@ td:first-child{font-weight:600;width:38%;color:var(--ink)}
 .score{font-size:40px;font-weight:800;line-height:1.1;margin:2px 0 4px;letter-spacing:-.02em}
 .verdict{font-weight:700;margin:0 0 10px}.verdict.ok{color:var(--ok)}.verdict.no{color:var(--down)}
 .wr{border-top:1px solid var(--line);padding:12px 0}
+.wx{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:var(--bg,rgba(0,0,0,.04));border-left:3px solid var(--down);font-size:14px;line-height:1.6}.wx b{display:block;margin-bottom:2px;color:var(--down)}
+.wxo{margin-top:6px;font-size:13.5px;line-height:1.6}.wxo summary{cursor:pointer;font-weight:600;padding:4px 0}.wxo p{margin:4px 0}.fb .wxo p b,.wr .wxo p b{display:inline;color:var(--ink);margin:0}.wxm{margin:8px 0 0;font-size:13px;opacity:.75}
 .wr p{margin:2px 0}.x{color:var(--down);font-weight:600}.a{color:var(--ok);font-weight:600}
 .field{display:grid;gap:4px;margin-top:10px}
 .field label{font-size:14px;font-weight:700}
@@ -170,6 +172,7 @@ details.fold{margin-top:12px;border:1px solid var(--line);border-radius:16px;bac
 <script src="examrefs.js"></script>
 <script src="v5data.js"></script>
 <script src="boost.js"></script>
+<script src="whyx.js"></script>
 <script src="starter.js"></script>
 <script>
 {
@@ -942,7 +945,32 @@ function noteQuiz(){
 }
 function splitE(e){const t=String(e||"");const m=t.match(/정답\s*근거\s*[:：]\s*([\s\S]*?)\s*\/\s*함정\s*[:：]\s*([\s\S]*)/);return m?{why:m[1],trap:m[2]}:{why:t,trap:""}}
 const QT={"틀린 곳":"어법상 틀린 곳을 고르세요","해석":"알맞은 해석을 고르세요","구조":"문장 구조를 고르세요","뜻":"알맞은 뜻을 고르세요","동의":"밑줄 친 표현과 뜻이 같은 것을 고르세요","반의":"밑줄 친 표현과 뜻이 반대인 것을 고르세요","대화":"대화의 빈칸에 알맞은 것을 고르세요","O/X":"맞으면 O, 틀리면 X를 고르세요","규칙":"알맞은 규칙을 고르세요","연결어":"빈칸에 알맞은 연결어를 고르세요","삽입":"주어진 문장이 들어갈 곳을 고르세요","순서":"알맞은 순서를 고르세요","흐름":"흐름과 관계없는 문장을 고르세요","주제":"글의 주제를 고르세요","요지":"글의 요지를 고르세요","내용일치":"글의 내용과 일치하는 것을 고르세요","지칭":"가리키는 대상을 고르세요","문장 삽입":"주어진 문장이 들어갈 곳을 고르세요","무관한 문장":"흐름과 관계없는 문장을 고르세요","순서 배열":"알맞은 순서를 고르세요","요약문":"요약문의 빈칸에 알맞은 것을 고르세요"};
-function fbBox(q,pk){const E=splitE(q.e);return pk===q.a?`<div class="fb ok" role="status"><b>정답이에요</b>${E.why}</div>`:`<div class="fb no" role="status"><b>오답이에요 · 정답 ${q.a+1}. ${q.o[q.a]}</b>${E.trap?`함정: ${E.trap}<br>`:""}${E.why}</div>`}
+function fbBox(q,pk){const E=splitE(q.e);return pk===q.a?`<div class="fb ok" role="status"><b>정답이에요</b>${E.why}${wxHtml(q,pk)}</div>`:`<div class="fb no" role="status"><b>오답이에요 · 정답 ${q.a+1}. ${q.o[q.a]}</b>${E.trap?`함정: ${E.trap}<br>`:""}${E.why}${wxHtml(q,pk)}</div>`}
+/* 틀린 보기 해설: whyx.js(미리 쓴 해설) → 없으면 S.wx(Claude가 만든 해설). 보기 순서는 섞기 전 원래 순서(q.om) */
+const WXB={};
+function wxOf(q){return q&&q.id?((window.WHYX||{})[q.id]||(S.wx||{})[q.id]||null):null}
+function wxHtml(q,pk){
+  const W=wxOf(q),ok=pk===q.a,oi=i=>q.om?q.om[i]:i;
+  if(!W){if(!ok&&pk!=null&&sample&&q.id&&q.o.length>=2){wxGen(q);return`<p class="wxm">${WXB[q.id]==="err"?"이 문제의 보기별 풀이를 만들지 못했어요.":"내가 고른 보기가 왜 헷갈렸는지 풀이를 만드는 중이에요…"}</p>`}return""}
+  const mine=!ok&&pk!=null?W[oi(pk)]:"";
+  const rest=q.o.map((o,i)=>({o,i,t:W[oi(i)]})).filter(x=>x.i!==q.a&&x.i!==pk&&x.t);
+  return(mine?`<div class="wx"><b>내가 고른 ${pk+1}번은 왜 아닐까</b>${esc(mine)}</div>`:"")+(rest.length?`<details class="wxo"><summary>${ok||pk==null?"다른 보기는 왜 아닐까":"나머지 보기도 보기"} (${rest.length})</summary>${rest.map(x=>`<p><b>${x.i+1}. ${x.o}</b> ${esc(x.t)}</p>`).join("")}</details>`:"");
+}
+async function wxGen(q){
+  if(WXB[q.id])return;WXB[q.id]="busy";
+  const om=q.om||q.o.map((_,i)=>i),orig=[];om.forEach((o,i)=>orig[o]=strip(q.o[i]));const a=om[q.a];
+  try{const r=await sample.json(`한국 편입 영어 문항입니다. 학생이 틀렸을 때 볼 보기별 해설을 만드세요.
+정답이 아닌 보기마다 (1) 학생이 왜 그 보기를 헷갈려 고르기 쉬운지 (2) 왜 틀렸는지를 한국어 한두 문장으로, '~요'로 끝나는 쉬운 말로 쓰세요. 정답 자리는 빈 문자열로 두세요.
+JSON 배열(길이 ${orig.length}, 보기 순서 그대로)로만 답하세요.
+유형: ${q.t}
+문제: ${strip(q.s)}
+보기: ${JSON.stringify(orig)}
+정답 번호(0부터): ${a}
+원래 해설: ${strip(q.e)}`,{modelTier:"complex"});
+    if(Array.isArray(r)&&r.length===orig.length){S.wx=S.wx||{};S.wx[q.id]=r.map((x,i)=>i===a?0:String(x||""));saveState();delete WXB[q.id]}else WXB[q.id]="err"}
+  catch(e){WXB[q.id]="err"}
+  render();
+}
 function rQuiz(){
   const auto=!!Q.auto,n=auto?Q.total:Q.items.length,q=Q.items[Q.pos],pk=Q.ans[Q.pos],done=Object.keys(Q.ans).length;
   const title=Q.title?esc(Q.title):Q.mode==="retry"?"오답만 다시 풀기 (연습)":esc(unit(Q.unit).name)+(auto?" · 단계형":"");
@@ -1017,7 +1045,7 @@ function retryQuiz(items,orig,carry,title){
 function carryHtml(c){const ok=c.every(x=>/✓/.test(x.st));
   return`<p class="verdict ${ok?"ok":"mut"}">다시 맞힌 문제를 처음 점수에 더해 진행률에 넣었어요.</p><ul class="list" style="margin:0 0 10px">${c.map(x=>`<li class="sm" style="padding:4px 0">${esc(x.name)} — ${x.right}/${x.total} · ${esc(x.st)}</li>`).join("")}</ul>`}
 function wrongBlock(q,my){const E=splitE(q.e),c=S.chk[q.id];
-  return`<div class="wr"><div>${dTag(q.d)} ${q.s}</div>${my!=null?`<p class="x">내 답 ${my+1}. ${q.o[my]}</p>`:""}<p class="a">정답 ${q.a+1}. ${q.o[q.a]}</p>${E.trap?`<p class="sm"><b>함정</b> ${E.trap}</p>`:""}<p class="sm">${E.why}</p>${exTag(q.id)}
+  return`<div class="wr"><div>${dTag(q.d)} ${q.s}</div>${my!=null?`<p class="x">내 답 ${my+1}. ${q.o[my]}</p>`:""}<p class="a">정답 ${q.a+1}. ${q.o[q.a]}</p>${E.trap?`<p class="sm"><b>함정</b> ${E.trap}</p>`:""}<p class="sm">${E.why}</p>${wxHtml(q,my)}${exTag(q.id)}
   <button class="chk" data-act="chk" data-q="${esc(q.id)}" aria-pressed="${!!c}">${c?"✓ 다시 확인함":"다시 확인함"}</button>${q.sub!=null&&q.id.includes("-s")?` <button class="chk" data-act="cards" data-u="${esc(q.id.slice(0,q.id.lastIndexOf("-")))}" data-k="${q.sub}">규칙 카드 보기</button>`:""}</div>`}
 function rResult(){
   const {right,wrong,passed}=Q.result,items=Q.items;if(!FLOW)gqPing("result",Q.unit,Q.mode);
