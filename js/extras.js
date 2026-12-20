@@ -459,8 +459,8 @@ function openSheet(title, html) {
 }
 function closeSheet() { const s = $('sheet'); if (!s) return; s.classList.remove('open'); setTimeout(() => { s.hidden = true; }, 220); }
 
-// ---- 1) 아래 탭 바: 홈 · 할 일 · 진도 · 기록 · 편입 (더보기 없음 — 나머지는 페이지 위 토글, feat-tabs5.js)
-const TABS = [['', '🏠', '홈'], ['todo', '📝', '할 일'], ['study', '📚', '진도'], ['stats', '📊', '기록'], ['goals', '🎓', '편입']];
+// ---- 1) 아래 탭 바: 홈 · 할 일 · 학습 · 기록 · 편입 (더보기 없음 — 나머지는 페이지 위 토글, feat-tabs5.js)
+const TABS = [['', '🏠', '홈'], ['todo', '📝', '할 일'], ['study', '✏️', '학습'], ['stats', '📊', '기록'], ['goals', '🎓', '편입']];
 const MORE = [];   // 예전 더보기 목록 (비어 있으면 더보기 버튼 안 만듦)
 function goTab(id) {
   closeSheet();

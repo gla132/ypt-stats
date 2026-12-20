@@ -1,17 +1,18 @@
-// 시안 1 · 공부 순서 5탭: 홈 · 📝 할 일 · 📚 진도 · 📊 기록 · 🎓 편입 (더보기 없음)
+// 시안 1 · 공부 순서 5탭: 홈 · 📝 할 일 · ✏️ 학습 · 📊 기록 · 🎓 편입 (더보기 없음)
+// - 12-21 A안: 진도 → ✏️ 학습(영어·수학 퀴즈만), 교재·강의·단어책 회독은 할 일 › 📚 교재·강의(sub bk)
 // - 예전 페이지(시간표·패턴·달력·순위·응원·퀴즈)는 탭 안 '토글'로. 예전 주소(#pattern 등)는 T5_ALIAS로 그 토글을 열어 줌
 // - 카드 자리: t5Retag()가 app.js setupPages 직전에 data-page / data-sub / data-ord 를 바꿔 붙임
 //   다른 파일에서 새 카드를 넣을 땐 data-page="study" data-sub="math" 처럼 쓰면 그 토글에 들어감
 // - 토글 바꿀 때마다 window 'tabsub' 이벤트 {page, sub}
-// - 진도 맨 위 🇬🇧 영어 · ➗ 수학 카드(A안) + 📚 진도 탭을 길게 누르면 '바로 풀기' 판(C안)
+// - 학습 맨 위 🇬🇧 영어 · ➗ 수학 카드(A안) + ✏️ 학습 탭을 길게 누르면 '바로 풀기' 판(C안)
 // - 저장: yp-t5 {sub:{페이지:토글}, patMore, homeBooks, sched(편입 일정), toeic(토익 일정)}
 const T5_ALIAS = {
   timetable: ['todo', 'tt'], pattern: ['stats', 'pat'], calendar: ['stats', 'cal'], rank: ['stats', 'rank'],
-  cheer: ['stats', 'st', 't5Cheer'], quiz: ['study', 'en'], mathq: ['study', 'math'],
+  cheer: ['stats', 'st', 't5Cheer'], quiz: ['study', 'en'], mathq: ['study', 'math'], books: ['todo', 'bk'],
 };
 const T5_SUBS = {
-  todo: [['plan', '📝 할 일'], ['tt', '🗓️ 시간표']],
-  study: [['book', '교재'], ['lec', '강의'], ['voca', '단어·숙어'], ['en', '영어'], ['math', '수학']],
+  todo: [['plan', '📝 할 일'], ['bk', '📚 교재·강의'], ['tt', '🗓️ 시간표']],
+  study: [['en', '🇬🇧 영어'], ['math', '➗ 수학']],
   stats: [['st', '통계'], ['pat', '패턴'], ['cal', '달력'], ['rank', '순위'], ['learn', '📒 공부']],
   goals: [['stage', '단계'], ['school', '학교·기출'], ['sched', '일정'], ['score', '점수']],
 };
@@ -41,9 +42,10 @@ function t5Retag() {
   tag(byId('secToday'), 'todo', 'plan'); tag(byId('secPaste'), 'todo', 'plan');
   const qs = byId('secQuizSum'); if (qs) qs.classList.add('t5-gone');   // 진도 맨 위 영어 카드와 겹침
   moveAll('timetable', 'todo', 'tt', 10);
-  // 📚 진도: 교재 · 강의 · 단어·숙어 · 영어 · 수학
-  tag(byId('secBook'), 'study', 'book', 1); tag(byId('secLec'), 'study', 'lec', 2);
-  tag(byId('rmVocab'), 'study', 'voca', 3); tag(byId('rmIdiom'), 'study', 'voca', 3.1);
+  // 📝 할 일 › 📚 교재·강의: 교재 진도표 · 단어책 회독 · 강의
+  tag(byId('secBook'), 'todo', 'bk', 5); tag(byId('rmVocab'), 'todo', 'bk', 5.5); tag(byId('secLec'), 'todo', 'bk', 6);
+  // ✏️ 학습: 영어(학습기 + 숙어 카드) · 수학
+  tag(byId('rmIdiom'), 'study', 'en', 4.5);
   moveAll('quiz', 'study', 'en', 4); moveAll('mathq', 'study', 'math', 5);
   if (!$$('[data-page="study"][data-sub="math"]').length)
     add(`<section class="card" id="t5MathWait" data-page="study" data-sub="math" data-ord="5"><h2>➗ 수학</h2><p class="insight">수학 공부 기능이 이 자리에 들어와요. 지금은 준비 중이에요.</p></section>`);
@@ -115,7 +117,7 @@ function t5Route() {
   if (t5Focus) { const el = document.getElementById(t5Focus); t5Focus = ''; if (el) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); }
 }
 
-// ---- 진도 › 영어: 학습기 iframe 띄우기 (feat-quiz.js의 함수를 그대로 씀)
+// ---- 학습 › 영어: 학습기 iframe 띄우기 (feat-quiz.js의 함수를 그대로 씀)
 function t5QuizLoad(cb) {
   const f = document.getElementById('quizFrame'); if (!f) return cb && cb(null);
   const fit = () => { if (typeof quizTheme === 'function') quizTheme(); if (typeof quizFit === 'function') quizFit(); };
@@ -162,12 +164,12 @@ function t5QuizDo(act, unit) {
     const top = f.getBoundingClientRect().top + window.scrollY - 70; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
   });
 }
-// 수학: 다른 파일이 data-page="mathq"(→ 진도›수학) 카드와 전역 mathCardSum()을 넣으면 그걸 씀
+// 수학: 다른 파일이 data-page="mathq"(→ 학습›수학) 카드와 전역 mathCardSum()을 넣으면 그걸 씀
 function t5MathReady() { return !!document.querySelector('[data-page="study"][data-sub="math"]:not(#t5MathWait)'); }
 function t5MathText() { try { return typeof mathCardSum === 'function' ? String(mathCardSum() || '') : ''; } catch { return ''; } }
 function t5Math() { t5SetSub('study', 'math'); if (location.hash.slice(1) !== 'study') location.hash = 'study'; else t5Apply('study', true); }
 
-// ---- 진도 맨 위 영어 · 수학 두 칸 (A안)
+// ---- 학습 맨 위 영어 · 수학 두 칸 (A안)
 function t5RenderLearn() {
   const box = document.getElementById('t5Learn'); if (!box) return;
   t5Bank().then(B => {
@@ -190,7 +192,7 @@ function t5RenderLearn() {
     box.querySelector('#t5lMore').onclick = () => t5Sheet();
   });
 }
-// ---- 바로 풀기 판 (C안): 📚 진도 탭 길게 누르기 · 진도 카드 '⋯ 고르기'
+// ---- 바로 풀기 판 (C안): ✏️ 학습 탭 길게 누르기 · 학습 카드 '⋯ 고르기'
 let t5SheetSide = 'en';
 function t5Sheet(side) {
   if (typeof openSheet !== 'function') return;
@@ -204,9 +206,9 @@ function t5Sheet(side) {
         row('note', '❌ 오답노트 다시 풀기', s.wrong ? `${Math.min(15, s.wrong)}문제` : '오답 없음', !s.wrong) +
         row('weak', `★ 빈출 약한 단원${Q.weak ? ` · ${esc(Q.names[Q.weak.id] || Q.weak.id)}` : ''}`, Q.weak ? `정답률 ${Math.round(Q.weak.r * 100)}%` : '푼 기록이 쌓이면', !Q.weak) +
         row('toc', '📖 단원 목차 보기', '전체')
-      : mOn ? row('math', '➗ 수학 열기', esc(t5MathText()) || '진도 › 수학') : '<p class="insight">수학 공부 기능이 여기 들어와요. 지금은 준비 중이에요.</p>';
+      : mOn ? row('math', '➗ 수학 열기', esc(t5MathText()) || '학습 › 수학') : '<p class="insight">수학 공부 기능이 여기 들어와요. 지금은 준비 중이에요.</p>';
     openSheet('✏️ 바로 풀기', `<div class="seg small t5s-side"><button data-side="en" class="${t5SheetSide === 'en' ? 'on' : ''}">🇬🇧 영어</button><button data-side="ma" class="${t5SheetSide === 'ma' ? 'on' : ''}">➗ 수학</button></div>
-      <div class="t5s-list">${body}</div><p class="t5s-tip">📚 진도 탭을 길게 눌러도 이 판이 열려요.</p>`);
+      <div class="t5s-list">${body}</div><p class="t5s-tip">✏️ 학습 탭을 길게 눌러도 이 판이 열려요.</p>`);
     const sb = document.getElementById('sheetBody');
     sb.querySelectorAll('[data-side]').forEach(b => b.onclick = () => t5Sheet(b.dataset.side));
     sb.querySelectorAll('[data-t5a]').forEach(b => b.onclick = () => {
@@ -279,7 +281,7 @@ function t5HomeBooks(d) {
   const S = t5BkSum(d), now = document.getElementById('nowTodo'), nowOn = now && !now.hidden && now.innerHTML.trim();
   document.querySelectorAll('#homeBody .hc-books, #nightCard .hc-books').forEach(sec => {
     const head = sec.querySelector('.hc-row');
-    if (head) { head.setAttribute('href', '#study'); head.innerHTML = S.html; }
+    if (head) { head.setAttribute('href', '#books'); head.innerHTML = S.html; }
     let tg = sec.querySelector('.t5-bk-tg');
     if (!tg && head) { head.insertAdjacentHTML('afterend', '<button class="t5-bk-tg"></button>'); tg = sec.querySelector('.t5-bk-tg'); }
     const open = !!t5Get().homeBooks, list = sec.querySelector('[id=hcBooks]');
@@ -289,7 +291,7 @@ function t5HomeBooks(d) {
   });
   if (nowOn && S.P.length) {
     let ln = now.querySelector('.t5-now-bk');
-    if (!ln) { const f = now.querySelector('#ntAdd'); (f || now.lastElementChild).insertAdjacentHTML(f ? 'beforebegin' : 'afterend', '<a class="hc-row t5-now-bk" href="#study"></a>'); ln = now.querySelector('.t5-now-bk'); }
+    if (!ln) { const f = now.querySelector('#ntAdd'); (f || now.lastElementChild).insertAdjacentHTML(f ? 'beforebegin' : 'afterend', '<a class="hc-row t5-now-bk" href="#books"></a>'); ln = now.querySelector('.t5-now-bk'); }
     ln.innerHTML = S.html;
     // 교재 다음 분량 제안: 여러 권이면 첫 권만
     const offers = [...now.querySelectorAll('.nt-offer')].filter(x => x.querySelector('[data-nbook]'));

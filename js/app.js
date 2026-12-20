@@ -49,7 +49,7 @@ async function load(force) {
 // ---- 바둑판 메뉴와 페이지 (주소 끝 #이름 으로 이동 → 아이폰 뒤로 가기 동작도 됨)
 const PAGES = [   // 아래 탭 5개(홈 + 4) + 설정. 예전 페이지 주소(#timetable·#pattern 등)는 feat-tabs5.js가 해당 탭 토글로 보냄
   { id: 'todo', icon: '📝', name: '할 일' },
-  { id: 'study', icon: '📚', name: '진도' },
+  { id: 'study', icon: '✏️', name: '학습' },
   { id: 'stats', icon: '📊', name: '기록', seg: true },
   { id: 'goals', icon: '🎓', name: '편입', seg: true },
   { id: 'settings', icon: '⚙️', name: '설정', noTile: true },
