@@ -369,7 +369,7 @@ V.addEventListener("click",e=>{
   if(FLOW&&(a==="quit"||a==="open"||a==="toc"||a==="fexit")){FLOW=null;if(a==="quit"||a==="fexit"){go("toc");return}}
   if(a==="flow"){flowStart(id);return}
   if(a==="fnext"){flowNext();return}
-  if(a==="fretry"){const w=(FLOW_LAST||{}).wrong||[];FLOW_LAST=null;pointQuiz(w,"이어 풀기 오답 다시");return}
+  if(a==="fretry"){const L=FLOW_LAST||{};FLOW_LAST=null;if(L.carry&&L.carry.length)retryQuiz(L.wrong||[],L.orig||[],L.carry,`${unit(L.id).name} · 틀린 것만 다시`);else pointQuiz(L.wrong||[],"이어 풀기 오답 다시");return}
   if(a==="open"){cur=id;go("unit")}
   else if(a==="hide"){S.hidden.push(id);saveState();render()}
   else if(a==="unhide"){S.hidden=[];saveState();render()}
@@ -701,7 +701,7 @@ function trackCard(id){
 }
 let CS=null;
 function openCards(id,k){const c=cardsFor(id,k);if(!c.length)return;const sb=k>=0?((window.SUBS||{})[id]||[])[k]:null;cur=id;CS={uid:id,k,cards:c,i:0,ans:{},title:`${unit(id).name}${sb?" · "+sb.name:""}`};go("cards")}
-function qKind(){return Q.mode==="theory"?"k2":Q.mode==="sub"?"k3":["test","retry","review"].includes(Q.mode)?"k4":""}
+function qKind(){const m=Q.mode==="retry"&&Q.carry&&Q.carry.length===1?Q.carry[0].mode:Q.mode;return m==="theory"?"k2":m==="sub"?"k3":["test","retry","review"].includes(m)?"k4":""}
 function qIcon(){return{k2:"💡 ",k3:"✏️ ",k4:"🎯 "}[qKind()]||""}
 /* 목차 A안: 단원별 카드·이론·연습·기출 진행률 */
 const KIND=[["k1","📇","카드"],["k2","💡","이론"],["k3","✏️","연습"],["k4","🎯","기출"]];
@@ -747,7 +747,7 @@ function flowStart(id){
 }
 function flowNext(){
   const F=FLOW;if(!F)return;F.i++;
-  if(F.i>=F.steps.length){FLOW_LAST={id:F.id,steps:F.steps,wrong:F.wrong};FLOW=null;cur=F.id;go("fdone");return}
+  if(F.i>=F.steps.length){FLOW_LAST={id:F.id,steps:F.steps,wrong:F.wrong,carry:F.carry||[],orig:F.orig||[]};FLOW=null;cur=F.id;go("fdone");return}
   const x=F.steps[F.i],id=F.id;
   if(x.t==="k1"){openCards(id,x.k);return}
   if(x.t==="k2"){theoryQuiz(id,x.k);if(view!=="quiz")flowNext();return}
@@ -762,7 +762,7 @@ function rFlowDone(){
   V.innerHTML=`<div class="quiz"><div class="qh"><span>이어 풀기 끝</span><span>${esc(u.name)}</span></div><div class="qb">
   <ul class="list" style="margin:0 0 10px">${L.steps.map(s=>`<li class="sm" style="padding:4px 0">${nm[s.t]}${s.nm?" · "+esc(s.nm):""} — ${s.t==="k1"?`${s.n}장 봄`:s.r?`${s.r.right}/${s.r.total}${s.t==="k4"?(s.r.passed?" 통과 ✓":" 미통과"):s.r.right/s.r.total>=.8?" ✓":""}`:"건너뜀"}</li>`).join("")}</ul>
   ${L.wrong.length?`<p style="margin:0;font-weight:700">틀린 문제 ${L.wrong.length}개</p>`+L.wrong.map(q=>wrongBlock(q,null)).join(""):`<p class="a">틀린 문제가 없어요.</p>`}
-  <div class="row">${L.wrong.length?`<button class="btn pri" data-act="fretry">틀린 것만 다시</button>`:""}${nextOpen?`<button class="btn pri" data-act="flow" data-id="${nextOpen}">다음 단원 이어 풀기</button>`:""}<button class="btn" data-act="open" data-id="${L.id}">단원 자세히</button><button class="btn" data-act="toc">목차로</button></div></div></div>`;
+  <div class="row">${L.wrong.length?`<button class="btn pri" data-act="fretry">틀린 것만 다시 · 맞히면 진행률 반영</button>`:""}${nextOpen?`<button class="btn pri" data-act="flow" data-id="${nextOpen}">다음 단원 이어 풀기</button>`:""}<button class="btn" data-act="open" data-id="${L.id}">단원 자세히</button><button class="btn" data-act="toc">목차로</button></div></div></div>`;
 }
 let TOCX=null;
 function rCards(){
@@ -854,6 +854,7 @@ function pick(id,n){
   return mix(shuf([...g.slice(0,ng),...r.slice(0,nr)]));
 }
 function startQuiz(retry){
+  if(retry&&Q.carryNext&&Q.carryNext.carry.length){retryQuiz(Q.wrongItems,Q.carryNext.orig,Q.carryNext.carry,Q.carry?Q.title:`${Q.title||unit(Q.unit).name} · 틀린 것만 다시`);return}
   if(retry&&(Q.mode==="note"||Q.mode==="point"||Q.mode==="sub"||Q.mode==="theory")){Q={unit:Q.unit,title:Q.title,items:mix(Q.wrongItems),pos:0,ans:{},mode:Q.mode};go("quiz");return}
   const lv=S.settings.level,N=quizN(cur);
   if(!retry&&lv==="auto"){
@@ -912,6 +913,7 @@ function finish(){
   const a={book:BOOK,bookTitle:bookOf(BOOK).title,ts:Date.now(),date:new Date().toLocaleString("ko-KR"),unit:Q.unit,unitName:Q.title||unit(Q.unit).name,levelPath:Q.auto?Q.auto.path:undefined,mode:Q.mode,level:Q.level||"all",counted:!!Q.counted,score:right,total:items.length,passRule:`${S.settings.pass}/${S.settings.count}`,passed:!!passed,
     answers,wrong:wrong.map(i=>{const q=items[i];return{qid:q.id,type:q.t,level:q.d,question:strip(q.s),my:strip(q.o[Q.ans[i]]),answer:strip(q.o[q.a]),explain:strip(q.e)}})};
   saveAttempt(a);
+  const carry=Q.carry?carryApply(answers):null;
   if(Q.mode==="test"&&Q.counted){const p=S.progress[Q.unit]||{};const np={...p,best:Math.max(p.best||0,right),total:items.length,passed:!!(p.passed||passed),tries:(p.tries||0)+1,last:a.ts,rev:p.rev};
     if(passed&&!p.passed&&unit(Q.unit).kind!=="mock"){const d0=dayStart(a.ts);np.rev={base:d0,step:0,next:d0+REV[0]*DAY}}
     S.progress[Q.unit]=np;saveState()}
@@ -924,9 +926,40 @@ function finish(){
     saveState()}}
   Q.result={right,wrong,passed:!!passed,need:passNeed,revMsg};
   if((Q.mode==="test"||Q.mode==="sub")&&unit(Q.unit)&&unit(Q.unit).kind!=="mock"&&sample&&!genBusy){const left=unseenCount(Q.unit);if(left<quizN(Q.unit)){Q.result.refill=true;genExtra(Q.unit,10,"all",true)}}Q.wrongItems=wrong.map(i=>items[i]);
-  if(FLOW){const st=FLOW.steps[FLOW.i];st.r={right,total:items.length,passed:!!passed};FLOW.wrong.push(...Q.wrongItems);flowNext();return}
+  const o0=Q.carry?null:carryOrigin(right,items.length);
+  Q.carryNext=Q.carry?{carry:Q.carry,orig:wrong.map(i=>Q.orig[i])}:o0?{carry:[o0],orig:wrong.map(()=>0)}:null;
+  Q.result.carry=carry;if(carry&&carry.some(x=>x.newPass&&x.unit===Q.unit))Q.result.passed=true;
+  if(FLOW){const st=FLOW.steps[FLOW.i];st.r={right,total:items.length,passed:!!passed};FLOW.wrong.push(...Q.wrongItems);
+    FLOW.orig=FLOW.orig||[];FLOW.carry=FLOW.carry||[];if(Q.carryNext){const b=FLOW.carry.length;FLOW.carry.push(...Q.carryNext.carry);FLOW.orig.push(...Q.carryNext.orig.map(j=>j+b))}else FLOW.orig.push(...Q.wrongItems.map(()=>-1));
+    flowNext();return}
   go("result");
 }
+/* 틀린 것만 다시: 처음 풀이 점수에 다시 맞힌 개수를 더해 진행률(이론·연습·TEST 통과·복습)에 반영 */
+function carryOrigin(right,total){
+  const o=Q.mode==="theory"||Q.mode==="sub"?{unit:Q.unit,mode:Q.mode,sub:Q.sub,name:Q.title||unit(Q.unit).name}
+    :Q.mode==="test"&&Q.counted?{unit:Q.unit,mode:"test",name:unit(Q.unit).name+" · 기출형 TEST",need:needFor(Q.unit,total)}
+    :Q.mode==="review"?{unit:Q.unit,mode:"review",name:Q.title,revFail:right/total<REV_PASS}:null;
+  if(o){o.right=right;o.total=total}return o;
+}
+function carryApply(answers){
+  const C=Q.carry,js=[];
+  answers.forEach((r,i)=>{const j=Q.orig[i];if(j==null||j<0||!C[j])return;if(!js.includes(j))js.push(j);if(r.ok)C[j].right++});
+  js.sort((a,b)=>a-b);const out=js.map(j=>{const o=C[j],p=S.progress[o.unit]=S.progress[o.unit]||{},v=pct(o.right,o.total);let st="";
+    if(o.mode==="theory"||o.mode==="sub"){const f=o.mode==="theory"?"th":"subs";p[f]=p[f]||{};p[f][o.sub]=Math.max(p[f][o.sub]||0,v);st=v>=80?"완료 ✓":`${v}% · 80%면 완료`}
+    if(o.mode==="test"){if(o.right>(p.best||0)){p.best=o.right;p.total=o.total}
+      if(o.right>=o.need&&!p.passed){p.passed=true;p.last=Date.now();o.newPass=true;if(unit(o.unit).kind!=="mock"){const d0=dayStart(Date.now());p.rev={base:d0,step:0,next:d0+REV[0]*DAY}}}
+      st=p.passed?"통과 ✓":`통과까지 ${o.need-o.right}개`}
+    if(o.mode==="review"){const r=p.rev;if(o.revFail&&r&&r.retry&&o.right/o.total>=REV_PASS){o.revFail=false;r.retry=false;r.step++;if(r.step>=REV.length)p.rev=null;else r.next=Math.max(r.base+REV[r.step]*DAY,dayStart(Date.now())+DAY)}
+      st=o.revFail?`${Math.round(REV_PASS*100)}%가 안 돼 내일 다시`:"복습 통과 ✓"}
+    return{...o,st}});
+  saveState();return out;
+}
+function retryQuiz(items,orig,carry,title){
+  if(!items.length)return;const ix=shuf(items.map((_,i)=>i)),u=(carry[0]||{}).unit||Q.unit||cur;cur=u;
+  Q={unit:u,title,items:ix.map(i=>items[i]),orig:ix.map(i=>orig[i]),carry,pos:0,ans:{},mode:"retry",counted:false};go("quiz");
+}
+function carryHtml(c){const ok=c.every(x=>/✓/.test(x.st));
+  return`<p class="verdict ${ok?"ok":"mut"}">다시 맞힌 문제를 처음 점수에 더해 진행률에 넣었어요.</p><ul class="list" style="margin:0 0 10px">${c.map(x=>`<li class="sm" style="padding:4px 0">${esc(x.name)} — ${x.right}/${x.total} · ${esc(x.st)}</li>`).join("")}</ul>`}
 function wrongBlock(q,my){const E=splitE(q.e),c=S.chk[q.id];
   return`<div class="wr"><div>${dTag(q.d)} ${q.s}</div>${my!=null?`<p class="x">내 답 ${my+1}. ${q.o[my]}</p>`:""}<p class="a">정답 ${q.a+1}. ${q.o[q.a]}</p>${E.trap?`<p class="sm"><b>함정</b> ${E.trap}</p>`:""}<p class="sm">${E.why}</p>${exTag(q.id)}
   <button class="chk" data-act="chk" data-q="${esc(q.id)}" aria-pressed="${!!c}">${c?"✓ 다시 확인함":"다시 확인함"}</button>${q.sub!=null&&q.id.includes("-s")?` <button class="chk" data-act="cards" data-u="${esc(q.id.slice(0,q.id.lastIndexOf("-")))}" data-k="${q.sub}">규칙 카드 보기</button>`:""}</div>`}
@@ -937,10 +970,10 @@ function rResult(){
   <p class="score">${right} / ${items.length}</p>
   ${Q.result.refill?`<p class="sm mut" style="margin:0 0 8px">${genBusy?"이 단원 문항을 거의 다 풀었어요. 다음에 새 문제가 나오도록 Claude가 같은 포인트의 변형 문항을 만들고 재검토하는 중이에요.":esc(genMsg||"")}</p>`:""}
   ${Q.auto?`<p class="sm" style="margin:0 0 8px">단계 변화 ${Q.auto.path.map(dTag).join(" ")} · 최고 단계 ${dTag(LV[Q.auto.top])}</p>`:""}
-  ${Q.mode==="test"&&!Q.counted?`<p class="verdict mut">난이도 ${esc(Q.level)} 연습이라 통과 판정에는 들어가지 않아요.</p>`:Q.mode==="test"?`<p class="verdict ${passed?"ok":"no"}">${passed?`통과했어요.${nextOpen?` 「${esc(unit(nextOpen).name)}」 단원이 열렸어요.`:""}`:`통과 기준은 ${Q.result.need}개예요. 오답을 확인하고 다시 도전해 보세요.`}</p>`:Q.mode==="review"?`<p class="verdict ${Q.result.revMsg.startsWith("잘")||Q.result.revMsg.startsWith("1·")?"ok":"no"}">${esc(Q.result.revMsg)}</p>`:Q.mode==="theory"?`<p class="verdict ${right/items.length>=.8?"ok":"mut"}">${right/items.length>=.8?"이론을 확인했어요. 이제 기출 퀴즈로 넘어가도 좋아요.":"80% 이상이면 이론 확인 완료예요. 규칙 카드를 다시 보고 도전해 보세요."}</p>`:Q.mode==="sub"?`<p class="verdict ${right/items.length>=.8?"ok":"mut"}">${right/items.length>=.8?"이 소단원을 완료했어요.":"소단원 연습이에요. 80% 이상 맞히면 완료로 표시돼요."}</p>`:`<p class="verdict mut">${Q.mode==="retry"||Q.mode==="point"?"연습 풀이라 통과 판정에는 들어가지 않아요. 맞힌 문제는 오답노트에서 빠져요.":"맞힌 문제는 오답노트에서 빠져요."}</p>`}
+  ${Q.result.carry?carryHtml(Q.result.carry):Q.mode==="test"&&!Q.counted?`<p class="verdict mut">난이도 ${esc(Q.level)} 연습이라 통과 판정에는 들어가지 않아요.</p>`:Q.mode==="test"?`<p class="verdict ${passed?"ok":"no"}">${passed?`통과했어요.${nextOpen?` 「${esc(unit(nextOpen).name)}」 단원이 열렸어요.`:""}`:`통과 기준은 ${Q.result.need}개예요. 오답을 확인하고 다시 도전해 보세요.`}</p>`:Q.mode==="review"?`<p class="verdict ${Q.result.revMsg.startsWith("잘")||Q.result.revMsg.startsWith("1·")?"ok":"no"}">${esc(Q.result.revMsg)}</p>`:Q.mode==="theory"?`<p class="verdict ${right/items.length>=.8?"ok":"mut"}">${right/items.length>=.8?"이론을 확인했어요. 이제 기출 퀴즈로 넘어가도 좋아요.":"80% 이상이면 이론 확인 완료예요. 규칙 카드를 다시 보고 도전해 보세요."}</p>`:Q.mode==="sub"?`<p class="verdict ${right/items.length>=.8?"ok":"mut"}">${right/items.length>=.8?"이 소단원을 완료했어요.":"소단원 연습이에요. 80% 이상 맞히면 완료로 표시돼요."}</p>`:`<p class="verdict mut">${Q.mode==="retry"||Q.mode==="point"?"연습 풀이라 통과 판정에는 들어가지 않아요. 맞힌 문제는 오답노트에서 빠져요.":"맞힌 문제는 오답노트에서 빠져요."}</p>`}
   ${wrong.length?`<p style="margin:0;font-weight:700">오답 다시 확인 (${wrong.length}문제)</p><p class="sm mut" style="margin:0">풀 때 본 이유를 한 번 더 읽고 '다시 확인함'을 눌러 두 번 체크하세요.</p>`+wrong.map(i=>wrongBlock(items[i],Q.ans[i])).join(""):`<p class="a">모두 맞혔어요.</p>`}
   ${items.length>wrong.length?`<details class="fold" data-k="right" ${FOLD.right?"open":""}><summary>맞힌 문항 ${items.length-wrong.length}개 · 왜 맞았는지 보기</summary><div>${items.map((q,i)=>wrong.includes(i)?"":`<div class="wr"><div>${dTag(q.d)} ${q.s}</div><p class="a">정답 ${q.a+1}. ${q.o[q.a]}</p><p class="sm">${splitE(q.e).why}</p></div>`).join("")}</div></details>`:""}
-  <div class="row">${wrong.length?`<button class="btn pri" data-act="retry">오답만 다시 풀기</button>`:""}${wrong.length&&(Q.mode==="test"||Q.mode==="review")&&unit(Q.unit)&&unit(Q.unit).kind!=="mock"?`<button class="btn" data-act="theory" data-u="${Q.unit}">이론 요약 다시 보기</button>`:""}${Q.mode==="theory"?`<button class="btn" data-act="thc" data-id="${Q.unit}" data-k="${Q.sub}">규칙 카드 다시 보기</button><button class="btn" data-act="open" data-id="${Q.unit}">단원으로</button>`:""}${Q.mode==="sub"?`<button class="btn" data-act="subq" data-id="${Q.unit}" data-k="${Q.sub}">새 문제로 다시</button><button class="btn" data-act="open" data-id="${Q.unit}">단원으로</button>`:""}${Q.mode==="test"||Q.mode==="retry"?`<button class="btn" data-act="start">${Q.mode==="test"?"새 문제로 다시":"새 문제로 도전"}</button>`:""}${nextOpen?`<button class="btn pri" data-act="next">다음 단원</button>`:""}<button class="btn" data-act="toc">목차로</button></div></div></div>`;
+  <div class="row">${wrong.length?`<button class="btn pri" data-act="retry">오답만 다시 풀기${Q.carryNext?" · 맞히면 진행률 반영":""}</button>`:""}${wrong.length&&(Q.mode==="test"||Q.mode==="review")&&unit(Q.unit)&&unit(Q.unit).kind!=="mock"?`<button class="btn" data-act="theory" data-u="${Q.unit}">이론 요약 다시 보기</button>`:""}${Q.mode==="theory"?`<button class="btn" data-act="thc" data-id="${Q.unit}" data-k="${Q.sub}">규칙 카드 다시 보기</button><button class="btn" data-act="open" data-id="${Q.unit}">단원으로</button>`:""}${Q.mode==="sub"?`<button class="btn" data-act="subq" data-id="${Q.unit}" data-k="${Q.sub}">새 문제로 다시</button><button class="btn" data-act="open" data-id="${Q.unit}">단원으로</button>`:""}${Q.mode==="retry"&&Q.carry&&Q.carry.some(x=>x.mode!=="test")?`<button class="btn" data-act="open" data-id="${Q.unit}">단원으로</button>`:Q.mode==="test"||Q.mode==="retry"?`<button class="btn" data-act="start">${Q.mode==="test"?"새 문제로 다시":"새 문제로 도전"}</button>`:""}${nextOpen?`<button class="btn pri" data-act="next">다음 단원</button>`:""}<button class="btn" data-act="toc">목차로</button></div></div></div>`;
   if(["test","retry","review","sub","theory"].includes(Q.mode))cur=Q.unit;
 }
 /* 오답노트: 문항별 가장 최근 결과가 오답인 것 */
