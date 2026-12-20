@@ -1135,6 +1135,7 @@ window.GQ={
   info(){gqSum();return Object.assign(LS.get("gq2-today")||{},{due:dueList(),wrong:noteItems().length})},
   flow(id){const st=states();id=id||visible().find(x=>st[x]==="open");if(!id)return false;flowStart(id);return true},
   review(id){id=id||dueList()[0];if(!id)return false;FLOW=null;startReview(id);return true},
+  point(u,name){const h=hotFor(u).find(x=>x.t===name);if(!h)return false;const ids=new Set(h.q),it=pool(u).filter(x=>ids.has(x.id));if(!it.length)return false;FLOW=null;pointQuiz(it,"함정: "+h.t);return true},
   toc(){go("toc")}
 };
 boot();

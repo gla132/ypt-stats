@@ -149,6 +149,54 @@ function quizTrapWrong(now) {
   return out;
 }
 window.addEventListener('load', () => setTimeout(quizLoadHot, 1500));
+// ⑦-2 (12-21 제안 5) 함정 할 일 옆 '▶ 바로 풀기': 영어 학습기를 열어 그 함정 문제만 풂(학습기 window.GQ.point)
+function quizTrapFromTitle(t) {
+  const m = String(t || '').match(/^문법 기출 1단계 · (.+?) TEST(?: 0\d~0\d| 01)?(?: · '(.+?)' 함정 3문제 다시 보기|\s*\(특히 '(.+?)' 함정\))$/);
+  if (!m || !QZ_HOT) return null;
+  const u = Object.keys(QZ_GICHUL).find(k => QZ_GICHUL[k][0] === m[1]), sh = m[2] || m[3];
+  if (!u) return null;
+  const names = new Set(Object.entries(QZ_HOT).filter(([q]) => q.startsWith(u + '-')).map(([, n]) => n));
+  const name = [...names].find(n => quizTrapShort(n) === sh);
+  return name ? { u, name } : null;
+}
+function quizOpenTrap(u, name) {
+  location.hash = 'quiz';
+  let n = 0;
+  const tryIt = () => {
+    const f = document.getElementById('quizFrame'), w = f && f.getAttribute('src') && f.contentWindow;
+    if (w && w.GQ && w.GQ.point && w.document.querySelector('#view') && w.document.querySelector('#view').children.length) { w.GQ.ensure().then(() => { w.GQ.point(u, name); }); return; }
+    if (++n < 60) setTimeout(tryIt, 250);
+  };
+  setTimeout(tryIt, 150);
+}
+// <button>이면 .sug·.ti-row의 버튼 모양 규칙(고정 폭)을 받아 글씨가 넘쳐서 span role=button으로 씀
+const QZ_TRAP_BTN = t => `<span role="button" tabindex="0" class="qz-trap" data-qtrap="${esc(t)}" aria-label="이 함정 문제 바로 풀기">▶ 바로 풀기</span>`;
+if (typeof itemRow === 'function') {
+  const _qzItemRow = itemRow;
+  itemRow = function (it, del) {
+    const h = _qzItemRow(it, del);
+    if (it.done || !quizTrapFromTitle(it.title)) return h;
+    const i = h.indexOf('</label>');
+    return i < 0 ? h : h.slice(0, i) + QZ_TRAP_BTN(it.title) + h.slice(i);
+  };
+}
+// 할 일 제안 줄(.sug)은 그려진 뒤에 버튼을 붙임
+function quizTrapDeco(root) {
+  (root || document).querySelectorAll('.sug:not([data-qtd])').forEach(r => {
+    r.dataset.qtd = '1';
+    const add = r.querySelector('button[data-add],button[data-day]'), t = add && (add.dataset.add || add.dataset.t);
+    const ttl = r.children[1];   // 제목 칸 안에 붙임(.sug 줄은 칸 수가 정해져 있어 따로 칸을 늘리면 줄이 깨짐)
+    if (t && ttl && quizTrapFromTitle(t)) ttl.insertAdjacentHTML('beforeend', ' ' + QZ_TRAP_BTN(t));
+  });
+}
+new MutationObserver(ms => { if (ms.some(m => m.addedNodes.length)) quizTrapDeco(); }).observe(document.documentElement, { childList: true, subtree: true });
+const qzTrapGo = e => {
+  const b = e.target.closest && e.target.closest('[data-qtrap]'); if (!b || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = quizTrapFromTitle(b.dataset.qtrap); if (t) quizOpenTrap(t.u, t.name);
+};
+document.addEventListener('click', qzTrapGo, true); document.addEventListener('keydown', qzTrapGo, true);
+(function () { const st = document.createElement('style'); st.textContent = '.qz-trap{display:inline-flex;align-items:center;white-space:nowrap;font-size:12px;font-weight:600;min-height:30px;padding:0 10px;margin:2px 0;vertical-align:middle;border-radius:999px;border:1px solid var(--blue);color:var(--blue);background:transparent;cursor:pointer}'; document.head.appendChild(st); })();
 // ⑤ 과목 칸 누르면 학습기를 그 칸(문법·논리·독해·어휘·숙어)으로 열기: 학습기 안 칸 버튼을 대신 눌러 줌
 function quizOpenCat(c) {
   location.hash = 'quiz';
