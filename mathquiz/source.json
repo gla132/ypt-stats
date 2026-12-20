@@ -1,10 +1,10 @@
 {
  "artifact": "https://claude.ai/artifact/36wrViHs9CQS8XEZo5MJtL",
- "version": "1797224341-bd4d",
- "synced": "2026-12-14 13:59 KST",
+ "version": "1797741628-8e30",
+ "synced": "2026-12-20 13:40 KST",
  "formulas": 148,
  "sha256": {
-  "index.html": "e9c5fbe1573d575bcf460ac16ddbea66097a3f24d7b84ff04e8f60f4f919e11d",
+  "index.html": "c762b2cb62591cc78887f8726f1ab742e406004203a7c1ea078de82eefd1f04d",
   "tfx.js": "f8e70a99ee4cda8c9b966ef3f91e85458ac8d5ab6738103bbb5bead38efacff1"
  }
 }
