@@ -17,3 +17,26 @@
 .at-line .linkbtn, .at-vt .linkbtn { background: none; border: 0; padding: 4px 2px; color: var(--accent, #338ced); font: inherit; text-decoration: underline; cursor: pointer; min-height: 28px; }
 /* 📝 단어 회독 테스트 시간 재기 (feat-autotime.js) — 할 일 줄 아래, 제목 칸에 맞춰 들여 씀 */
 .at-vt { margin: -4px 0 6px 40px; line-height: 1.5; }
+.at-vt-bk { flex-basis: 100%; margin: 2px 0 0; }
+.bk-test:has(.at-vt-bk) { flex-wrap: wrap; }
+/* ⏱ 어디서 쟀나 (feat-autotime.js, 기록 › 통계) */
+#secAtSrc .ats-yp { background: var(--blue, #2f6fe0); }
+#secAtSrc .ats-qz { background: repeating-linear-gradient(135deg, #f2a23a 0 3px, #ffd79a 3px 6px); }
+#secAtSrc .ats-split { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 8px 0 6px; background: var(--track, #eef1f7); }
+#secAtSrc .ats-split i { display: block; height: 100%; }
+#secAtSrc .ats-leg { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+#secAtSrc .ats-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+#secAtSrc .ats-rows { margin-top: 8px; }
+#secAtSrc .ats-row { display: flex; justify-content: space-between; font-size: 14px; padding: 7px 0; border-bottom: 1px solid var(--line, #eef0f5); }
+#secAtSrc .ats-row:last-child { border-bottom: 0; }
+#secAtSrc .ats-note { font-size: 12px; color: var(--mute); margin: 6px 0 0; }
+#secAtSrc .ats-h { font-size: 13px; margin-top: 12px; }
+#secAtSrc .ats-h small { color: var(--mute); }
+#secAtSrc .ats-days { display: flex; gap: 6px; margin-top: 6px; }
+#secAtSrc .ats-day { flex: 1; text-align: center; min-width: 0; }
+#secAtSrc .ats-col { height: 60px; display: flex; flex-direction: column-reverse; background: var(--track, #eef1f7); border-radius: 6px; overflow: hidden; }
+#secAtSrc .ats-col i { display: block; }
+#secAtSrc .ats-day small { display: block; font-size: 11px; color: var(--mute); }
+#secAtSrc .ats-day .ats-am { color: #b06a10; }
+:root[data-theme=dark] #secAtSrc .ats-day .ats-am { color: #f2a23a; }
+.bk-test:has(.at-vt-bk) > span:first-child { flex: 1 1 0; min-width: 0; }

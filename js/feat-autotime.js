@@ -133,8 +133,8 @@ function atMerge(r) {
     atPieces(x, yp).forEach(([a, z]) => {
       const m = Math.round((z - a) / 60e3); if (m < 1) return;
       const blk = { type: 'study', auto: true, subject: x.sub, start_at: new Date(a).toISOString(), end_at: new Date(z).toISOString(), duration_min: m };
-      const o = byDay[date] = byDay[date] || { minutes: 0, sub: {}, blocks: [] };
-      o.minutes += m; o.sub[x.sub] = (o.sub[x.sub] || 0) + m; o.blocks.push(blk);
+      const o = byDay[date] = byDay[date] || { minutes: 0, sub: {}, src: {}, blocks: [] };
+      o.minutes += m; o.sub[x.sub] = (o.sub[x.sub] || 0) + m; o.src[x.src] = (o.src[x.src] || 0) + m; o.blocks.push(blk);
     });
   });
   Object.entries(byDay).forEach(([date, o]) => {
@@ -223,7 +223,7 @@ function atVtHtml(it) {
   const r = atRun(), mine = r && r.tk === (it.tk || it.key);
   if (mine) {
     const m = Math.floor((Date.now() - r.s) / 60e3);
-    return `<div class="at-vt quiz-note">⏱ 재는 중 · <b>${m}분</b> (${new Date(r.s).toTimeString().slice(0, 5)} 시작) · 체크해서 점수를 고르면 순공에 들어가요 · <button type="button" class="linkbtn" data-at-vt-stop>그만</button></div>`;
+    return `<div class="at-vt quiz-note">⏱ 재는 중 · <b>${m}분</b> (${new Date(r.s).toTimeString().slice(0, 5)} 시작) · 점수를 넣으면 순공에 들어가요 · <button type="button" class="linkbtn" data-at-vt-stop>그만</button></div>`;
   }
   return `<div class="at-vt quiz-note"><button type="button" class="linkbtn" data-at-vt="${esc(it.key)}">⏱ 시간 재며 풀기</button>${r ? ' (다른 테스트를 재는 중)' : ''}</div>`;
 }
@@ -243,4 +243,94 @@ if (typeof bindItems === 'function') {
 if (typeof testSave === 'function') {
   const _atTestSave = testSave;
   testSave = function (d, it, p) { _atTestSave(d, it, p); const r = atRun(); if (r && r.tk === (it.tk || it.key)) atVtStop(true); };
+}
+
+// 진도 탭 교재 카드의 '📝 오늘 테스트' 줄에도 같은 '⏱ 시간 재며 풀기' (제안 5, 2026-12-21 Yoon 고름)
+if (typeof renderBooks === 'function') {
+  const _atRenderBooks = renderBooks;
+  renderBooks = function (d) {
+    _atRenderBooks(d);
+    const box = document.getElementById('bookBody') || document.getElementById('secBook');
+    if (!box || !atOn() || typeof todayItems !== 'function') return;
+    const items = todayItems(d);
+    box.querySelectorAll('.book').forEach(el => {
+      const t = el.querySelector('.bk-test'); if (!t || t.querySelector('.bk-ok')) return;
+      const it = items.find(x => x.key === 't:' + el.dataset.id); if (!it || it.done) return;
+      t.insertAdjacentHTML('beforeend', atVtHtml(it).replace('at-vt quiz-note', 'at-vt at-vt-bk quiz-note'));
+    });
+    box.querySelectorAll('[data-at-vt]').forEach(b => b.onclick = e => { e.preventDefault(); const it = items.find(x => x.key === b.dataset.atVt); if (!it) return; atVtStart(it); renderBooks(d); });
+    box.querySelectorAll('[data-at-vt-stop]').forEach(b => b.onclick = e => { e.preventDefault(); atVtStop(true); if (data) render(data); });
+  };
+}
+
+// ---- 📊 기록 › 통계 '⏱ 어디서 쟀나' 카드 (제안 9 B안, 2026-12-21 Yoon 고름)
+// 고른 기간의 순공을 열품타 타이머 / 앱(퀴즈·카드·단어 테스트)로 나눠 보여 줌. 기존 그래프는 그대로
+// 앱 시간이 하나도 없는 기간이면 카드를 숨김. 열품타 = 기간 합계 − 앱 시간(겹친 건 이미 앱 쪽에서 뺐음)
+const AT_ICON = { en: '📖', ma: '📐', mc: '📐', id: '🗂', vt: '📝' };
+(function atSrcCard() {
+  if (document.getElementById('secAtSrc')) return;
+  document.body.insertAdjacentHTML('beforeend', `<section data-page="stats" data-ord="0.7" class="card" id="secAtSrc" data-hk="어디서 쟀나" hidden><h2>⏱ 어디서 쟀나 <small id="atSrcSub"></small></h2><div id="atSrcBody"></div></section>`);
+})();
+function atSrcHtml(d) {
+  const P = d && d.period, by = (d && d.autoQuiz) || {};
+  if (!P || !atOn()) return '';
+  const days = (P.daily || []).map(x => x.date), inP = days.filter(x => by[x]);
+  const app = inP.reduce((a, x) => a + by[x].minutes, 0);
+  if (!app) return '';
+  const yp = Math.max(0, P.total - app), tot = yp + app, pct = tot ? app / tot * 100 : 0;
+  const src = {}; inP.forEach(x => Object.entries(by[x].src || {}).forEach(([k, v]) => { const g = k === 'mc' ? 'ma' : k; src[g] = (src[g] || 0) + v; }));
+  const names = { en: '영어 학습기', ma: '수학 공식 노트·카드', id: '숙어 카드', vt: '단어 회독 테스트' };
+  const rows = Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="ats-row"><span>${AT_ICON[k] || '⏱'} ${names[k] || AT_SRC[k] || k}</span><b>${hm(v)}</b></div>`).join('');
+  const last = (P.daily || []).slice(-7);
+  const bars = last.map(x => {
+    const a = (by[x.date] || {}).minutes || 0, y = Math.max(0, x.minutes - a), t = y + a;
+    return `<div class="ats-day" title="${x.label} 열품타 ${hm(y)} · 앱 ${hm(a)}"><div class="ats-col">${t ? `<i class="ats-yp" style="height:${y / t * 100}%"></i><i class="ats-qz" style="height:${a / t * 100}%"></i>` : ''}</div><small>${x.label.split('/')[1]}</small><small class="ats-am">${a ? a + '분' : '-'}</small></div>`;
+  }).join('');
+  return `<div class="ats-split" role="img" aria-label="열품타 ${hm(yp)}, 앱 ${hm(app)}"><i class="ats-yp" style="width:${100 - pct}%"></i><i class="ats-qz" style="width:${pct}%"></i></div>
+    <div class="ats-leg"><span><i class="ats-yp"></i>열품타 타이머 <b>${hm(yp)}</b></span><span><i class="ats-qz"></i>앱 <b>${hm(app)}</b> · ${Math.round(pct)}%</span></div>
+    <div class="ats-rows">${rows}</div>
+    <p class="mute ats-note">열품타 타이머와 겹친 시간은 한 번만 셌어요</p>
+    <div class="ats-h">하루씩 <small>(최근 ${last.length}일, 아래 숫자 = 앱 시간)</small></div><div class="ats-days">${bars}</div>`;
+}
+if (typeof render === 'function') {
+  const _atRender = render;
+  render = function (d) {
+    const r = _atRender.apply(this, arguments);
+    try {
+      const sec = document.getElementById('secAtSrc'), html = atSrcHtml(d);
+      if (sec) { sec.hidden = !html; if (html) { document.getElementById('atSrcBody').innerHTML = html; document.getElementById('atSrcSub').textContent = d.period.days === 1 ? '오늘' : `최근 ${d.period.days}일`; } }
+    } catch (e) { console.warn(e); }
+    return r;
+  };
+}
+
+// ---- 🏠 홈 '오늘 한눈에' 안 '⏱ 앱 순공' 한 칸 (제안 6 B안, 2026-12-21 Yoon 고름)
+// ✏️ 편집에서 숨기기·순서 바꾸기 (HC_ROWS 'appt'), 누르면 기록 › 통계 '어디서 쟀나' 카드로
+const AT_SHORT = { en: '영어', ma: '수학', id: '숙어', vt: '테스트' };
+function atHomeRow(d) {
+  const day = ((raw && raw.me && raw.me.full_timeline_of_the_day) || {}).date || d.period.end;
+  const o = (d.autoQuiz || {})[day], src = {};
+  Object.entries((o && o.src) || {}).forEach(([k, v]) => { const g = k === 'mc' ? 'ma' : k; src[g] = (src[g] || 0) + v; });
+  const parts = Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${AT_SHORT[k] || k} ${v}`).join(' · ');
+  const txt = o && o.minutes ? `<b>오늘 ${hm(o.minutes)}</b>${parts ? ` · ${parts}` : ''}` : '아직 0분 · 퀴즈·카드를 풀면 저절로 재요';
+  return `<a class="hc-row hc-appt" href="#stats" data-at-src><span class="hc-k">⏱ 앱 순공</span><span>${txt}</span><span class="hc-go">›</span></a>`;
+}
+if (typeof renderHomeCard === 'function') {
+  if (typeof HC_ROWS !== 'undefined' && !HC_ROWS.some(r => r[0] === 'appt')) {
+    const i = HC_ROWS.findIndex(r => r[0] === 'books'), j = i < 0 ? HC_ROWS.findIndex(r => r[0] === 'todo') : i;
+    HC_ROWS.splice(j < 0 ? HC_ROWS.length : j + 1, 0, ['appt', '⏱ 앱 순공', b => b.querySelector(':scope > .hc-appt')]);
+  }
+  const _atHome = renderHomeCard;
+  renderHomeCard = function (d) {
+    _atHome.apply(this, arguments);
+    try {
+      const box = document.getElementById('homeBody'), hc = document.getElementById('homeCard');
+      if (!box || !hc || hc.hidden || !d || !d.period || !atOn() || box.querySelector('.hc-appt')) return;
+      const after = box.querySelector(':scope > .hc-books') || (box.querySelector(':scope > .hc-sec a[href="#todo"]') || {}).closest?.('.hc-sec');
+      if (after) after.insertAdjacentHTML('afterend', atHomeRow(d)); else box.insertAdjacentHTML('beforeend', atHomeRow(d));
+      // 기록 › 통계로 가서 '어디서 쟀나' 카드까지 내려 줌
+      box.querySelector('.hc-appt').addEventListener('click', () => setTimeout(() => { const s = document.getElementById('secAtSrc'); if (s && !s.hidden) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 84, behavior: 'smooth' }); }, 400));
+      if (typeof hcArrange === 'function') hcArrange();
+    } catch (e) { console.error(e); }
+  };
 }
