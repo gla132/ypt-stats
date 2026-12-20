@@ -1,0 +1,44 @@
+/* 모바일 화면 비율 맞추기 (2026-12-20) — 폰 폭 360~430px 기준. 맨 마지막에 읽어 다른 css를 덮어씀 */
+
+/* 1. 화면이 옆으로 밀리지 않게: 페이지 넘김 효과(오른쪽 22px에서 들어옴)가 폰 화면 폭을 366px로 넓혀 아래 탭·글이 옆으로 흔들렸음 */
+html, body, #pages { overflow-x: clip; }
+@supports not (overflow: clip) { html, body { overflow-x: hidden; } }
+
+/* 2. 한글이 단어 중간에서 끊기지 않게(예: "오답노/트", "기초훈/련"), 너무 긴 단어만 어쩔 수 없을 때 끊음 */
+body { word-break: keep-all; overflow-wrap: anywhere; }
+input, textarea, select { word-break: normal; }
+
+/* 3. 기본 small 글씨가 10px 아래로 작아지지 않게(설명 글) */
+small { font-size: max(11px, .84em); }
+
+/* 4. 손가락으로 누르기 쉽게: 보이는 크기는 그대로 두고 누르는 자리만 넓힘 */
+button.info { padding: 8px 7px; margin: -6px -5px; }
+.page-head button { min-width: 40px; min-height: 40px; padding: 0 10px 4px 2px; margin-left: -2px; }
+#calPrev, #calNext { min-width: 36px; min-height: 36px; }
+.card h2 a, .card h2 small a, a#changeKey, a#ddEdit, a#sgEdit { padding: 8px 2px; margin: -8px -2px; }
+.btn.rm-sm { min-width: 32px; min-height: 30px; }
+
+/* 5. 카드 제목이 오른쪽 설명에 밀려 두 줄로 깨지지 않게(예: "교재 진도/표") */
+.card h2 { gap: 8px; }
+.card h2 > .h2t { flex: none; white-space: nowrap; }
+.card h2 > small { text-align: right; }
+
+/* 6. 하루 마무리 '내일 먼저 할까요?' 줄: 좁은 폰에선 버튼을 글 아래로 */
+@media (max-width: 440px) {
+  .step { flex-wrap: wrap; }
+  .step > span:first-child { flex: 1 1 200px; }
+  .step > span:last-child { margin-left: auto; }
+}
+
+/* 7. 위 숫자 칸 3개(예: "24시간 26분")가 '…'로 잘리지 않게 좁은 폰에선 글씨·여백을 줄임 */
+@media (max-width: 400px) {
+  .keys { gap: 6px; }
+  .keys > div { padding: 8px 8px; }
+  .keys .v { font-size: 14.5px; letter-spacing: -.03em; }
+}
+@media (max-width: 350px) {
+  .keys .v { font-size: 13px; }
+}
+
+/* 8. 카드 제목 옆 작은 버튼(예: '진도 한 줄 복사') 글이 두 줄로 깨지지 않게 */
+.card h2 button { white-space: nowrap; }

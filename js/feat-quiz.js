@@ -63,7 +63,10 @@ function quizTheme() {
   doc.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   if (!doc.getElementById('appStyle')) {
     const st = doc.createElement('style'); st.id = 'appStyle';
-    st.textContent = 'header h1{display:none} header{padding-top:10px}';
+    st.textContent = 'header h1{display:none} header{padding-top:10px}'
+      // 좁은 폰: 위 메뉴 글이 두 줄로 깨지지 않게, 단원 줄의 '풀기' 버튼은 글 아래 한 줄로(진행 막대 글씨 겹침 막기)
+      + ' body{word-break:keep-all;overflow-wrap:anywhere} .nav{overflow-x:auto;scrollbar-width:none} .nav button{white-space:nowrap;padding:0 8px}'
+      + ' @media (max-width:420px){.nav button{font-size:13px;padding:0 6px;flex:1 0 auto} .u{grid-template-columns:34px minmax(0,1fr);gap:10px} .u .go{grid-column:1/-1;width:100%} .kbl{font-size:11px}}';
     (doc.head || doc.documentElement).appendChild(st);
   }
 }
