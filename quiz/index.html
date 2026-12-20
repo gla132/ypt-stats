@@ -66,6 +66,7 @@ td:first-child{font-weight:600;width:38%;color:var(--ink)}
 .ksubs{grid-column:1/-1;list-style:none;margin:2px 0 0;padding:0}.ksubs li{border-top:1px dashed var(--line);padding:8px 0 2px}.ksubs .nm{font-size:13.5px;font-weight:600}
 .kchips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}.kch{border:1.5px solid var(--k);background:var(--kb);color:var(--k);cursor:pointer;font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px}
 .kch.done{background:var(--k);color:#fff}.kch.none{background:transparent;border-style:dashed;border-color:var(--line);color:var(--mut)}.kch:disabled{cursor:default;opacity:.7}
+.kch.ksum0{--k:var(--mut);--kb:transparent;border-color:var(--line)}.ksubs .sumt{margin-top:6px}.ksubs li.kfin{border-top:1px solid var(--line)}
 .qh.k1,.qh.k2,.qh.k3,.qh.k4{background:var(--kb);color:var(--k);border-left:6px solid var(--k)}
 .qh{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);color:var(--mut);padding:10px 16px;font-weight:600;font-size:13.5px}
 .qb{padding:16px}
@@ -353,7 +354,7 @@ function rToc(){
     <div><b>${esc(u.name)}${u.kind==="custom"&&!u.book?'<span class="tag">추가</span>':""}${freq(id)>=3?'<span class="tag">기출 빈출 ★★★</span>':freq(id)===2?'<span class="tag">기출 자주 ★★</span>':""}${revDue(id)?`<span class="tg">${revDue(id).retry?"다시 테스트":"복습"}</span>`:""}</b><span class="s">${esc(sub)}${p&&p.best!=null?` · 최고 ${p.best}/${p.total}`:""} · ${label[s]}</span>
     ${P?kBars(P.v):""}${P&&P.subs.length?`<button class="tocx" data-act="tocx" data-id="${id}" aria-expanded="${ox}">세부 목차 ${P.subs.length}개 ${ox?"접기 ▴":"펼치기 ▾"}</button>`:""}
     ${editing?`<div class="tools">${u.book?`<button data-act="hide" data-id="${id}">숨기기</button>`:u.kind==="custom"?`<button data-act="up" data-id="${id}" aria-label="위로">▲</button><button data-act="down" data-id="${id}" aria-label="아래로">▼</button><button data-act="ren" data-id="${id}">이름 바꾸기</button>${!u.ready?`<button data-act="gen" data-id="${id}">문항 만들기</button>`:""}<button data-act="del" data-id="${id}">삭제</button>`:`<button data-act="hide" data-id="${id}">숨기기</button>`}</div>`:""}</div>
-    ${u.book&&!u.ready&&s==="open"?`<button class="go" data-act="gen" data-id="${id}" ${u.status==="gen"||!sample?"disabled":""}>${u.status==="gen"?"만드는 중":"문항 만들기"}</button>`:`<button class="go" data-act="open" data-id="${id}" ${s==="open"||s==="pass"?"":"disabled"}>${s==="pass"?"복습":s==="open"?"시작":label[s]}</button>`}${ox?kSubs(id,P):""}</li>`}).join("")}</ul>
+    ${u.book&&!u.ready&&s==="open"?`<button class="go" data-act="gen" data-id="${id}" ${u.status==="gen"||!sample?"disabled":""}>${u.status==="gen"?"만드는 중":"문항 만들기"}</button>`:`<button class="go" data-act="open" data-id="${id}" ${s==="open"||s==="pass"?"":"disabled"}>${s==="pass"?"복습":s==="open"?"시작":label[s]}</button>`}${ox?kSubs(id,P,s):""}</li>`}).join("")}</ul>
   ${S.hidden.length?`<p class="sm mut" style="margin-top:12px">숨긴 단원 ${S.hidden.length}개 · <button class="tools" style="all:unset;color:var(--omr);cursor:pointer;text-decoration:underline" data-act="unhide">모두 다시 보이기</button></p>`:""}
   ${editing?`<div class="card"><h3 style="margin-top:0">단원 추가</h3>
   <div class="field"><label for="cn">단원 이름</label><input id="cn" maxlength="40" placeholder="예: 전치사 to + Ving"></div>
@@ -400,6 +401,8 @@ V.addEventListener("click",e=>{
   else if(a==="subq")subQuiz(id,+b.dataset.k);
   else if(a==="thc")openCards(id,+b.dataset.k);
   else if(a==="tocx"){TOCX=TOCX===id?"":id;rToc()}
+  else if(a==="ksum"){const k=id+"-"+b.dataset.k;KSUM.has(k)?KSUM.delete(k):KSUM.add(k);rToc()}
+  else if(a==="ktest"){cur=id;startQuiz(false)}
   else if(a==="cards")openCards(b.dataset.u,+b.dataset.k);
   else if(a==="thq")theoryQuiz(id,+b.dataset.k);
   else if(a==="cpick"){if(CS.ans[CS.i]==null){CS.ans[CS.i]=+b.dataset.i;rCards()}}
@@ -709,10 +712,14 @@ function unitProg(id){
 }
 function kBars(v){const on=KIND.map((k,i)=>[k,v[i]]).filter(x=>x[1]!=null);return on.length?`<div class="kbars n${on.length}">${on.map(([k,x])=>`<div class="${k[0]}"><div class="kbar"><i style="width:${x}%"></i></div><div class="kbl">${k[2]} ${x}%</div></div>`).join("")}</div>`:""}
 function kChip(cls,act,id,k,txt,state){return`<button class="kch ${cls} ${state}" data-act="${act}" data-id="${id}" data-k="${k}">${txt}</button>`}
-function kSubs(id,P){
+let KSUM=new Set();
+function kTest(id,P,s){const p=S.progress[id]||{},x=P.v[3];if(x==null)return"";const can=s==="open"||s==="pass";
+  return`<li class="kfin"><div class="nm">단원 마무리 · 🎯 기출형 TEST</div><div class="kchips">${kChip("k4","ktest",id,-1,`🎯 ${p.passed?`통과 ${p.best}/${p.total} ✓`:p.best!=null?`최고 ${p.best}/${p.total}`:"안 함"}`,p.passed?"done":p.best!=null?"":"none").replace("<button",can?"<button":"<button disabled")}</div></li>`}
+function kSubs(id,P,s){
   if(!P.subs.length)return"";
   return`<ul class="ksubs">${P.subs.map((sb,k)=>{const n=P.cn(k),c=Math.min(n,P.cs[k]||0),t=P.th[k],pr=P.ps[k],np=subPool(id,k).length;
-    return`<li><div class="nm">${k+1}. ${esc(sb.name)}</div><div class="kchips">${n?kChip("k1","thc",id,k,`📇 ${c}/${n}장${c>=n?" ✓":""}`,c>=n?"done":c?"":"none"):""}${thSub(id,k)||t!=null?kChip("k2","thq",id,k,`💡 ${t==null?"안 함":t+"%"}${t>=80?" ✓":""}`,t>=80?"done":t!=null?"":"none"):""}${kChip("k3","subq",id,k,`✏️ ${pr==null?"안 함":pr+"%"}${pr>=80?" ✓":""}`,pr>=80?"done":pr!=null?"":"none").replace("<button",np?"<button":"<button disabled")}</div></li>`}).join("")}</ul>`;
+    const sk=id+"-"+k,so=KSUM.has(sk),has=(sb.sum||[]).length||sb.tip;
+    return`<li><div class="nm">${k+1}. ${esc(sb.name)}</div><div class="kchips">${has?`<button class="kch ksum0" data-act="ksum" data-id="${id}" data-k="${k}" aria-expanded="${so}">📄 요약 ${so?"▴":"▾"}</button>`:""}${n?kChip("k1","thc",id,k,`📇 ${c}/${n}장${c>=n?" ✓":""}`,c>=n?"done":c?"":"none"):""}${thSub(id,k)||t!=null?kChip("k2","thq",id,k,`💡 ${t==null?"안 함":t+"%"}${t>=80?" ✓":""}`,t>=80?"done":t!=null?"":"none"):""}${kChip("k3","subq",id,k,`✏️ ${pr==null?"안 함":pr+"%"}${pr>=80?" ✓":""}`,pr>=80?"done":pr!=null?"":"none").replace("<button",np?"<button":"<button disabled")}</div>${so?`<table class="sumt">${(sb.sum||[]).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>${sb.tip?`<p class="tip">${esc(sb.tip)}</p>`:""}`:""}</li>`}).join("")}${kTest(id,P,s)}</ul>`;
 }
 let TOCX=null;
 function rCards(){
