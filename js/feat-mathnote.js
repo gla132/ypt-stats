@@ -54,7 +54,9 @@ function mnTheme() {
   doc.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   if (!doc.getElementById('appStyle')) {
     const st = doc.createElement('style'); st.id = 'appStyle';
-    st.textContent = 'header>div:first-child,#linkbox,.foot{display:none} .wrap{padding-top:10px} nav.tabs{margin-left:0}';
+    st.textContent = 'header>div:first-child,#linkbox,.foot{display:none} .wrap{padding-top:10px} nav.tabs{margin-left:0}'
+      // 좁은 폰: 탭 6개가 5+1로 어긋나게 줄바꿈되던 것을 3칸씩 두 줄로 고르게
+      + ' body{word-break:keep-all;overflow-wrap:anywhere} @media (max-width:440px){nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} nav.tabs a{justify-content:center;padding:0 6px;min-height:40px}}';
     (doc.head || doc.documentElement).appendChild(st);
   }
 }
