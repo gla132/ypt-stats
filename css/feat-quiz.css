@@ -12,3 +12,6 @@
 /* 📗 수학 공식 노트 (js/feat-mathnote.js) */
 #mnFrame { display: block; width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 14px; background: #fbfbf7; margin-top: 10px; }
 :root[data-theme=dark] #mnFrame { background: #13151b; }
+/* ⏱️ 퀴즈 시간 자동 기록 한 줄 (feat-autotime.js) */
+.at-line b { color: var(--text, inherit); }
+.at-line .linkbtn { background: none; border: 0; padding: 4px 2px; color: var(--accent, #338ced); font: inherit; text-decoration: underline; cursor: pointer; min-height: 28px; }
