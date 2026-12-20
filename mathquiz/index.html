@@ -380,8 +380,8 @@ function uP(){R.pref.ud=R.pref.ud||{};return R.pref}
 function uNext(after){const ud=uP().ud;for(let i=after?UN.indexOf(after)+1:0;i<UN.length;i++)if(!ud[UN[i].k])return UN[i];return null}
 function uCur(){const p=uP();return p.ur&&UK[p.ur.k]?UK[p.ur.k]:uNext()}
 function uStart(u,st,ids,i,ok,miss,res){st=st||0;const list=ids?ids.map(id=>BY[id]).filter(Boolean):st===0?u.ids.map(id=>BY[id]):shuf(u.ids.map(id=>BY[id]));
- Q={bk:u.bk,mode:UMODE[st],list,i:Math.min(i||0,Math.max(list.length-1,0)),ok:ok||0,miss:miss||[],ans:null,flip:false,done:false,run:u.k,st,res:res||{}};Q.list.forEach(f=>{f._o=shuf([f.ba,...f.ws])});uSave()}
-function uSave(){if(!Q||!Q.run||Q.udone)return;uP().ur={k:Q.run,st:Q.st,ids:Q.list.map(f=>f.id),i:Q.i,ok:Q.ok,miss:Q.miss,res:Q.res};save()}
+ Q={bk:u.bk,mode:UMODE[st],list,i:Math.min(i||0,Math.max(list.length-1,0)),ok:ok||0,miss:(miss||[]).slice(),ans:null,flip:false,done:false,run:u.k,st,res:Object.assign({},res)};Q.list.forEach(f=>{f._o=shuf([f.ba,...f.ws])});uSave()}
+function uSave(){if(!Q||!Q.run||Q.udone)return;uP().ur={k:Q.run,st:Q.st,ids:Q.list.map(f=>f.id),i:Q.i,ok:Q.ok,miss:Q.miss.slice(),res:JSON.parse(JSON.stringify(Q.res))};save()}
 function uGo(u){if(!u)return;const r=uP().ur;if(r&&r.k===u.k)uStart(u,r.st,r.ids,r.i,r.ok,r.miss,r.res);else uStart(u,0)}
 function uFin(){const u=UK[Q.run],res=Q.res;
  if(Q.st===0){uStart(u,1,null,0,0,[],res);Q.msg='카드를 다 봤어요. 이제 퀴즈로 확인해요.';return}
