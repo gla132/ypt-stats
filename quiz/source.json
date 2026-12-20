@@ -1,7 +1,7 @@
 {
  "artifact": "https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL",
- "version": "1797781361-3ea9",
- "synced": "2026-12-21 00:43 KST",
+ "version": "1797799356-70c0",
+ "synced": "2026-12-21 05:44 KST",
  "files": [
   "bank.js",
   "bank2.js",
@@ -13,7 +13,8 @@
   "starter.js",
   "subs.js",
   "v5data.js",
-  "whyx.js"
+  "whyx.js",
+  "whyx2.js"
  ],
  "sha256": {
   "bank.js": "ce30f073df6a967a3908c8f6d10a3dbb020b09c65b53677b59d57179ca033a0f",
@@ -22,10 +23,11 @@
   "boost.js": "a859437fa29e86c40dc60054652d8bd7adb6c2b3cc678758ad424fa516516528",
   "examrefs.js": "e9ae62cda1f058dec84ef3064954b7a4f8498878050b27366f851e23c05c102e",
   "idioms.js": "38568fdb0e6e9b434663bfd61792c843d2eecd16be154fc076664ba40dd06b4b",
-  "index.html": "bc02defa8944d92735c5bb4ed2544784861bcf22619c681f37d537896d291889",
+  "index.html": "980b8fcb9d9c1231246890742ea2a35a9abb77b9fd82220a575867a6731d9c3e",
   "starter.js": "d871554aea4bea3e16be78ff5db75a7806e8cf5024257708591891db25721c42",
   "subs.js": "967a722a0a3a0f4d77ae8cb8ad8814c0dae185ee74d763d490c3274b920cd85b",
   "v5data.js": "9eb2ed1e2b565270985c68f10bd730b3a2948242cf0206b01eb315b6846b505a",
-  "whyx.js": "19634f40164fce5f77e2db21cf9d4a9ec1e91c5b7de3144302a07f4ab7d1e26c"
+  "whyx.js": "19634f40164fce5f77e2db21cf9d4a9ec1e91c5b7de3144302a07f4ab7d1e26c",
+  "whyx2.js": "f3523cfb32df569540e8afe5088f8c471c4ff3c5b48fbf4199964f87747cb1b0"
  }
 }

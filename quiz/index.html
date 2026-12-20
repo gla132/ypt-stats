@@ -133,6 +133,7 @@ details.fold{margin-top:12px;border:1px solid var(--line);border-radius:16px;bac
 .spark{display:block;width:100%;height:64px}
 .goal{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:10px 12px;margin-top:12px;font-size:13px}.goal .gt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.goal b{font-size:14.5px}.goal .gs{color:var(--mut);font-size:12.5px}.goal .gb{position:relative;height:8px;border-radius:4px;background:var(--line);margin:8px 0 2px;overflow:visible}.goal .gb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--warn)}.goal.ok .gb i{background:var(--ok)}.goal .gb em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}.goal.ok .gv{color:var(--ok)}.goal .gv{color:var(--warn);font-weight:700}
 .due{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:10px 12px;margin-top:12px;font-size:14px}.due div{flex:1}.due b{display:block;font-size:14.5px}.due span{font-size:12.5px;color:var(--mut)}
+.wbox{border:1px solid var(--down);border-radius:16px;background:var(--down2);padding:10px 12px;margin-top:12px}.wbox .wh{display:flex;align-items:center;gap:10px}.wbox .wh div{flex:1}.wbox b{display:block;font-size:15px;color:var(--down)}.wbox .wh span{font-size:12.5px;color:var(--mut)}.wbox .wc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wbox .wc button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--down);background:var(--card);color:var(--down);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.wbox .wa{background:var(--down);border-color:var(--down);color:#fff}.u .ic{position:relative}.u .ic .wn{position:absolute;top:-6px;right:-8px;min-width:18px;height:18px;line-height:18px;padding:0 4px;border-radius:999px;background:var(--down);color:#fff;font-size:11px;font-style:normal;text-align:center}
 .subl{list-style:none;margin:8px 0 0;padding:0}.subl li{border-top:1px solid var(--line)}.subl summary{display:flex;align-items:center;gap:10px;min-height:46px;margin:0;list-style:none}.subl summary::-webkit-details-marker{display:none}.subl .sn{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--omr2);color:var(--omr)}.subl .st{flex:1;font-size:14.5px;font-weight:600}.subl .ok{color:var(--ok);font-weight:600}.subl details{padding-bottom:4px}
 .cats{display:flex;gap:4px;margin:12px 0 2px;overflow-x:auto}.cats button{flex:1;white-space:nowrap;min-height:38px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.cats button[aria-selected=true]{background:var(--omr);border-color:var(--omr);color:#fff}
 .nav button{font-size:13.5px}
@@ -171,7 +172,7 @@ details.fold{margin-top:12px;border:1px solid var(--line);border-radius:16px;bac
 <script src="examrefs.js"></script>
 <script src="v5data.js"></script>
 <script src="boost.js"></script>
-<script src="whyx.js"></script>
+<script src="whyx.js"></script><script src="whyx2.js"></script>
 <script src="starter.js"></script>
 <script>
 {
@@ -344,17 +345,26 @@ function render(){
 function go(v){view=v;document.body.dataset.v=v;render();window.scrollTo({top:0})}
 
 let editing=false;
+/* 틀린 것 남은 단원 모아 보기: 오답노트와 같은 기준(문항별 최근 결과가 오답) */
+let WBU={};
+function wrongByUnit(){const by={};for(const x of noteItems()){const k=x.qid.slice(0,x.qid.lastIndexOf("-"));(by[k]=by[k]||[]).push(x.item)}return by}
+function wrongBox(vis){
+  const by=wrongByUnit(),ks=vis.filter(id=>by[id]&&by[id].length);WBU={};ks.forEach(k=>WBU[k]=by[k]);
+  if(!ks.length)return"";const tot=ks.reduce((a,k)=>a+by[k].length,0);
+  return`<div class="wbox"><div class="wh"><div><b>✗ 틀린 것 ${tot}개 남음</b><span>${ks.length}단원 · 다시 맞히면 빠져요</span></div><button class="btn pri wa" data-act="wrongall">${tot>15?"15문제 ":""}모두 풀기</button></div><div class="wc">${ks.map(k=>`<button data-act="wrongu" data-id="${k}">${esc(unit(k).name)} <b style="display:inline;font-size:13px">${by[k].length}</b></button>`).join("")}</div></div>`;
+}
 function rToc(){
-  const st=states(),vis=visible();
+  const st=states(),vis=visible();try{gqSum()}catch(e){}
   const label={pass:"통과",open:"열림",lock:"잠김",wait:"준비 중"};
   V.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>목차</h2><button class="edit" data-act="edit">${editing?"편집 끝내기":"목차 편집"}</button></div><p class="mut sm" style="margin:0">통과: ${S.settings.count}문항 중 ${S.settings.pass}개 이상${BOOK==="kimyoung"?` (★★★ 빈출 단원은 ${Math.min(S.settings.count,S.settings.pass+1)}개)`:""} · 통과하면 1·3·7일 뒤 복습</p>
   ${editing?"":goalBox(catOf(bookOf(BOOK)))}
   ${editing?"":(()=>{const P=vis.map(id=>unitProg(id).v),m=i=>{const a=P.map(v=>v[i]).filter(x=>x!=null);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null};const M=KIND.map((_,i)=>m(i));if(!M.some(x=>x!=null))return"";
     return`<div class="card"><div class="sm mut">${esc(bookOf(BOOK).title||"")} · 전체 진행</div><div class="ksum">${KIND.map((k,i)=>M[i]==null?"":`<div class="${k[0]}"><b>${M[i]}%</b><span>${k[1]} ${k[2]}</span></div>`).join("")}</div></div>`})()}
   ${(()=>{const d=dueList();return d.length&&!editing?`<div class="due"><div><b>오늘 복습 ${d.length}단원</b><span>${d.map(x=>esc(unit(x).name)).join(" · ")}</span></div><button class="mini" data-act="rev" data-id="${d[0]}">시작</button></div>`:""})()}
+  ${editing?"":wrongBox(vis)}
   <ul class="list">${(()=>{if(TOCX==null)TOCX=vis.find(id=>st[id]==="open")||"";return""})()}${vis.map((id,i)=>{const u=unit(id),s=st[id],p=S.progress[id],P=editing||s==="wait"?null:unitProg(id),ox=P&&P.subs.length&&TOCX===id;
     const sub=u.kind==="custom"?(u.ready?(u.book?u.src+" · AI 생성 문항":"직접 추가 · AI 생성 문항"):u.book&&!u.status?u.src+" · 열면 문항을 만들어요":u.status==="gen"?"문항 만드는 중…":u.status==="fail"?"문항 만들기 실패 · 다시 시도해 주세요":"문항 없음"):u.src;
-    return `<li class="u ${s}"><span class="ic">${s==="pass"?"✓":s==="lock"?"🔒":esc(u.book?id.split("-").pop():u.kind==="custom"?"+":id.replace("U",""))}</span>
+    return `<li class="u ${s}"><span class="ic">${s==="pass"?"✓":s==="lock"?"🔒":esc(u.book?id.split("-").pop():u.kind==="custom"?"+":id.replace("U",""))}${!editing&&WBU[id]?`<i class="wn" aria-label="틀린 것 ${WBU[id].length}개">${WBU[id].length}</i>`:""}</span>
     <div><b>${esc(u.name)}${u.kind==="custom"&&!u.book?'<span class="tag">추가</span>':""}${freq(id)>=3?'<span class="tag">기출 빈출 ★★★</span>':freq(id)===2?'<span class="tag">기출 자주 ★★</span>':""}${revDue(id)?`<span class="tg">${revDue(id).retry?"다시 테스트":"복습"}</span>`:""}</b><span class="s">${esc(sub)}${p&&p.best!=null?` · 최고 ${p.best}/${p.total}`:""} · ${label[s]}</span>
     ${P?kBars(P.v):""}${P&&!editing&&(s==="open"||s==="pass")?flowMeta(id):""}${P&&P.subs.length?`<button class="tocx" data-act="tocx" data-id="${id}" aria-expanded="${ox}">하나씩 고르기 ${ox?"접기 ▴":"▾"}</button>`:""}
     ${editing?`<div class="tools">${u.book?`<button data-act="hide" data-id="${id}">숨기기</button>`:u.kind==="custom"?`<button data-act="up" data-id="${id}" aria-label="위로">▲</button><button data-act="down" data-id="${id}" aria-label="아래로">▼</button><button data-act="ren" data-id="${id}">이름 바꾸기</button>${!u.ready?`<button data-act="gen" data-id="${id}">문항 만들기</button>`:""}<button data-act="del" data-id="${id}">삭제</button>`:`<button data-act="hide" data-id="${id}">숨기기</button>`}</div>`:""}</div>
@@ -371,6 +381,8 @@ V.addEventListener("click",e=>{
   const id=b.dataset.id,a=b.dataset.act;
   if(FLOW&&(a==="quit"||a==="open"||a==="toc"||a==="fexit")){FLOW=null;if(a==="quit"||a==="fexit"){go("toc");return}}
   if(a==="flow"){flowStart(id);return}
+  if(a==="wrongu"){const it=wrongByUnit()[id]||[];pointQuiz(it,`${unit(id).name} · 틀린 것 ${it.length}문제`);return}
+  if(a==="wrongall"){const by=wrongByUnit(),ks=visible().filter(k=>by[k]);const it=ks.flatMap(k=>by[k]);pointQuiz(it,`틀린 것 모두 · ${ks.length}단원 ${Math.min(15,it.length)}문제`);return}
   if(a==="fnext"){flowNext();return}
   if(a==="fretry"){const L=FLOW_LAST||{};FLOW_LAST=null;if(L.carry&&L.carry.length)retryQuiz(L.wrong||[],L.orig||[],L.carry,`${unit(L.id).name} · 틀린 것만 다시`);else pointQuiz(L.wrong||[],"이어 풀기 오답 다시");return}
   if(a==="open"){cur=id;go("unit")}
@@ -804,7 +816,7 @@ function flowNext(){
 function flowBar(){const F=FLOW;if(!F)return"";const x=F.steps[F.i]||{};const c=flowCount(F.steps);
   return`<div class="flowbar">${KIND.filter(k=>c[k[0]]).map(k=>{const sts=F.steps.filter(s=>s.t===k[0]),d=sts.filter(s=>F.steps.indexOf(s)<F.i).length;return`<span class="fs ${k[0]}${x.t===k[0]?" on":d===sts.length?" ok":""}">${k[1]} ${k[2]} ${c[k[0]]}</span>`}).join("")}<span class="fn">${F.i+1} / ${F.steps.length}${x.nm?" · "+esc(x.nm):""}</span></div>`}
 function rFlowDone(){
-  const L=FLOW_LAST;if(!L){go("toc");return}const u=unit(L.id),p=S.progress[L.id]||{},nm={k1:"📇 카드",k2:"💡 이론",k3:"✏️ 연습",k4:"🎯 기출형 TEST"};
+  const L=FLOW_LAST;if(!L){go("toc");return}gqPing("flowdone",L.id);const u=unit(L.id),p=S.progress[L.id]||{},nm={k1:"📇 카드",k2:"💡 이론",k3:"✏️ 연습",k4:"🎯 기출형 TEST"};
   const nextOpen=p.passed&&(()=>{const vis=visible(),i=vis.indexOf(L.id);return vis.slice(i+1).find(x=>states()[x]==="open")})();
   V.innerHTML=`<div class="quiz"><div class="qh"><span>이어 풀기 끝</span><span>${esc(u.name)}</span></div><div class="qb">
   <ul class="list" style="margin:0 0 10px">${L.steps.map(s=>`<li class="sm" style="padding:4px 0">${nm[s.t]}${s.nm?" · "+esc(s.nm):""} — ${s.t==="k1"?`${s.n}장 봄`:s.r?`${s.r.right}/${s.r.total}${s.t==="k4"?(s.r.passed?" 통과 ✓":" 미통과"):s.r.right/s.r.total>=.8?" ✓":""}`:"건너뜀"}</li>`).join("")}</ul>
@@ -1036,7 +1048,7 @@ function wrongBlock(q,my){const E=splitE(q.e),c=S.chk[q.id];
   return`<div class="wr"><div>${dTag(q.d)} ${q.s}</div>${my!=null?`<p class="x">내 답 ${my+1}. ${q.o[my]}</p>`:""}<p class="a">정답 ${q.a+1}. ${q.o[q.a]}</p>${E.trap?`<p class="sm"><b>함정</b> ${E.trap}</p>`:""}<p class="sm">${E.why}</p>${wxHtml(q,my)}${exTag(q.id)}
   <button class="chk" data-act="chk" data-q="${esc(q.id)}" aria-pressed="${!!c}">${c?"✓ 다시 확인함":"다시 확인함"}</button>${q.sub!=null&&q.id.includes("-s")?` <button class="chk" data-act="cards" data-u="${esc(q.id.slice(0,q.id.lastIndexOf("-")))}" data-k="${q.sub}">규칙 카드 보기</button>`:""}</div>`}
 function rResult(){
-  const {right,wrong,passed}=Q.result,items=Q.items;
+  const {right,wrong,passed}=Q.result,items=Q.items;if(!FLOW)gqPing("result",Q.unit,Q.mode);
   const nextOpen=passed&&(()=>{const vis=visible(),i=vis.indexOf(Q.unit);return vis.slice(i+1).find(x=>states()[x]==="open")})();
   V.innerHTML=`<div class="quiz"><div class="qh"><span>채점 결과</span><span>${Q.title?esc(Q.title):esc(unit(Q.unit).name)}</span></div><div class="qb">
   <p class="score">${right} / ${items.length}</p>
@@ -1142,6 +1154,18 @@ async function switchCat(c){
   await switchBook(tgt.id);
 }
 document.querySelector(".nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b){if(EMPTYCAT&&b.dataset.v!=="set")return;go(b.dataset.v)}});
+/* 앱(열품타 통계) 연결: 오늘 영어 카드가 쓰는 요약·시작·끝 알림 */
+function gqPing(t,unit,mode){try{gqSum();if(window.parent!==window)window.parent.postMessage({gq:t,unit,mode,book:BOOK},location.origin)}catch(e){}}
+function gqSum(){if(BOOK!=="kimyoung")return;const st=states(),vis=visible(),n=vis.find(id=>st[id]==="open"),names={};vis.forEach(id=>{const u=unit(id);if(u&&u.ready!==false)names[id]=u.name});
+  let left=null;if(n){try{left=flowCount(flowPlan(n,false))}catch(e){}}LS.set("gq2-today",{ts:Date.now(),next:n||null,left,names})}
+window.GQ={
+  async ensure(){if(BOOK!=="kimyoung")await switchBook("kimyoung");gqSum()},
+  info(){gqSum();return Object.assign(LS.get("gq2-today")||{},{due:dueList(),wrong:noteItems().length})},
+  flow(id){const st=states();id=id||visible().find(x=>st[x]==="open");if(!id)return false;flowStart(id);return true},
+  review(id){id=id||dueList()[0];if(!id)return false;FLOW=null;startReview(id);return true},
+  point(u,name){const h=hotFor(u).find(x=>x.t===name);if(!h)return false;const ids=new Set(h.q),it=pool(u).filter(x=>ids.has(x.id));if(!it.length)return false;FLOW=null;pointQuiz(it,"함정: "+h.t);return true},
+  toc(){go("toc")}
+};
 boot();
 }
 </script>
