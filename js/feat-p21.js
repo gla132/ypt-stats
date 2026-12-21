@@ -59,6 +59,26 @@ function p21Traps() {
   }));
   return Object.values(by).filter(g => g.n >= 2).sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, 5);
 }
+// (12-21 다음 제안 7) 여러 함정을 한 번에: 학습기 GQ.points([[단원, 함정 이름], …]) (학습기 1797820315-d455부터). 옛 판이면 첫 함정만.
+function p21TrapQ(T) {   // 모아 풀기 문제 수(학습기가 15문제까지 섞어 냄)
+  if (typeof QZ_HOT === 'undefined' || !QZ_HOT) return 0;
+  const want = new Set(T.flatMap(g => Object.keys(g.us).map(u => u + '|' + g.name)));
+  return Math.min(15, Object.entries(QZ_HOT).filter(([q, n]) => want.has(q.slice(0, q.indexOf('-')) + '|' + n)).length);
+}
+function quizOpenTraps(list) {
+  if (!list || !list.length) return;
+  location.hash = 'quiz';
+  let n = 0;
+  const tryIt = () => {
+    const f = document.getElementById('quizFrame'), w = f && f.getAttribute('src') && f.contentWindow;
+    if (w && w.GQ && w.document.querySelector('#view') && w.document.querySelector('#view').children.length) {
+      w.GQ.ensure().then(() => { if (!(w.GQ.points && w.GQ.points(list))) w.GQ.point(list[0][0], list[0][1]); });
+      return;
+    }
+    if (++n < 60) setTimeout(tryIt, 250);
+  };
+  setTimeout(tryIt, 150);
+}
 function p21Ago(ts) { if (!ts) return ''; const d = Math.floor((Date.now() - ts) / 864e5); return d <= 0 ? '오늘' : d === 1 ? '어제' : d + '일 전'; }
 function p21TrapCard() {
   const sec = document.getElementById('secQuiz'); if (!sec) return;
@@ -69,7 +89,8 @@ function p21TrapCard() {
   const max = T[0].n;
   box.innerHTML = `<div class="p21-th"><b>🪤 자주 걸리는 함정</b><span>2번 이상 틀린 것</span></div>`
     + T.map((g, i) => { const us = Object.keys(g.us).sort((a, b) => g.us[b] - g.us[a]); return `<button class="p21-tr" data-i="${i}" aria-label="${esc(quizTrapShort(g.name))} 함정 문제 풀기"><span class="p21-tn">${esc(quizTrapShort(g.name))}<small>${us.join('·')}${i === 0 && g.ts ? ' · 최근 ' + p21Ago(g.ts) : ''}</small></span><span class="p21-tb"><i style="width:${Math.round(g.n / max * 100)}%"></i></span><b>${g.n}번</b></button>`; }).join('')
-    + `<button class="p21-tgo" data-i="0">▶ 가장 많이 걸린 '${esc(quizTrapShort(T[0].name))}'부터 풀기</button>`;
+    + `<button class="p21-tgo" id="p21TrapAll">🪤 함정만 모아 다시 풀기 (${p21TrapQ(T)}문제)</button>`;
+  document.getElementById('p21TrapAll').onclick = () => quizOpenTraps(T.flatMap(g => Object.keys(g.us).map(u => [u, g.name])));
   box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
     const g = T[+b.dataset.i], u = Object.keys(g.us).sort((a, c) => g.us[c] - g.us[a])[0];
     if (typeof quizOpenTrap === 'function') quizOpenTrap(u, g.name);
@@ -89,8 +110,34 @@ function p21GramLine(today) {
   const prog = (p21Read('gq2-state', {}) || {}).progress || {};
   const done = P21_GRAM.filter(u => prog[u] && prog[u].passed).length, left = P21_GRAM.length - done;
   const days = Math.max(1, Math.round((Date.parse('2026-12-31') - Date.parse(today)) / 864e5) + 1);
-  const per = Math.ceil(left / days);
-  return `<div class="p21-goal"><b>🎯 12월 목표</b> 김영 문법 이론 U0~U20 1회독 <b>${done}/21</b>${left ? ` · 남은 ${days}일 · 하루 <b>${per}단원</b>` : ' · 다 했어요 🎉'}<span class="p21-gb"><i style="width:${Math.round(done / 21 * 100)}%"></i></span></div>`;
+  const per = Math.min(left, Math.max(2, Math.ceil(left / days)));   // (다음 제안 10) 12월은 하루 2단원 이상
+  return `<div class="p21-goal"><b>🎯 12월 목표</b> 김영 문법 이론 U0~U20 1회독 <b>${done}/21</b>${left ? ` · 남은 ${days}일 · 하루 <b>${per}단원</b>` : ' · 다 했어요 🎉'}<span class="p21-gb"><i style="width:${Math.round(done / 21 * 100)}%"></i></span>${p21UnitTrapBtn()}</div>`;
+}
+// (다음 제안 10) 오늘 단원(학습기 다음 단원, 없으면 마지막으로 통과한 단원)의 함정 모아 5분
+function p21UnitTraps() {
+  if (typeof QZ_HOT === 'undefined' || !QZ_HOT) return null;
+  const G = p21Read('gq2-today', {}) || {}, prog = (p21Read('gq2-state', {}) || {}).progress || {};
+  const passed = P21_GRAM.filter(u => prog[u] && prog[u].passed);
+  const cands = [G.next, passed[passed.length - 1]].filter(Boolean);
+  for (const u of cands) {
+    const names = [...new Set(Object.entries(QZ_HOT).filter(([q]) => q.startsWith(u + '-')).map(([, n]) => n))];
+    if (names.length) return { u, list: names.map(n => [u, n]) };
+  }
+  return null;
+}
+function p21UnitTrapBtn() {
+  const T = p21UnitTraps(); if (!T) return '';
+  return `<button class="p21-ut" id="p21UnitTrap" data-u="${esc(T.u)}">🪤 ${esc(T.u)} 같은 단원 함정 5분 ›</button>`;
+}
+// (다음 제안 8) 오늘 영어를 다 하면 오늘 할 일에 '🇬🇧 오늘 영어 3단계'를 체크된 채로 넣음(이미 있으면 체크만)
+const P21_TEN_TODO = '🇬🇧 오늘 영어 3단계';
+function p21TenTodo(day) {
+  if (typeof myPlan !== 'function') return;
+  const P = myPlan(), L = P[day] = P[day] || [], x = L.find(y => y.title === P21_TEN_TODO);
+  if (x && x.done) return;
+  if (x) x.done = true; else L.push({ title: P21_TEN_TODO, subject: '', done: true, auto: 'ten' });
+  savePlan(P);
+  if (typeof data !== 'undefined' && data && typeof render === 'function') setTimeout(() => render(data), 0);
 }
 if (typeof tenRender === 'function') {
   const _p21Ten = tenRender;
@@ -100,11 +147,13 @@ if (typeof tenRender === 'function') {
     const s = tenState(), P = tenPlan(), today = s.date;
     if (tenNextStep(s, P) < 0 && s.done.some(x => x)) {   // 오늘 영어 끝 → 기록(하나라도 직접 한 날만)
       const L = p21TenLog(); if (!L.includes(today)) { L.push(today); try { localStorage.setItem('yp-ten-log', JSON.stringify(L.slice(-400))); } catch (e) {} }
+      p21TenTodo(today);
     }
     const n = p21TenStreak(today), h = box.querySelector('.ten-h span');
     if (h && n) h.insertAdjacentHTML('afterbegin', `<em class="p21-st">🔥 ${n}일 연속</em> `);
     const ol = box.querySelector('.ten-l'), g = p21GramLine(today);
     if (ol && g) ol.insertAdjacentHTML('beforebegin', g);
+    const ut = document.getElementById('p21UnitTrap'); if (ut) ut.onclick = () => { const T = p21UnitTraps(); if (T) quizOpenTraps(T.list); };
   };
 }
 // 달력: 오늘 영어 끝낸 날 🇬🇧
@@ -138,7 +187,7 @@ function quizOpenUnit(book, u) {
 }
 
 // ---------- 붙이기
-window.addEventListener('load', () => setTimeout(() => { p21HookFrame(); p21TrapCard(); }, 1800));   // QZ_HOT(함정 이름)는 1.5초 뒤 읽힘
+window.addEventListener('load', () => setTimeout(() => { p21HookFrame(); p21TrapCard(); if (typeof tenRender === 'function') tenRender(); }, 1800));   // QZ_HOT(함정 이름)는 1.5초 뒤 읽힘
 window.addEventListener('hashchange', () => { if (/^(study|quiz)$/.test(location.hash.slice(1))) { p21HookFrame(); p21TrapCard(); } });
 window.addEventListener('storage', e => { if (e.key === 'gq2-att' || e.key === 'yp-qz-hot') p21TrapCard(); });
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.gq) setTimeout(p21TrapCard, 300); });
@@ -153,6 +202,7 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 .p21-tb{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.p21-tb i{display:block;height:100%;background:#f08a00}.p21-tr>b{color:#d9480f;font-size:14px}
 .p21-tgo{width:100%;min-height:44px;margin-top:6px;border:0;border-radius:12px;background:#f08a00;color:#fff;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;padding:0 10px}
 .p21-goal{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--chipon);font-size:13px;color:var(--ink2)}.p21-goal b{color:var(--ink)}.p21-gb{display:block;height:6px;margin-top:6px;border-radius:99px;background:var(--line);overflow:hidden}.p21-gb i{display:block;height:100%;background:var(--blue)}
+.p21-ut{display:block;margin-top:8px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #f08a00;background:var(--card);color:#c2410c;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .p21-st{font-style:normal;color:#e8590c;font-weight:700}
 .rm-miss{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--chipon);font-size:13px}.rm-miss .btn{min-height:36px}
 .cal button .p21-en{position:absolute;left:2px;bottom:1px;font-size:9px;line-height:1}`;

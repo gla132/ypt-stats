@@ -1164,6 +1164,7 @@ window.GQ={
   flow(id){const st=states();id=id||visible().find(x=>st[x]==="open");if(!id)return false;flowStart(id);return true},
   review(id){id=id||dueList()[0];if(!id)return false;FLOW=null;startReview(id);return true},
   point(u,name){const h=hotFor(u).find(x=>x.t===name);if(!h)return false;const ids=new Set(h.q),it=pool(u).filter(x=>ids.has(x.id));if(!it.length)return false;FLOW=null;pointQuiz(it,"함정: "+h.t);return true},
+  points(list){const seen=new Set(),it=[];(list||[]).forEach(([u,name])=>{const h=hotFor(u).find(x=>x.t===name);if(!h)return;const ids=new Set(h.q);pool(u).filter(x=>ids.has(x.id)&&!seen.has(x.id)).forEach(x=>{seen.add(x.id);it.push(x)})});if(!it.length)return false;FLOW=null;pointQuiz(it,"자주 걸리는 함정 모아 풀기");return true},
   toc(){go("toc")}
 };
 boot();
