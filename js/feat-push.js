@@ -43,6 +43,19 @@ function pushTimer(t) {
   const P = puGet(); if (!P.ok || !puUrl()) return;
   puPost('/timer', { t: t && P.tm ? t : null }).catch(e => console.warn('pushTimer', e));
 }
+// 이번 주(월~오늘) 날짜별 합계(분) — 열품타 키 없는 위젯이 주간 합계를 보여 주는 데 씀
+function puWeek() {
+  const out = {};
+  try {
+    const today = atDayOf(Date.now()), mon = addDays(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7));
+    const base = (typeof raw !== 'undefined' && raw) || { tls: {}, wide: {}, me: {}, end: today };
+    const m = atMerge(base);
+    ((m.r.wide && m.r.wide.daily) || []).forEach(d => { const k = String(d.date).slice(0, 10); if (k >= mon && k <= today) out[k] = Math.round(d.study_minutes || 0); });
+    Object.entries(m.byDay || {}).forEach(([k, o]) => { if (k >= mon && k <= today && out[k] == null) out[k] = Math.round(o.minutes); });
+    const t = tmToday().total; if (t > (out[today] || 0)) out[today] = Math.round(t);
+  } catch (e) { console.warn('puWeek', e); }
+  return out;
+}
 // 오늘 합계·남은 할 일·지금 재는 과목 → 서버 (10분에 한 번, 앱을 내릴 때는 바로)
 let puDayAt = 0;
 function pushDay(force) {
@@ -53,7 +66,7 @@ function pushDay(force) {
   try { goal = typeof dayGoal === 'function' && typeof data !== 'undefined' && data ? dayGoal(data, atDayOf(Date.now())) : goals().daily; } catch { try { goal = goals().daily; } catch {} }
   try { const T = tmToday(); total = T.total; sub = T.sub; } catch {}
   const st = typeof tmGet === 'function' ? tmGet() : null;
-  const day = { date: atDayOf(Date.now()), total, goal: goal || 0, sub, todo: SET.badge ? puTodo : undefined,
+  const day = { date: atDayOf(Date.now()), total, goal: goal || 0, sub, week: puWeek(), todo: SET.badge ? puTodo : undefined,
     cur: st ? { sub: st.sub, on: !!st.on, since: st.on ? st.s : st.bs } : null };
   puPost('/day', { day }).catch(e => console.warn('pushDay', e));
 }
