@@ -121,7 +121,7 @@ function quizWeakUnits() {
 }
 // ⑦ 문법 오답 → 같은 단원 『문법 기출 1단계』 TEST에서 비슷한 함정 3문제 다시 보기 (오늘 할 일 제안)
 //   오답 = 문항별 가장 최근 결과가 오답(학습기 오답노트와 같은 기준), 마지막으로 틀린 지 14일 안.
-//   함정 이름은 학습기 quiz/bank.js의 HOT(단원별 함정 묶음)에서 찾음. 앱은 bank.js를 한 번 읽어 yp-qz-hot에 저장.
+//   함정 이름은 학습기 quiz/bank.js·bank2.js의 HOT(단원별 함정 묶음)에서 찾음. 앱은 bank.js를 한 번 읽어 yp-qz-hot에 저장.
 //   한 함정은 처음 제안한 날부터 3일 동안만 나옴(그 뒤 또 틀리면 다시). 한 단원에 1개, 최대 2개, 틀린 수 많은 순 → 최근 순.
 //   그 단원 TEST 전체를 이미 권하면(약한 단원) 따로 줄을 만들지 않고 그 줄 이름 끝에 (특히 '함정')을 붙임.
 //   이유 칸(.why)은 한 줄로 나오므로 짧게, 함정 이름은 할 일 이름 쪽에.
@@ -135,12 +135,15 @@ function quizBank() {
   });
   return QZ_BANK_P;
 }
+// (12-21) U9~U20 함정 이름은 quiz/bank2.js에 있음 → bank2.js도 읽어 합침(복사본에 돌려서 quizBank 결과는 그대로 둠)
 function quizLoadHot() {
-  quizBank().then(w => {
-    const t = { length: w._len };
+  Promise.all([quizBank(), fetch('quiz/bank2.js').then(r => r.ok ? r.text() : '').catch(() => '')]).then(([w, t2]) => {
+    const t = { length: w._len + t2.length };
     if (!w.HOT) return;
+    const W2 = { BANK: [].concat(w.BANK || []), DIFF: Object.assign({}, w.DIFF), HOT: Object.assign({}, w.HOT), FREQ: Object.assign({}, w.FREQ), PLANNED: w.PLANNED };
+    if (t2) { try { new Function('window', t2)(W2); } catch (e) { console.warn('quiz HOT2', e); } }
     const hot = {};
-    Object.entries(w.HOT).forEach(([u, arr]) => arr.forEach(([name, ids]) => ids.forEach(x => { hot[u + '-' + x] = name; })));
+    Object.entries(W2.HOT).forEach(([u, arr]) => arr.forEach(([name, ids]) => ids.forEach(x => { hot[u + '-' + x] = name; })));
     QZ_HOT = hot;
     try { localStorage.setItem('yp-qz-hot', JSON.stringify({ n: t.length, hot })); } catch (e) {}
   }).catch(e => console.warn('quiz HOT', e));
