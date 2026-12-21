@@ -3,7 +3,7 @@
 //  1) 앱이 알려 준 '타이머 끝 시각'이 되면 잠금 화면 알림을 보냄 (1분마다 깨어나 확인)
 //  2) 아침 계획(기본 08:00)·밤 목표 남음(기본 22:00) 알림 (한국 시간)
 //  3) 알림을 보낼 때 앱 아이콘 숫자(남은 할 일)도 같이 바꿈
-//  3-2) 타이머 재는 동안 '문법 공부 중 · 1시간 5분' 알림을 1분마다 같은 tag 로 조용히 교체(설정 live 스위치)
+//  3-2) 타이머 시작·쉬기·재개 때 '🔵 문법 공부 중 · 02:07부터' 알림 한 번(설정 live 스위치). 1분마다 갱신은 아이폰에서 쌓여 안 함
 //  4) 오늘 공부 합계·지금 재는 과목을 적어 두고 Scriptable 위젯이 읽게 함 (GET /day)
 // 만드는 법: /mnt/project-files/notes/알림서버-만들기.md (Cloudflare 화면에서 이 파일을 통째로 붙여 넣기)
 // 필요한 것: KV 이름공간 하나를 'KV' 이름으로 연결 + 크론 트리거 '* * * * *'
@@ -85,21 +85,23 @@ function due(u, now) {
       : { title: `⏰ ${T.sub || '공부'} ${T.min}분 집중 완료`, body: '잘했어요! 잠깐 쉬어도 돼요. 쉬기를 누르면 쉬는 시간도 재요.', tag: 'tm', badge });
     u.timer = null;
   }
-  // 타이머 알림(tag 'live'): 재는 중·쉬는 중이면 같은 tag 로 1분마다 교체(소리는 시작·재개 때 한 번). 8시간 넘으면 멈춤(앱이 꺼진 채 남은 경우)
+  // 타이머 알림(tag 'live'): 아이폰은 같은 tag 로 조용히 바꾸거나 옛 알림을 닫는 게 안 돼서 쌓임 → 1분마다 보내지 않고
+  // 상태가 바뀔 때(시작·쉬기·다시 시작)만 한 번 보냄. 시간은 '몇 분째'가 아니라 시작 시각으로 적어 낡아도 틀리지 않게 함. 지금 시간은 위젯이 보여 줌
   const C = D.cur, live = P.live === true && D.date === today && C && now - C.since < 8 * 3600e3;
-  if (live) {
-    const m = Math.max(0, Math.floor((now - C.since) / 60e3));
-    const tot = Math.floor((D.total || 0) + (C.on ? Math.max(0, now - (D.at || now)) / 60e3 : 0));
-    const brk = Math.floor((D.brk || 0) + (C.on ? 0 : m));
+  const key = live ? `${C.on ? 1 : 0}${C.since}` : null;
+  if (live && u.liveFor !== key) {
+    const dot = { '문법': '🔵', '단어': '🟢', '독해': '🟣', '수학': '🟠' }, sub = C.sub || '공부';
+    const ic = dot[Object.keys(dot).find(k => sub.includes(k))] || '⚪';
+    const clock = hhmm(new Date(C.since + KST));
+    const tot = Math.floor(D.total || 0);
     const pct = D.goal ? Math.min(100, Math.round(tot / D.goal * 100)) : null;
-    const bar = pct == null ? '' : ' ' + '●'.repeat(Math.round(pct / 10)) + '○'.repeat(10 - Math.round(pct / 10));
-    const l2 = `오늘 총 ${hmTxt(tot)}${pct == null ? '' : ` · 목표 ${pct}%${bar}`}`;
-    const l3 = C.on ? (brk > 0 ? `☕ 오늘 쉰 시간 ${hmTxt(brk)}` : '') : `마지막 공부 ${C.sub || ''}`;
-    const key = `${C.on ? 1 : 0}${C.since}`;
-    out.push({ title: C.on ? `📖 ${C.sub || '공부'} · ${hmTxt(m)}째` : `☕ 쉬는 중 · ${hmTxt(m)}째`,
-      body: [l2, l3].filter(Boolean).join('\n'), tag: 'live', silent: u.liveFor === key || !C.on, badge });
+    const n = pct == null ? 0 : Math.round(pct / 10);
+    const l2 = `오늘 총 ${hmTxt(tot)}${pct == null ? '' : ` · 목표 ${pct}% ${'●'.repeat(n)}${'○'.repeat(10 - n)}`}`;
+    const l3 = C.on && (D.brk || 0) > 0 ? `☕ 오늘 쉰 시간 ${hmTxt(Math.floor(D.brk))}` : '';
+    out.push({ title: C.on ? `${ic} ${sub} 공부 중 · ${clock}부터` : `☕ 쉬는 중 · ${clock}부터`,
+      body: [l2, l3].filter(Boolean).join('\n'), tag: 'live', silent: !C.on, badge });
     u.liveFor = key;
-  } else if (u.liveFor) u.liveFor = null;
+  } else if (!live && u.liveFor) u.liveFor = null;
   if (P.am && t >= (P.amAt || '08:00') && t < '12:00' && u.sentAm !== today) {
     u.sentAm = today;
     const n = D.date === today ? D.todo : D.todoNext;

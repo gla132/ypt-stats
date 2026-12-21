@@ -91,7 +91,7 @@ function pushSettings() {
   const time = (k, v) => `<input type="time" class="pu-time" data-pu-t="${k}" value="${v}" aria-label="알림 시각">`;
   sb.insertAdjacentHTML('afterbegin', `<div class="set-group" id="puGroup"><h3>🔔 알림 <span class="d" style="font-weight:400">· 홈 화면 앱에서만 돼요</span></h3>
     ${sw('tm', '⏱ 타이머 끝·쉬는 시간 끝', `집중 목표(설정 › 목표 집중 길이)·쉬는 시간 ${tmBreak()}분이 되면`)}
-    ${sw('live', '⏱ 타이머 알림 한 줄', '재는 동안 잠금 화면에 "문법 공부 중 · 1시간 5분"을 1분마다 조용히 바꿔요. 시작할 때만 소리')}
+    ${sw('live', '⏱ 타이머 알림 한 줄', '시작·쉬기·다시 시작할 때 잠금 화면에 "🔵 문법 공부 중 · 02:07부터"를 한 번 띄워요. 지금 시간은 위젯이 보여 줘요')}
     ${sw('am', '☀️ 아침 계획', `매일 ${time('amAt', P.amAt)} · 오늘 할 일 개수·목표`)}
     ${sw('pm', '🌙 목표 남음', `매일 ${time('pmAt', P.pmAt)} · 하루 목표를 못 채웠을 때만`)}
     <div class="set-row"><div><div>🔴 아이콘 숫자</div><div class="d">${canBadge ? '오늘 남은 할 일 개수. 알림이 올 때도 바뀌어요' : '이 브라우저에선 안 돼요. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서 돼요'}</div></div>
