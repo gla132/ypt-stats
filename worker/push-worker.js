@@ -92,7 +92,7 @@ function due(u, now) {
     const tot = Math.floor((D.total || 0) + (C.on ? Math.max(0, now - (D.at || now)) / 60e3 : 0));
     const brk = Math.floor((D.brk || 0) + (C.on ? 0 : m));
     const pct = D.goal ? Math.min(100, Math.round(tot / D.goal * 100)) : null;
-    const bar = pct == null ? '' : ' ' + '▓'.repeat(Math.round(pct / 10)) + '░'.repeat(10 - Math.round(pct / 10));
+    const bar = pct == null ? '' : ' ' + '●'.repeat(Math.round(pct / 10)) + '○'.repeat(10 - Math.round(pct / 10));
     const l2 = `오늘 총 ${hmTxt(tot)}${pct == null ? '' : ` · 목표 ${pct}%${bar}`}`;
     const l3 = C.on ? (brk > 0 ? `☕ 오늘 쉰 시간 ${hmTxt(brk)}` : '') : `마지막 공부 ${C.sub || ''}`;
     const key = `${C.on ? 1 : 0}${C.since}`;
