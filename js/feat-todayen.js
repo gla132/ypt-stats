@@ -59,7 +59,7 @@ let tenWait = null;
 function tenBar(html) {
   const f = document.getElementById('quizFrame');
   let b = document.getElementById('tenBar');
-  if (!html) { if (b) b.remove(); return; }
+  if (!html) { if (b) { b.remove(); if (typeof quizFit === 'function') quizFit(); } return; }
   if (!b) { b = document.createElement('div'); b.id = 'tenBar'; b.className = 'ten-bar'; }
   if (f && f.previousElementSibling !== b) f.before(b);
   b.innerHTML = html;
@@ -91,7 +91,9 @@ function tenStart(i) {
     const ok = i === 0 ? G.flow() : G.review();
     if (!ok) { tenFinish(i); return; }   // 할 게 없으면 다음 단계로
     tenBar(tenBarHtml(i)); tenBindStop();
-    const f = document.getElementById('quizFrame'); if (f) window.scrollTo(0, f.getBoundingClientRect().top + scrollY - 150);
+    if (typeof quizFit === 'function') quizFit();   // 12-21: 오늘 영어 막대만큼 줄여 아래 '다음'이 보이게
+    const f = document.getElementById('quizFrame'), tb = document.getElementById('tenBar'), top = document.querySelector('.top');
+    if (f) window.scrollTo(0, f.getBoundingClientRect().top + scrollY - (top ? top.offsetHeight : 0) - (tb ? tb.offsetHeight + 8 : 0) - 4);
   });
 }
 function tenFinish(i) {
