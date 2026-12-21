@@ -1,0 +1,40 @@
+/* ⏱ 공부 타이머 (feat-timer.js) · 🔔 알림 설정 (feat-push.js) */
+.tm-fab { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 78px); z-index: 30; min-width: 56px; height: 56px; border-radius: 28px; border: 0; background: var(--blue); color: #fff; font: inherit; font-size: 22px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
+.tm-fab.tm-pill { --tmc: var(--blue); background: var(--tmc); font-size: 15px; padding: 0 18px; height: 48px; font-variant-numeric: tabular-nums; }
+.tm-fab.tm-rest { background: var(--warn); color: #1a1200; }
+.tm-fab[hidden] { display: none; }
+body.has-tabbar.tm-fab-on main { padding-bottom: calc(env(safe-area-inset-bottom) + 150px); }
+body.tm-open { overflow: hidden; }
+body.tm-open .tm-fab { display: none; }
+.tm-ov { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--ink); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 20px); }
+.tm-ov[hidden] { display: none; }
+.tm-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.tm-down { font: inherit; font-size: 15px; color: var(--mute); background: none; border: 0; padding: 10px 4px; cursor: pointer; }
+.tm-mut { color: var(--mute); font-size: 14px; }
+.tm-mut b { color: var(--ink); }
+.tm-ring { --p: 0; --tmc: var(--blue); width: min(64vw, 240px); aspect-ratio: 1; margin: 10px auto 8px; border-radius: 50%; background: conic-gradient(var(--tmc) calc(var(--p) * 1%), var(--card) 0); display: flex; align-items: center; justify-content: center; }
+.tm-in { width: calc(100% - 26px); aspect-ratio: 1; border-radius: 50%; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; }
+.tm-time { font-size: clamp(36px, 12vw, 48px); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.tm-list { margin-top: 6px; }
+.tm-li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tm-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.tm-t { flex: 1; font-size: 17px; }
+.tm-t small { display: block; font-size: 13px; color: var(--mute); margin-top: 2px; }
+.tm-go { font: inherit; min-width: 48px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 16px; cursor: pointer; padding: 0 14px; }
+.tm-go.on { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.tm-add { font: inherit; font-size: 14px; color: var(--mute); background: none; border: 0; padding: 12px 0; cursor: pointer; }
+.tm-btns { display: flex; gap: 10px; margin-top: 12px; }
+.tm-bt { flex: 1; font: inherit; font-size: 17px; font-weight: 700; height: 54px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.tm-bt:disabled { opacity: .4; }
+.tm-red { background: #8f1d1d; border-color: #a12626; color: #fff; }
+.tm-wake { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; font-size: 15px; flex-direction: row-reverse; }
+.tm-note { font-size: 13px; margin-top: 10px; line-height: 1.5; }
+.tm-ask { background: var(--card); border: 1px solid var(--warn); border-radius: 14px; padding: 12px 14px; margin: 6px 0 4px; font-size: 15px; }
+.tm-ask-b { display: flex; gap: 8px; margin-top: 10px; }
+.tm-ask-b .btn { font-size: 15px; padding: 9px 16px; }
+.tm-toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 12px); transform: translate(-50%, -20px); z-index: 70; background: var(--hero); color: var(--ink); border: 1px solid var(--heroline); border-radius: 14px; padding: 12px 16px; font-size: 15px; max-width: 88vw; box-shadow: 0 8px 24px rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+.tm-toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* 🔔 알림 설정 */
+.pu-in { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--track); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-top: 6px; }
+.pu-msg .step { margin-top: 8px; }
+.pu-time { font: inherit; font-size: 14px; color: var(--ink); background: var(--track); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }

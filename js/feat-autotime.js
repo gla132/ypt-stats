@@ -5,7 +5,7 @@
 // - 통계는 statsFor를 감싸서 열품타 기록(raw)에 '퀴즈 블록'을 더한 사본으로 계산. 열품타 타이머와 겹친 시간은 빼서 두 번 세지 않음
 // - 끄기: yp-auto-off = '1' (퀴즈 아래 한 줄에서 켜고 끔)
 const AT_KEY = 'yp-auto', AT_OFF = 'yp-auto-off', AT_IDLE = 3 * 60e3, AT_TAIL = 30e3, AT_KEEP_DAYS = 120;
-const AT_SRC = { en: '영어 학습기', ma: '수학 공식 노트', mc: '수학 공식 카드', id: '숙어 카드', vt: '단어 회독 테스트' };
+const AT_SRC = { tm: '공부 타이머', en: '영어 학습기', ma: '수학 공식 노트', mc: '수학 공식 카드', id: '숙어 카드', vt: '단어 회독 테스트' };
 let atCur = null;   // 지금 이어지는 한 덩어리 {s, e, sub, src} (yp-auto 마지막 칸과 같은 것)
 
 function atOn() { return localStorage.getItem(AT_OFF) !== '1'; }
@@ -113,8 +113,9 @@ function atPieces(sess, ypBlocks) {
 }
 // raw(열품타 기록)에 퀴즈 시간을 더한 사본. raw 자체는 그대로 둠(폰에 저장되는 yp-raw를 더럽히지 않음)
 function atMerge(r) {
-  const list = atList();
-  if (!r || !atOn() || !list.length) return { r, byDay: {} };
+  // 공부 타이머(src 'tm', feat-timer.js)는 퀴즈 자동 기록을 꺼도 늘 셈. 재는 중인 덩어리도 바로 보이게 더함
+  const list = atList().concat(typeof tmLive === 'function' ? tmLive() : []).filter(x => atOn() || x.src === 'tm');
+  if (!r || !list.length) return { r, byDay: {} };
   const c = Object.assign({}, r);
   c.tls = Object.assign({}, r.tls, { days: ((r.tls && r.tls.days) || []).map(d => Object.assign({}, d)) });
   c.wide = Object.assign({}, r.wide, { daily: ((r.wide && r.wide.daily) || []).map(d => Object.assign({}, d)) });
@@ -179,7 +180,7 @@ if (typeof statsFor === 'function') {
 function atTodayMin() {
   const day = raw ? ((raw.me && raw.me.full_timeline_of_the_day) || {}).date || raw.end : studyToday();
   const o = atMerge(raw || { tls: {}, wide: {}, me: {}, end: day }).byDay[day];
-  return o ? o.minutes : 0;
+  return o ? o.minutes - (o.src.tm || 0) : 0;   // 공부 타이머 시간은 빼고 퀴즈 시간만
 }
 function atLine() {
   const m = atOn() ? atTodayMin() : 0;
@@ -266,20 +267,20 @@ if (typeof renderBooks === 'function') {
 // ---- 📊 기록 › 통계 '⏱ 어디서 쟀나' 카드 (제안 9 B안, 2026-12-21 Yoon 고름)
 // 고른 기간의 순공을 열품타 타이머 / 앱(퀴즈·카드·단어 테스트)로 나눠 보여 줌. 기존 그래프는 그대로
 // 앱 시간이 하나도 없는 기간이면 카드를 숨김. 열품타 = 기간 합계 − 앱 시간(겹친 건 이미 앱 쪽에서 뺐음)
-const AT_ICON = { en: '📖', ma: '📐', mc: '📐', id: '🗂', vt: '📝' };
+const AT_ICON = { tm: '⏱', en: '📖', ma: '📐', mc: '📐', id: '🗂', vt: '📝' };
 (function atSrcCard() {
   if (document.getElementById('secAtSrc')) return;
   document.body.insertAdjacentHTML('beforeend', `<section data-page="stats" data-ord="0.7" class="card" id="secAtSrc" data-hk="어디서 쟀나" hidden><h2>⏱ 어디서 쟀나 <small id="atSrcSub"></small></h2><div id="atSrcBody"></div></section>`);
 })();
 function atSrcHtml(d) {
   const P = d && d.period, by = (d && d.autoQuiz) || {};
-  if (!P || !atOn()) return '';
+  if (!P) return '';   // 공부 타이머 기록은 퀴즈 자동 기록을 꺼도 보임
   const days = (P.daily || []).map(x => x.date), inP = days.filter(x => by[x]);
   const app = inP.reduce((a, x) => a + by[x].minutes, 0);
   if (!app) return '';
   const yp = Math.max(0, P.total - app), tot = yp + app, pct = tot ? app / tot * 100 : 0;
   const src = {}; inP.forEach(x => Object.entries(by[x].src || {}).forEach(([k, v]) => { const g = k === 'mc' ? 'ma' : k; src[g] = (src[g] || 0) + v; }));
-  const names = { en: '영어 학습기', ma: '수학 공식 노트·카드', id: '숙어 카드', vt: '단어 회독 테스트' };
+  const names = { tm: '공부 타이머', en: '영어 학습기', ma: '수학 공식 노트·카드', id: '숙어 카드', vt: '단어 회독 테스트' };
   const rows = Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="ats-row"><span>${AT_ICON[k] || '⏱'} ${names[k] || AT_SRC[k] || k}</span><b>${hm(v)}</b></div>`).join('');
   const last = (P.daily || []).slice(-7);
   const bars = last.map(x => {
@@ -289,7 +290,7 @@ function atSrcHtml(d) {
   return `<div class="ats-split" role="img" aria-label="열품타 ${hm(yp)}, 앱 ${hm(app)}"><i class="ats-yp" style="width:${100 - pct}%"></i><i class="ats-qz" style="width:${pct}%"></i></div>
     <div class="ats-leg"><span><i class="ats-yp"></i>열품타 타이머 <b>${hm(yp)}</b></span><span><i class="ats-qz"></i>앱 <b>${hm(app)}</b> · ${Math.round(pct)}%</span></div>
     <div class="ats-rows">${rows}</div>
-    <p class="mute ats-note">열품타 타이머와 겹친 시간은 한 번만 셌어요</p>
+    <p class="mute ats-note">열품타 타이머와 겹친 시간은 한 번만 셌어요 · 앱 시간은 열품타 그룹·순위엔 안 올라가요</p>
     <div class="ats-h">하루씩 <small>(최근 ${last.length}일, 아래 숫자 = 앱 시간)</small></div><div class="ats-days">${bars}</div>`;
 }
 if (typeof render === 'function') {
@@ -306,7 +307,7 @@ if (typeof render === 'function') {
 
 // ---- 🏠 홈 '오늘 한눈에' 안 '⏱ 앱 순공' 한 칸 (제안 6 B안, 2026-12-21 Yoon 고름)
 // ✏️ 편집에서 숨기기·순서 바꾸기 (HC_ROWS 'appt'), 누르면 기록 › 통계 '어디서 쟀나' 카드로
-const AT_SHORT = { en: '영어', ma: '수학', id: '숙어', vt: '테스트' };
+const AT_SHORT = { tm: '타이머', en: '영어', ma: '수학', id: '숙어', vt: '테스트' };
 function atHomeRow(d) {
   const day = ((raw && raw.me && raw.me.full_timeline_of_the_day) || {}).date || d.period.end;
   const o = (d.autoQuiz || {})[day], src = {};
@@ -325,7 +326,7 @@ if (typeof renderHomeCard === 'function') {
     _atHome.apply(this, arguments);
     try {
       const box = document.getElementById('homeBody'), hc = document.getElementById('homeCard');
-      if (!box || !hc || hc.hidden || !d || !d.period || !atOn() || box.querySelector('.hc-appt')) return;
+      if (!box || !hc || hc.hidden || !d || !d.period || box.querySelector('.hc-appt')) return;
       const after = box.querySelector(':scope > .hc-books') || (box.querySelector(':scope > .hc-sec a[href="#todo"]') || {}).closest?.('.hc-sec');
       if (after) after.insertAdjacentHTML('afterend', atHomeRow(d)); else box.insertAdjacentHTML('beforeend', atHomeRow(d));
       // 기록 › 통계로 가서 '어디서 쟀나' 카드까지 내려 줌

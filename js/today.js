@@ -264,21 +264,18 @@ function backupData() {
 }
 const BK_NAMES = { 'yp-books': '교재', 'yp-test-done': '교재', 'yp-scores': '모의고사', 'yp-tt': '내 시간표', 'yp-tt-tpl': '내 시간표', 'yp-plan': '내 계획', 'yp-goals': '목표', 'yp-subj-goals': '목표', 'yp-dday-target': '목표', 'yp-settings': '설정', 'yp-mood': '컨디션', 'yp-learn': '복습', 'yp-rev-done': '복습', 'yp-grp-hist': '그룹 순위 기록', 'yp-cheer-seen': '응원', 'yp-cheer-pick': '응원', 'gq2-state': '문법 퀴즈', 'gq2-att': '문법 퀴즈', 'gq2-banks': '문법 퀴즈', 'gq2-extra': '문법 퀴즈', 'mq-state': '수학 공식 카드', 'mq-att': '수학 공식 카드', 'tfq-v1': '수학 공식 노트', 'tfx-v1': '수학 오답·유형' };
 Object.assign(BK_NAMES, { 'yp-books-queue': '교재', 'yp-books-seed': '교재', 'yp-lec': '강의', 'yp-lec-seed': '강의', 'yp-lec-seed2': '강의',
-  'yp-subject-colors2': '설정', 'yp-range': '설정', 'yp-home-view': '설정', 'yp-t5': '설정', 'yp-todo-subj': '설정', 'yp-learn-subj': '설정', 'yp-cl-seen': '설정', 'yp-backup-snooze': '설정' });
+  'yp-subject-colors2': '설정', 'yp-range': '설정', 'yp-home-view': '설정', 'yp-t5': '설정', 'yp-todo-subj': '설정', 'yp-learn-subj': '설정', 'yp-cl-seen': '설정', 'yp-backup-snooze': '설정',
+  'yp-auto': '앱 순공 기록', 'yp-timer': '공부 타이머', 'yp-tm-brk': '공부 타이머', 'yp-tm-subs': '공부 타이머', 'yp-tm-wake': '공부 타이머', 'yp-push': '알림 설정' });
 const BK_PRE_NAMES = [['yp-col-', '설정'], ['gq2-', '문법 퀴즈'], ['mq-', '수학 공식 카드'], ['tfq-', '수학 공식 노트'], ['tfx-', '수학 오답·유형']];   // 이름 뒤에 번호·과목이 붙거나 퀴즈가 새로 만드는 기록
 const bkName = k => BK_NAMES[k] || (BK_PRE_NAMES.find(([p]) => k.startsWith(p)) || [])[1] || '기타';
 const bkNames = keys => [...new Set(keys.map(bkName))].join('·');
 function settingsExtra() {
   const sb = $('setBody'); if (!sb) return;
   const B = backupData(), names = bkNames(Object.keys(B.data));
-  const canBadge = 'setAppBadge' in navigator;
   sb.insertAdjacentHTML('beforeend', `<div class="set-group"><h3>💾 백업</h3>
       <div class="set-row"><div><div>파일로 저장</div><div class="d">${names ? '앱에서 직접 넣은 기록 전부 (열품타 키는 빼고)' : '저장할 기록이 아직 없어요'}</div></div><button class="btn" id="bkOut">저장</button></div>
       <div class="set-row last"><div><div>파일에서 불러오기</div><div class="d">다른 폰이나 예전에 저장한 백업 파일</div></div><button class="btn" id="bkIn">불러오기</button></div>
-      <input type="file" id="bkFile" accept=".json,application/json" hidden><div id="bkMsg"></div></div>
-    <div class="set-group"><h3>🔔 앱 아이콘 숫자</h3>
-      <div class="set-row last"><div><div>오늘 남은 할 일 개수</div><div class="d">${canBadge ? '홈 화면 앱 아이콘에 빨간 숫자로 보여요. 처음 켤 때 알림 허용을 물어봐요' : '이 브라우저에선 안 돼요. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서 돼요'}</div></div>
-      <input type="checkbox" class="sw" id="sBadge" ${SET.badge ? 'checked' : ''} ${canBadge ? '' : 'disabled'} aria-label="앱 아이콘 숫자"></div><div id="badgeMsg"></div></div>`);
+      <input type="file" id="bkFile" accept=".json,application/json" hidden><div id="bkMsg"></div></div>`);
   $('bkOut').onclick = async () => {
     const json = JSON.stringify(backupData(), null, 1), name = `공부통계-백업-${(data && data.period.end) || new Date().toISOString().slice(0, 10)}.json`;
     const file = new File([json], name, { type: 'application/json' });
@@ -298,15 +295,8 @@ function settingsExtra() {
     $('bkNo').onclick = () => { $('bkMsg').innerHTML = ''; e.target.value = ''; };
     $('bkYes').onclick = () => { keys.forEach(k => localStorage.setItem(k, String(B2.data[k]))); location.reload(); };
   };
-  $('sBadge').onchange = async e => {
-    const on = e.target.checked;
-    if (!on) { saveSet({ badge: false }); try { await navigator.clearAppBadge(); } catch {} return; }
-    let perm = 'granted';
-    if ('Notification' in window && Notification.permission !== 'granted') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
-    if (perm !== 'granted') { e.target.checked = false; $('badgeMsg').innerHTML = '<div class="step"><span>알림 허용이 꺼져 있어서 숫자를 띄울 수 없어요. 아이폰 설정 › 알림 › 공부통계에서 켜 주세요.</span></div>'; return; }
-    saveSet({ badge: true }); if (data) renderTodayList(data);
-    $('badgeMsg').innerHTML = '<div class="step"><span>✓ 켰어요. 앱을 열 때마다 숫자가 바뀌어요.</span></div>';
-  };
+  // 🔔 앱 아이콘 숫자 스위치는 feat-push.js 의 '🔔 알림' 묶음으로 옮김 (2026-12-21)
+  if (typeof pushSettings === 'function') pushSettings();
   if (typeof settingsMore === 'function') settingsMore();   // 숨긴 카드
   if (typeof settingsMore7 === 'function') settingsMore7();   // 마지막 백업
 }

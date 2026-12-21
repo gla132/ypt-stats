@@ -362,6 +362,8 @@ function renderGroup(g, info, d) {
     <div class="g-sub">${all.length}명 중 <b style="color:var(--ink)">${rank}위</b></div>
     <div class="g-track"><i style="width:${pct(mine)}"></i></div>
     <div class="g-line"><span>나 ${hm(mine)}</span><span>1위 ${hm(topMin)}</span></div>
+    ${(() => { const by = d.autoQuiz || {}, ws = d.week && d.week.start; const m = ws ? Object.entries(by).filter(([k]) => k >= ws).reduce((t, [, o]) => t + o.minutes, 0) : 0;
+      return m ? `<div class="g-line g-app" style="color:var(--mute);margin-top:2px"><span>⏱ 내 시간에 앱 기록 ${hm(m)} 포함 · 열품타 그룹엔 안 올라가요</span></div>` : ''; })()}
     <div class="g-line" style="color:var(--mute);margin-top:2px"><span>그룹 평균 ${hm(avgAll)}</span><span>${rank === 1 ? '내가 1위예요!' : above ? `한 단계 위까지 ${hm(above.min - mine)}` : ''}</span></div>
   </div>`;
 }
