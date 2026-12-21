@@ -188,17 +188,25 @@ function atLine() {
     : `⏱️ 퀴즈 시간 자동 기록이 꺼져 있어요 · <button type="button" class="linkbtn" data-at-toggle>켜기</button>`;
   document.querySelectorAll('.at-line').forEach(p => { p.innerHTML = txt; });
 }
-function atRedraw() { if (raw && typeof show === 'function') { try { show(); } catch (e) { console.warn(e); } } }
+let atStale = false;   // 퀴즈 기록이 바뀌었는데 아직 통계를 다시 계산하지 않음
+function atRedraw() { atStale = false; if (raw && typeof show === 'function') { try { show(); } catch (e) { console.warn(e); } } }
 // 기록이 바뀌면 1분에 한 번만 통계를 다시 그림 (퀴즈 푸는 중에 화면이 자꾸 깜빡이지 않게)
 let atTimer = null;
 function atDirty() {
+  atStale = true;
   atLine();
   if (atTimer) return;
   atTimer = setTimeout(() => { atTimer = null; if (!atBusyPage()) atRedraw(); }, 60e3);
 }
 // 퀴즈 화면(#quiz)·진도 탭(공식 노트가 있는 곳)에 있는 동안은 다시 그리지 않고, 나올 때 한 번 그림
 const atBusyPage = () => ['quiz', 'study', 'mathq'].includes(location.hash.slice(1));
-window.addEventListener('hashchange', () => { if (!atBusyPage()) atRedraw(); });
+// (12-21 속도) 탭을 바꿀 때마다 통계를 통째로 다시 계산·그리던 것을 줄임: 페이지 탭은 app.js route()가 이미 한 번 그림.
+//   다시 계산은 퀴즈 기록이 바뀌었을 때(atStale)와 홈으로 올 때(route가 홈은 안 그림)만
+window.addEventListener('hashchange', () => {
+  if (atBusyPage()) return;
+  const id = location.hash.slice(1);
+  if (atStale || !id || (typeof PAGES !== 'undefined' && !PAGES.some(p => p.id === id))) atRedraw();
+});
 
 // ---- 📝 단어 회독 테스트 (종이로 푸는 테스트라 만짐 대신 '시작~점수 고를 때'를 잼)
 // 할 일의 단어 테스트 줄 아래 '⏱ 시간 재며 풀기' → 점수를 고르거나 '그만'을 누르면 yp-auto에 한 덩어리로 들어감
