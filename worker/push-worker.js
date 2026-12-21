@@ -6,7 +6,7 @@
 //  3-2) 타이머 시작·쉬기·재개 때 '🔵 문법 공부 중 · 02:07부터' 알림 한 번(설정 live 스위치). 1분마다 갱신은 아이폰에서 쌓여 안 함
 //  4) 오늘 공부 합계·지금 재는 과목을 적어 두고 Scriptable 위젯이 읽게 함 (GET /day)
 // 만드는 법: /mnt/project-files/notes/알림서버-만들기.md (Cloudflare 화면에서 이 파일을 통째로 붙여 넣기)
-// 필요한 것: KV 이름공간 하나를 'KV' 이름으로 연결 + 크론 트리거 '* * * * *'
+// 필요한 것: KV 이름공간 하나를 'KV' 이름으로 연결 + 크론 트리거 '*/5 * * * *' (5분마다: 아침·밤·타이머 끝 알림용. 시작·쉬기 알림은 앱이 /day 를 보낼 때 바로 나감)
 // 비밀 키는 따로 넣을 필요 없음: 처음 불릴 때 서버가 VAPID 키를 만들어 KV 에 저장함
 // 무료 한도 안: 크론 1분마다 KV 읽기 1번(하루 1,440번 / 한도 10만), 쓰기는 바뀔 때만
 
@@ -87,7 +87,7 @@ function due(u, now) {
   }
   // 타이머 알림(tag 'live'): 아이폰은 같은 tag 로 조용히 바꾸거나 옛 알림을 닫는 게 안 돼서 쌓임 → 1분마다 보내지 않고
   // 상태가 바뀔 때(시작·쉬기·다시 시작)만 한 번 보냄. 시간은 '몇 분째'가 아니라 시작 시각으로 적어 낡아도 틀리지 않게 함. 지금 시간은 위젯이 보여 줌
-  const C = D.cur, live = P.live === true && D.date === today && C && now - C.since < 8 * 3600e3;
+  const C = D.cur, live = P.live === true && P.liveLocal === false && D.date === today && C && now - C.since < 8 * 3600e3;
   const key = live ? `${C.on ? 1 : 0}${C.since}` : null;
   if (live && u.liveFor !== key) {
     const dot = { '문법': '🔵', '단어': '🟢', '독해': '🟣', '수학': '🟠' }, sub = C.sub || '공부';
@@ -95,11 +95,10 @@ function due(u, now) {
     const clock = hhmm(new Date(C.since + KST));
     const tot = Math.floor(D.total || 0);
     const pct = D.goal ? Math.min(100, Math.round(tot / D.goal * 100)) : null;
-    const n = pct == null ? 0 : Math.round(pct / 10);
-    const l2 = `오늘 총 ${hmTxt(tot)}${pct == null ? '' : ` · 목표 ${pct}% ${'●'.repeat(n)}${'○'.repeat(10 - n)}`}`;
-    const l3 = C.on && (D.brk || 0) > 0 ? `☕ 오늘 쉰 시간 ${hmTxt(Math.floor(D.brk))}` : '';
-    out.push({ title: C.on ? `${ic} ${sub} 공부 중 · ${clock}부터` : `☕ 쉬는 중 · ${clock}부터`,
-      body: [l2, l3].filter(Boolean).join('\n'), tag: 'live', silent: !C.on, badge });
+    const brk = Math.floor(D.brk || 0);
+    const l2 = `⏱ ${hmTxt(tot)}${pct == null ? '' : ` (${pct}%)`}${brk > 0 ? ` · ☕ ${hmTxt(brk)}` : ''}`;
+    out.push({ title: C.on ? `${ic} ${sub} · ${clock}부터` : `☕ 쉬는 중 · ${clock}부터`,
+      body: l2, tag: 'live', silent: !C.on, badge });
     u.liveFor = key;
   } else if (!live && u.liveFor) u.liveFor = null;
   if (P.am && t >= (P.amAt || '08:00') && t < '12:00' && u.sentAm !== today) {
@@ -116,7 +115,7 @@ function due(u, now) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, '') || '/';
     const S = await load(env);
@@ -142,7 +141,16 @@ export default {
     }
     else if (path === '/off') delete S.users[uid];
     else return json({ error: 'not found' }, 404);
+    // 앱이 오늘 상태(시작·쉬기·재개 포함)를 알려 오면 크론(최대 1분)을 기다리지 않고 바로 알림을 보냄
+    let msgs = [];
+    if (path === '/day' && u.sub) msgs = due(u, Date.now());
     await save(env, S);
+    if (msgs.length) ctx.waitUntil((async () => {
+      for (const m of msgs) {
+        const st = await send(await vapid(env, S), u.sub, m).catch(() => 0);
+        if (st === 404 || st === 410) { const S2 = await load(env); if (S2.users[uid]) { delete S2.users[uid].sub; await save(env, S2); } break; }
+      }
+    })());
     return json({ ok: true });
   },
   async scheduled(ev, env, ctx) {

@@ -50,7 +50,7 @@ function tmSched(st) {
   if (st.on) pushTimer({ at: st.s + tmFocus() * 60e3, kind: 'focus', sub: st.sub, min: tmFocus() });
   else pushTimer({ at: st.bs + tmBreak() * 60e3, kind: 'break', sub: st.sub, min: tmBreak() });
 }
-function tmChanged() { tmDraw(); tmFab(); if (typeof atDirty === 'function') atDirty(); if (typeof pushDay === 'function') pushDay(true); if (typeof pushLiveClose === 'function') { const c = tmGet(); if (!c || !c.on) pushLiveClose(); } }
+function tmChanged() { tmDraw(); tmFab(); if (typeof atDirty === 'function') atDirty(); if (typeof pushDay === 'function') pushDay(true); if (typeof pushLiveLocal === 'function') pushLiveLocal(); if (typeof pushLiveClose === 'function') { const c = tmGet(); if (!c) pushLiveClose(); } }
 
 // ---- 동작
 function tmStart(sub) {
