@@ -3,6 +3,7 @@
 //  1) 앱이 알려 준 '타이머 끝 시각'이 되면 잠금 화면 알림을 보냄 (1분마다 깨어나 확인)
 //  2) 아침 계획(기본 08:00)·밤 목표 남음(기본 22:00) 알림 (한국 시간)
 //  3) 알림을 보낼 때 앱 아이콘 숫자(남은 할 일)도 같이 바꿈
+//  3-2) 타이머 재는 동안 '문법 공부 중 · 1시간 5분' 알림을 1분마다 같은 tag 로 조용히 교체(설정 live 스위치)
 //  4) 오늘 공부 합계·지금 재는 과목을 적어 두고 Scriptable 위젯이 읽게 함 (GET /day)
 // 만드는 법: /mnt/project-files/notes/알림서버-만들기.md (Cloudflare 화면에서 이 파일을 통째로 붙여 넣기)
 // 필요한 것: KV 이름공간 하나를 'KV' 이름으로 연결 + 크론 트리거 '* * * * *'
@@ -84,6 +85,13 @@ function due(u, now) {
       : { title: `⏰ ${T.sub || '공부'} ${T.min}분 집중 완료`, body: '잘했어요! 잠깐 쉬어도 돼요. 쉬기를 누르면 쉬는 시간도 재요.', tag: 'tm', badge });
     u.timer = null;
   }
+  // 타이머 알림 한 줄: 재는 중이면 같은 tag 로 1분마다 조용히 교체(시작 때 한 번만 소리). 8시간 넘으면 멈춤(앱이 꺼진 채 남은 경우)
+  const C = D.cur, live = P.live === true && D.date === today && C && C.on && now - C.since < 8 * 3600e3;
+  if (live) {
+    const m = Math.max(0, Math.floor((now - C.since) / 60e3));
+    out.push({ title: `${C.sub || '공부'} 공부 중 · ${hmTxt(m)}`, body: '', tag: 'live', silent: u.liveFor === C.since, badge });
+    u.liveFor = C.since;
+  } else if (u.liveFor) u.liveFor = null;
   if (P.am && t >= (P.amAt || '08:00') && t < '12:00' && u.sentAm !== today) {
     u.sentAm = today;
     const n = D.date === today ? D.todo : D.todoNext;
@@ -132,9 +140,9 @@ export default {
     const now = Date.now(); let changed = false;
     for (const [uid, u] of Object.entries(S.users)) {
       if (!u.sub) continue;
-      const before = JSON.stringify([u.timer, u.sentAm, u.sentPm]);
+      const before = JSON.stringify([u.timer, u.sentAm, u.sentPm, u.liveFor]);
       const msgs = due(u, now);
-      if (JSON.stringify([u.timer, u.sentAm, u.sentPm]) !== before) changed = true;
+      if (JSON.stringify([u.timer, u.sentAm, u.sentPm, u.liveFor]) !== before) changed = true;
       for (const m of msgs) {
         const st = await send(S.vapid, u.sub, m).catch(() => 0);
         if (st === 404 || st === 410) { delete u.sub; changed = true; break; }

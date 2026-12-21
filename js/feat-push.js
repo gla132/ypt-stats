@@ -2,15 +2,16 @@
 // - 보내는 곳: Yoon의 Cloudflare Workers 무료 서버(worker/push-worker.js). 주소를 설정에 한 번 넣으면 켜짐
 // - 저장 yp-push {url, uid, ok(구독됨), tm, am, amAt, pm, pmAt}. uid = 이 폰 이름표(무작위)
 // - 타이머 끝·쉬는 시간 끝(feat-timer.js가 pushTimer 부름), 아침 계획, 밤 목표 남음. 알림 올 때 아이콘 숫자도 바꿈(아이콘 숫자 켠 경우)
+// - 타이머 알림 한 줄(live 스위치, 기본 꺼짐): 서버가 day.cur 를 보고 1분마다 보냄
 // - 오늘 합계·지금 재는 과목을 서버에 적어 둠(pushDay) → Scriptable 위젯이 읽음
 // - 아이폰은 홈 화면에 추가한 앱(iOS 16.4+)에서 버튼을 눌러야 허용 창이 뜸
 const PU_KEY = 'yp-push';
-const puGet = () => Object.assign({ tm: true, am: true, amAt: '08:00', pm: true, pmAt: '22:00' }, (() => { try { return JSON.parse(localStorage.getItem(PU_KEY)) || {}; } catch { return {}; } })());
+const puGet = () => Object.assign({ tm: true, live: false, am: true, amAt: '08:00', pm: true, pmAt: '22:00' }, (() => { try { return JSON.parse(localStorage.getItem(PU_KEY)) || {}; } catch { return {}; } })());
 const puSet = patch => { const P = Object.assign(puGet(), patch); localStorage.setItem(PU_KEY, JSON.stringify(P)); return P; };
 const puUid = () => { let P = puGet(); if (!P.uid) P = puSet({ uid: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^a-z0-9-]/gi, '') }); return P.uid; };
 const puUrl = () => (puGet().url || '').replace(/\/+$/, '');
 const puCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const puPrefs = P => ({ tm: P.tm, am: P.am, amAt: P.amAt, pm: P.pm, pmAt: P.pmAt });
+const puPrefs = P => ({ tm: P.tm, live: P.live, am: P.am, amAt: P.amAt, pm: P.pm, pmAt: P.pmAt });
 async function puPost(path, body) {
   const u = puUrl(); if (!u) throw new Error('no url');
   const r = await fetch(u + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ uid: puUid() }, body)) });
@@ -56,6 +57,10 @@ function puWeek() {
   } catch (e) { console.warn('puWeek', e); }
   return out;
 }
+// 타이머 알림 한 줄(tag 'live'): 서버가 재는 동안 1분마다 같은 tag로 조용히 교체함. 쉬기·끝내기 때 앱이 직접 닫음
+function pushLiveClose() {
+  try { if (!('serviceWorker' in navigator)) return; navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'live' }).then(L => L.forEach(n => n.close()))).catch(() => {}); } catch {}
+}
 // 오늘 합계·남은 할 일·지금 재는 과목 → 서버 (10분에 한 번, 앱을 내릴 때는 바로)
 let puDayAt = 0;
 function pushDay(force) {
@@ -85,6 +90,7 @@ function pushSettings() {
   const time = (k, v) => `<input type="time" class="pu-time" data-pu-t="${k}" value="${v}" aria-label="알림 시각">`;
   sb.insertAdjacentHTML('afterbegin', `<div class="set-group" id="puGroup"><h3>🔔 알림 <span class="d" style="font-weight:400">· 홈 화면 앱에서만 돼요</span></h3>
     ${sw('tm', '⏱ 타이머 끝·쉬는 시간 끝', `집중 목표(설정 › 목표 집중 길이)·쉬는 시간 ${tmBreak()}분이 되면`)}
+    ${sw('live', '⏱ 타이머 알림 한 줄', '재는 동안 잠금 화면에 "문법 공부 중 · 1시간 5분"을 1분마다 조용히 바꿔요. 시작할 때만 소리')}
     ${sw('am', '☀️ 아침 계획', `매일 ${time('amAt', P.amAt)} · 오늘 할 일 개수·목표`)}
     ${sw('pm', '🌙 목표 남음', `매일 ${time('pmAt', P.pmAt)} · 하루 목표를 못 채웠을 때만`)}
     <div class="set-row"><div><div>🔴 아이콘 숫자</div><div class="d">${canBadge ? '오늘 남은 할 일 개수. 알림이 올 때도 바뀌어요' : '이 브라우저에선 안 돼요. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서 돼요'}</div></div>
