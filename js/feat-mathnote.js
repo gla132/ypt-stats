@@ -4,14 +4,17 @@
 // - 기록은 학습기가 폰에 직접 저장: tfq-v1 {s:{공식ID:{c,w,t}}, wrong:[ID], log:[{d,bk,mode,ok,n}], pref} — 앱은 읽기만
 const MN_SRC = 'mathquiz/index.html';
 const MN_BOOKS = [['df', '미분학'], ['in', '적분학'], ['sr', '급수'], ['la', '선형대수'], ['mv', '다변수미적분'], ['em', '공학수학']];
-let MN_IDS = null;   // 학습기 공식 ID 목록 (mathquiz/index.html에서 한 번 읽음)
+let MN_IDS = null;   // 학습기 공식 ID 목록: mathquiz/ids.json(동기화 때 tools/make_lists.py가 만듦, 1KB). 없으면 mathquiz/index.html(86KB)에서 읽음
 
 function mnRead() { try { return JSON.parse(localStorage.getItem('tfq-v1')) || {}; } catch { return {}; } }
 function mnLoadIds() {
   if (MN_IDS || mnLoadIds.busy) return; mnLoadIds.busy = true;
-  fetch(MN_SRC).then(r => r.text()).then(t => {
-    const m = t.split('id="data">')[1]; if (!m) return;
-    MN_IDS = m.split('</script>')[0].trim().split('\n').map(l => l.split('@@')[0]).filter(x => /^[A-Z]{2}-\d\d$/.test(x));
+  const fromHtml = () => fetch(MN_SRC).then(r => r.text()).then(t => {
+    const m = t.split('id="data">')[1]; if (!m) return null;
+    return m.split('</script>')[0].trim().split('\n').map(l => l.split('@@')[0]).filter(x => /^[A-Z]{2}-\d\d$/.test(x));
+  });
+  fetch('mathquiz/ids.json').then(r => r.ok ? r.json() : null).catch(() => null).then(o => (o && o.ids && o.ids.length ? o.ids : fromHtml())).then(ids => {
+    if (!ids) return; MN_IDS = ids;
     mnRender(); if (typeof renderLearnStats === 'function') renderLearnStats();
     if (typeof t5RenderLearn === 'function') t5RenderLearn();   // 진도 맨 위 '바로 풀기' 수학 칸도 실제 공식 수로
   }).catch(() => {});

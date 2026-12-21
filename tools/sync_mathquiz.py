@@ -83,6 +83,9 @@ def main() -> int:
     for n, b in outs.items():
         (DEST / n).write_bytes(b)
     sw_files(sorted(extra))
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_lists
+    make_lists.math_ids()   # mathquiz/ids.json: 앱이 공식 수를 셀 때 큰 index.html 대신 받음
     kst = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M KST")
     n = len([l for l in html.split('<script type="text/plain" id="data">', 1)[1].split("</script>", 1)[0].strip().splitlines() if "@@" in l])
     meta = {"artifact": f"https://claude.ai/artifact/{SLUG}", "version": version, "synced": kst, "formulas": n,

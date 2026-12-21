@@ -206,24 +206,31 @@ function renderRmVocab(d) {
 // 한 목록: 기본 120개(id 'i'+순번, 기록 그대로) + 내가 넣은 것 + 영어 학습기 숙어 3권(quiz/idiomlist.json) + 학습기 어휘 칸 V1~V7 요약표
 // 학습기에만 있는 숙어는 id 'q:'+이름, 어휘는 'v:'+이름. 영어가 같으면(괄호·one's·~ 빼고) 한 장으로 합침
 // 학습기에서 그 단원을 통과했으면 새 카드로는 안 띄우고 '아는 것'으로 셈. yp-rm.idiomKind = 'all'|'i'(숙어)|'v'(어휘)
-// 어휘 단원·책 이름은 학습기 파일(quiz/idioms.js·v5data.js)을 가짜 window에 돌려 읽기만 함(quiz/는 고치지 않음). 못 읽으면 숙어만
+// 어휘 단원·책 이름·어휘 칸 요약은 동기화 때 tools/make_lists.py가 quiz/idiomlist.json에 미리 적어 둠(앱이 큰 v5data.js를 받지 않게, 12-21 속도 점검)
+//   새 모양(books·vitems)이 없으면 예전처럼 학습기 파일(quiz/idioms.js·v5data.js)을 가짜 window에 돌려 읽음(quiz/는 고치지 않음). 못 읽으면 숙어만
 let rmIdiomLearn = [], rmIdiomBooks = {}, rmIdiomD = null;
-Promise.all([
-  fetch('quiz/idiomlist.json').then(r => r.ok ? r.json() : null).catch(() => null),
-  Promise.all(['quiz/idioms.js', 'quiz/v5data.js'].map(f => fetch(f).then(r => r.ok ? r.text() : '').catch(() => ''))).then(T => {
+function rmIdiomOld(o) {
+  return Promise.all(['quiz/idioms.js', 'quiz/v5data.js'].map(f => fetch(f).then(r => r.ok ? r.text() : '').catch(() => ''))).then(T => {
     const W = { BOOKS: [], PREUNITS: [], DIFF: {} };
     T.forEach(t => { try { if (t) new Function('window', t)(W); } catch (e) {} });
-    return W;
-  }),
-]).then(([o, W]) => {
-  const U = {}, items = [], bk = {}, isV = b => b.subject !== '숙어' && b.cat === '어휘·숙어';
-  (W.PREUNITS || []).forEach(u => { U[u.id] = u; });
-  (W.BOOKS || []).filter(b => b.subject === '숙어' || isV(b)).forEach(b => { bk[b.id] = { t: b.title || b.id, units: b.units || [], v: isV(b) }; });
-  ((o && o.items) || []).forEach(x => items.push(Object.assign({}, x, { un: (U[x.u] || {}).name || '' })));
-  Object.entries(bk).filter(([, b]) => b.v).forEach(([id, b]) => b.units.forEach(u => {
-    const n = U[u]; if (!n || /문맥/.test(n.name || '')) return;   // V8 문맥 빈칸(신호어)은 외울 카드가 아니라 뺌
-    (n.sum || []).forEach(([e, k]) => items.push({ e, k, u, un: n.name || '', b: id, t: 'v' }));
-  }));
+    const U = {}, items = [], bk = {}, isV = b => b.subject !== '숙어' && b.cat === '어휘·숙어';
+    (W.PREUNITS || []).forEach(u => { U[u.id] = u; });
+    (W.BOOKS || []).filter(b => b.subject === '숙어' || isV(b)).forEach(b => { bk[b.id] = { t: b.title || b.id, units: b.units || [], v: isV(b) }; });
+    ((o && o.items) || []).forEach(x => items.push(Object.assign({}, x, { un: (U[x.u] || {}).name || '' })));
+    Object.entries(bk).filter(([, b]) => b.v).forEach(([id, b]) => b.units.forEach(u => {
+      const n = U[u]; if (!n || /문맥/.test(n.name || '')) return;   // V8 문맥 빈칸(신호어)은 외울 카드가 아니라 뺌
+      (n.sum || []).forEach(([e, k]) => items.push({ e, k, u, un: n.name || '', b: id, t: 'v' }));
+    }));
+    return { items, bk };
+  });
+}
+fetch('quiz/idiomlist.json').then(r => r.ok ? r.json() : null).catch(() => null).then(o => {
+  if (o && o.books && o.vitems) {
+    const bk = {}; Object.entries(o.books).forEach(([id, b]) => { bk[id] = Object.assign({}, b, { v: !!b.v }); });
+    return { items: (o.items || []).concat(o.vitems), bk };
+  }
+  return rmIdiomOld(o);
+}).then(({ items, bk }) => {
   rmIdiomLearn = items; rmIdiomBooks = bk;
   if (rmIdiomD) renderRmIdiom(rmIdiomD);
 });

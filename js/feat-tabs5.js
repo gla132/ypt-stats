@@ -129,7 +129,7 @@ function t5QuizLoad(cb) {
 // 학습기 문항 목록(quiz/bank.js)을 앱 전역과 안 섞이게 따로 읽음
 let t5BankP = null;
 function t5Bank() {
-  if (!t5BankP) t5BankP = fetch('quiz/bank.js').then(r => r.text()).then(t => { const w = {}; new Function('window', t)(w); return w; }).catch(() => ({}));
+  if (!t5BankP) t5BankP = (typeof quizBank === 'function' ? quizBank() : fetch('quiz/bank.js').then(r => r.text()).then(t => { const w = {}; new Function('window', t)(w); return w; })).catch(() => ({}));
   return t5BankP;
 }
 function t5QuizRead(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }

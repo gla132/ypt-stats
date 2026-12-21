@@ -51,6 +51,11 @@ function lsLoadBank(src) {   // 문항 유형·난이도를 알려고 퀴즈 문
   if (window.BANK || !src.bank || lsLoadBank.busy) return;
   lsLoadBank.busy = true;
   const list = [].concat(src.bank), next = () => { const u = list.shift(); if (!u) return renderLearnStats();   // 순서대로 (bank2.js는 bank.js 뒤)
+    if (u === 'quiz/bank.js' && typeof quizBank === 'function') {   // (12-21 속도) feat-quiz.js가 이미 읽은 것을 복사해 씀(같은 파일을 또 받지 않음)
+      quizBank().then(w => { ['BANK', 'DIFF', 'FREQ', 'HOT', 'PLANNED'].forEach(k => { if (w[k] !== undefined && window[k] === undefined) window[k] = JSON.parse(JSON.stringify(w[k])); }); })
+        .catch(() => {}).then(next);
+      return;
+    }
     const s = document.createElement('script'); s.src = u; s.onload = next; s.onerror = next; document.head.appendChild(s); };
   next();
 }

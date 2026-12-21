@@ -126,9 +126,18 @@ function quizWeakUnits() {
 //   그 단원 TEST 전체를 이미 권하면(약한 단원) 따로 줄을 만들지 않고 그 줄 이름 끝에 (특히 '함정')을 붙임.
 //   이유 칸(.why)은 한 줄로 나오므로 짧게, 함정 이름은 할 일 이름 쪽에.
 let QZ_HOT = (quizRead('yp-qz-hot') || {}).hot || null;
+// (12-21 속도) quiz/bank.js는 앱에서 한 번만 받아 한 번만 읽음: 여기(함정 이름)·feat-tabs5.js t5Bank·learn-stats.js lsLoadBank가 같이 씀
+//   돌려주는 w는 여러 곳이 같이 보니 고치지 말고 읽기만 (window.BANK에 넣을 땐 learn-stats가 복사본을 씀)
+let QZ_BANK_P = null;
+function quizBank() {
+  if (!QZ_BANK_P) QZ_BANK_P = fetch('quiz/bank.js').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => {
+    const w = {}; new Function('window', t)(w); Object.defineProperty(w, '_len', { value: t.length }); return w;
+  });
+  return QZ_BANK_P;
+}
 function quizLoadHot() {
-  fetch('quiz/bank.js').then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => {
-    const w = {}; new Function('window', t)(w);
+  quizBank().then(w => {
+    const t = { length: w._len };
     if (!w.HOT) return;
     const hot = {};
     Object.entries(w.HOT).forEach(([u, arr]) => arr.forEach(([name, ids]) => ids.forEach(x => { hot[u + '-' + x] = name; })));
