@@ -50,10 +50,14 @@ function p21HookFrame() {
 //   틀린 기록(gq2-att, 김영 문법) 전부에서 함정 이름(quiz/bank.js HOT, feat-quiz.js가 읽어 둔 QZ_HOT)별로 틀린 횟수를 셈. 2번 이상만.
 function p21Traps() {
   if (typeof QZ_HOT === 'undefined' || !QZ_HOT) return [];
-  const by = {};
-  (p21Read('gq2-att', []) || []).filter(a => a && (!a.book || a.book === 'kimyoung')).forEach(a => (a.answers || []).forEach(r => {
+  const by = {}, att = (p21Read('gq2-att', []) || []).filter(a => a && (!a.book || a.book === 'kimyoung'));
+  // (다음 제안 1) 함정 모아 풀기(mode point)를 다 맞힌 때 → 그 함정은 그 뒤에 또 틀린 것만 셈(그 전 틀린 건 '해결됨')
+  const okAt = {};
+  att.filter(a => a.mode === 'point' && a.total && a.score === a.total).forEach(a => (a.answers || []).forEach(r => { const n = QZ_HOT[r.qid]; if (n) okAt[n] = Math.max(okAt[n] || 0, a.ts || 0); }));
+  p21Traps.solved = Object.keys(okAt).length;
+  att.forEach(a => (a.answers || []).forEach(r => {
     if (r.ok) return;
-    const name = QZ_HOT[r.qid]; if (!name) return;
+    const name = QZ_HOT[r.qid]; if (!name || (okAt[name] && (a.ts || 0) <= okAt[name])) return;
     const u = r.qid.slice(0, r.qid.indexOf('-')), g = by[name] = by[name] || { name, n: 0, us: {}, ts: 0 };
     g.n++; g.us[u] = (g.us[u] || 0) + 1; g.ts = Math.max(g.ts, a.ts || 0);
   }));
@@ -84,10 +88,15 @@ function p21TrapCard() {
   const sec = document.getElementById('secQuiz'); if (!sec) return;
   let box = document.getElementById('p21Trap');
   const T = p21Traps();
-  if (!T.length) { if (box) box.remove(); return; }
+  if (!T.length) {
+    if (!p21Traps.solved) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'p21Trap'; box.className = 'p21-trap'; sec.prepend(box); }
+    box.innerHTML = `<div class="p21-th"><b>🪤 자주 걸리는 함정</b><span>✓ 해결 ${p21Traps.solved}개</span></div><p class="p21-ok">2번 이상 틀린 함정이 이제 없어요. 다 맞혀서 내린 함정은 또 틀리면 다시 나와요.</p>`;
+    return;
+  }
   if (!box) { box = document.createElement('div'); box.id = 'p21Trap'; box.className = 'p21-trap'; sec.prepend(box); }
   const max = T[0].n;
-  box.innerHTML = `<div class="p21-th"><b>🪤 자주 걸리는 함정</b><span>2번 이상 틀린 것</span></div>`
+  box.innerHTML = `<div class="p21-th"><b>🪤 자주 걸리는 함정</b><span>2번 이상 틀린 것${p21Traps.solved ? ` · ✓ 해결 ${p21Traps.solved}` : ''}</span></div>`
     + T.map((g, i) => { const us = Object.keys(g.us).sort((a, b) => g.us[b] - g.us[a]); return `<button class="p21-tr" data-i="${i}" aria-label="${esc(quizTrapShort(g.name))} 함정 문제 풀기"><span class="p21-tn">${esc(quizTrapShort(g.name))}<small>${us.join('·')}${i === 0 && g.ts ? ' · 최근 ' + p21Ago(g.ts) : ''}</small></span><span class="p21-tb"><i style="width:${Math.round(g.n / max * 100)}%"></i></span><b>${g.n}번</b></button>`; }).join('')
     + `<button class="p21-tgo" id="p21TrapAll">🪤 함정만 모아 다시 풀기 (${p21TrapQ(T)}문제)</button>`;
   document.getElementById('p21TrapAll').onclick = () => quizOpenTraps(T.flatMap(g => Object.keys(g.us).map(u => [u, g.name])));
@@ -186,9 +195,25 @@ function quizOpenUnit(book, u) {
   setTimeout(tryIt, 150);
 }
 
+// ---------- (다음 제안 2) 밤 10시~새벽 5시: 오늘 영어 아직 안 했고 어제까지 연속 기록이 있으면 홈 맨 위 한 줄
+function p21NightWarn() {
+  let el = document.getElementById('p21Night');
+  const h = new Date().getHours(), late = h >= 22 || h < 5;
+  const today = typeof tenToday === 'function' ? tenToday() : '', L = new Set(p21TenLog());
+  const n = today && !L.has(today) ? p21TenStreak(today) : 0;
+  if (!late || !n || location.hash.slice(1)) { if (el) el.hidden = true; return; }
+  if (!el) {
+    const at = document.getElementById('notice'); if (!at) return;
+    at.insertAdjacentHTML('afterend', '<button class="p21-night" id="p21Night"></button>'); el = document.getElementById('p21Night');
+    el.onclick = () => { location.hash = 'study'; };
+  }
+  el.hidden = false;
+  el.innerHTML = `🔥 오늘 영어 <b>${n}일 연속</b>이 오늘 안 하면 끊겨요 · 지금 하기 ›`;
+}
 // ---------- 붙이기
 window.addEventListener('load', () => setTimeout(() => { p21HookFrame(); p21TrapCard(); if (typeof tenRender === 'function') tenRender(); }, 1800));   // QZ_HOT(함정 이름)는 1.5초 뒤 읽힘
-window.addEventListener('hashchange', () => { if (/^(study|quiz)$/.test(location.hash.slice(1))) { p21HookFrame(); p21TrapCard(); } });
+window.addEventListener('hashchange', () => { p21NightWarn(); if (/^(study|quiz)$/.test(location.hash.slice(1))) { p21HookFrame(); p21TrapCard(); } });
+window.addEventListener('load', () => { setTimeout(p21NightWarn, 2000); setInterval(p21NightWarn, 60000); });
 window.addEventListener('storage', e => { if (e.key === 'gq2-att' || e.key === 'yp-qz-hot') p21TrapCard(); });
 window.addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.gq) setTimeout(p21TrapCard, 300); });
 (function p21Style() {
@@ -203,6 +228,8 @@ window.addEventListener('message', e => { if (e.origin === location.origin && e.
 .p21-tgo{width:100%;min-height:44px;margin-top:6px;border:0;border-radius:12px;background:#f08a00;color:#fff;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;padding:0 10px}
 .p21-goal{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--chipon);font-size:13px;color:var(--ink2)}.p21-goal b{color:var(--ink)}.p21-gb{display:block;height:6px;margin-top:6px;border-radius:99px;background:var(--line);overflow:hidden}.p21-gb i{display:block;height:100%;background:var(--blue)}
 .p21-ut{display:block;margin-top:8px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #f08a00;background:var(--card);color:#c2410c;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.p21-ok{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.p21-night{display:block;width:100%;min-height:44px;margin:0 0 10px;padding:8px 14px;border-radius:14px;border:1.5px solid #e8590c;background:var(--card);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.p21-night b{color:#e8590c}
 .p21-st{font-style:normal;color:#e8590c;font-weight:700}
 .rm-miss{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--chipon);font-size:13px}.rm-miss .btn{min-height:36px}
 .cal button .p21-en{position:absolute;left:2px;bottom:1px;font-size:9px;line-height:1}`;
