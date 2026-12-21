@@ -68,28 +68,10 @@ def main() -> int:
     t2 = re.sub(r"^  './quiz/[^\n]*,$", lambda m: line, t, count=1, flags=re.M)
     if t2 != t:
         sw.write_text(t2, encoding="utf-8")
-    # 도서 → 과목 칸(문법·논리·독해·어휘·숙어) 표: 앱의 📒 퀴즈 기록이 칸별 정답률을 낼 때 씀 (node 가 있을 때만)
-    js = r"""global.window={};const fs=require('fs'),p=process.argv[1];for(const f of fs.readdirSync(p).filter(f=>f.endsWith('.js'))){try{eval(fs.readFileSync(p+'/'+f,'utf8'))}catch(e){}}
-const c=b=>b.cat||(b.subject==='숙어'?'어휘·숙어':'문법');const o={};(window.BOOKS||[]).forEach(b=>o[b.id]=[c(b),b.title||b.id]);console.log(JSON.stringify(o))"""
-    try:
-        import subprocess
-        out = subprocess.run(["node", "-e", js, str(QUIZ)], capture_output=True, text=True, timeout=60).stdout.strip()
-        if out.startswith("{"):
-            (QUIZ / "catmap.json").write_text(out + "\n", encoding="utf-8")
-    except Exception as e:  # node 없으면 예전 표 그대로
-        print("  (과목 칸 표는 못 만듦:", e, ")")
-    # 숙어 도서 단원 요약표 → 앱 숙어 카드(js/feat-roadmap.js)와 한 목록으로 쓰는 표 (node 가 있을 때만)
-    js2 = r"""global.window={};const fs=require('fs'),p=process.argv[1];for(const f of fs.readdirSync(p).filter(f=>f.endsWith('.js'))){try{eval(fs.readFileSync(p+'/'+f,'utf8'))}catch(e){}}
-const ub={};(window.BOOKS||[]).filter(b=>b.subject==='숙어').forEach(b=>(b.units||[]).forEach(u=>ub[u]=b.id));
-const items=[];(window.PREUNITS||[]).forEach(u=>{if(!ub[u.id])return;(u.sum||[]).forEach(([e,k])=>items.push({e,k,u:u.id,b:ub[u.id]}))});
-console.log(JSON.stringify({units:Object.keys(ub).length,items}))"""
-    try:
-        import subprocess
-        out = subprocess.run(["node", "-e", js2, str(QUIZ)], capture_output=True, text=True, timeout=60).stdout.strip()
-        if out.startswith("{"):
-            (QUIZ / "idiomlist.json").write_text(out + "\n", encoding="utf-8")
-    except Exception as e:
-        print("  (숙어 목록 표는 못 만듦:", e, ")")
+    # 앱이 쓰는 작은 목록 표(과목 칸 catmap.json · 숙어·어휘 idiomlist.json): tools/make_lists.py (node 가 있을 때만)
+    sys.path.insert(0, str(ROOT / "tools"))
+    import make_lists
+    make_lists.quiz_lists()
     kst = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M KST")
     meta = {"artifact": f"https://claude.ai/artifact/{SLUG}", "version": version, "synced": kst,
             "files": sorted(new), "sha256": {n: sha(new[n]) for n in sorted(new)}}

@@ -170,8 +170,12 @@ async function yearFill(d, from) {   // 받아 둔 기록 앞쪽 달을 하나�
     }
   } finally { yearBusy = false; }
 }
+const yrOn = () => location.hash === '#calendar' || (typeof t5Here === 'function' && t5Here('stats', 'cal'));
 function renderYear(d, noFetch) {
   const box = $('yearBody'); if (!box) return;
+  // (12-21 속도) 같은 기록으로 이미 그렸으면 다시 안 그림: 탭을 바꿀 때 render가 여러 번 불려도 1년 칸 371개를 한 번만 만듦
+  const sig = d.period.end + ':' + (d.wideStart || '') + ':' + (localStorage.getItem('ypx-year') || '').length;
+  if (renderYear._d === d && box.dataset.sig === sig && box.firstChild) return;
   const end = d.period.end, M = yearMap(d);
   const start = addDays(end, -364), s0 = addDays(start, -WD.indexOf(wdOf(start)));
   const weeks = []; for (let w = s0; w <= end; w = addDays(w, 7)) weeks.push(w);
@@ -196,12 +200,14 @@ function renderYear(d, noFetch) {
     <p class="insight">${bm && bm[1] ? `가장 많이 한 달은 <b>${+bm[0].slice(5)}월 ${hm(bm[1])}</b>이에요. ` : ''}${best.n >= 7 ? `${mdy(best.a)}부터 <b>${best.n}일</b> 동안 하루도 안 쉬었어요.` : ''}${unkFrom > start ? (yearBusy ? ' 지난 기록을 받아 오는 중이에요…' : ` 빈 칸은 앱이 아직 못 받은 날이에요 (${mdy(unkFrom)}부터 있어요).`) : ''}</p>`;
   const wrap = $('yrWrap'); if (wrap) wrap.scrollLeft = wrap.scrollWidth;
   setTLDR('yearBody', `1년 ${Math.round(total / 60)}시간 · ${studied}일 · 최장 ${best.n}일 연속`);
-  if (!noFetch && unkFrom > start && (location.hash === '#calendar' || (typeof t5Here === 'function' && t5Here('stats', 'cal')))) yearFill(d, start);
+  renderYear._d = d; box.dataset.sig = sig;
+  if (!noFetch && unkFrom > start && yrOn()) yearFill(d, start);
 }
-window.addEventListener('hashchange', () => { if ((location.hash === '#calendar' || (typeof t5Here === 'function' && t5Here('stats', 'cal'))) && data) renderYear(data); });
+window.addEventListener('hashchange', () => { if (yrOn() && data) renderYear(data); });
 
+// (12-21 속도) 1년 그림은 기록 › 달력을 볼 때만 그림. 앱을 켤 때 홈에서 미리 그리지 않음(달력을 열면 hashchange·t5Apply가 그림)
 function renderStats11(d) {
-  [renderMonthCard, renderYear].forEach(f => { try { f(d); } catch (e) { console.error(e); } });
+  [renderMonthCard, d2 => { if (yrOn()) renderYear(d2); }].forEach(f => { try { f(d); } catch (e) { console.error(e); } });
 }
 const _renderMore_s11 = renderMore;
 renderMore = function (d) { _renderMore_s11(d); renderStats11(d); };
