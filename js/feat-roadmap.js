@@ -228,10 +228,10 @@ Promise.all([
   if (rmIdiomD) renderRmIdiom(rmIdiomD);
 });
 const rmIdiomKey = s => String(s || '').toLowerCase().replace(/\(.*?\)|one's|oneself|~/g, '').replace(/[^a-z]/g, '');
-// (12-21 제안 27) 앱 기본 숙어 중 학습기에 없는 65개: 공개 편입 문제지(중앙 2025·2023, 한국외대 2023, 건국 2023, 가톨릭 2022·2023, 서강 2016·2017)에서
-//   찾은 7개만 출처와 함께 남기고, 못 찾은 58개는 카드에서 뺌(외운 기록 yp-idiom은 지우지 않음, id 'i'+순번도 그대로).
+// (12-21 제안 27) 앱 기본 숙어 중 학습기에 없는 65개: 공개 편입 문제지(중앙 2025·2023, 한국외대 2023, 건국 2023, 가톨릭 2022·2023, 서강 2016·2017, 아주·홍익 2023 등)에서
+//   찾은 8개만 출처와 함께 남기고, 못 찾은 57개는 카드에서 뺌(외운 기록 yp-idiom은 지우지 않음, id 'i'+순번도 그대로).
 const RM_IDIOM_SRC = { breakdown: '서강대 2017 39번 지문', callfor: '서강대 2017 30번 보기', infavorof: '서강대 2016 20번 지문', intermsof: '중앙대 2023 39~40번 지문',
-  passout: '한국외대 2023 19~20번 지문(나누어 주다)', setout: '가톨릭대 2023 39번 지문(set out to)', takeintoaccount: '건국대 2023 39~40번 지문' };
+  passout: '한국외대 2023 19~20번 지문(나누어 주다)', setout: '가톨릭대 2023 39번 지문(set out to)', takeintoaccount: '건국대 2023 39~40번 지문', turnout: '2023 편입학전형 필기고사 인문 14번 지문(학교 표기 없는 호랭 자료)' };
 function rmIdiomAll() {
   const all = RM_IDIOMS.map(([e, k], i) => ({ id: 'i' + i, e, k, t: 'i', base: 1 })).concat(xGet('yp-idiom-custom', []).map(c => Object.assign({ mine: 1 }, c)));
   const seen = new Map(all.map(c => [rmIdiomKey(c.e), c]));
