@@ -115,7 +115,7 @@ function due(u, now) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, '') || '/';
     const S = await load(env);
@@ -141,7 +141,16 @@ export default {
     }
     else if (path === '/off') delete S.users[uid];
     else return json({ error: 'not found' }, 404);
+    // 앱이 오늘 상태(시작·쉬기·재개 포함)를 알려 오면 크론(최대 1분)을 기다리지 않고 바로 알림을 보냄
+    let msgs = [];
+    if (path === '/day' && u.sub) msgs = due(u, Date.now());
     await save(env, S);
+    if (msgs.length) ctx.waitUntil((async () => {
+      for (const m of msgs) {
+        const st = await send(await vapid(env, S), u.sub, m).catch(() => 0);
+        if (st === 404 || st === 410) { const S2 = await load(env); if (S2.users[uid]) { delete S2.users[uid].sub; await save(env, S2); } break; }
+      }
+    })());
     return json({ ok: true });
   },
   async scheduled(ev, env, ctx) {
