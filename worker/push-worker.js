@@ -87,7 +87,7 @@ function due(u, now) {
   }
   // 타이머 알림(tag 'live'): 아이폰은 같은 tag 로 조용히 바꾸거나 옛 알림을 닫는 게 안 돼서 쌓임 → 1분마다 보내지 않고
   // 상태가 바뀔 때(시작·쉬기·다시 시작)만 한 번 보냄. 시간은 '몇 분째'가 아니라 시작 시각으로 적어 낡아도 틀리지 않게 함. 지금 시간은 위젯이 보여 줌
-  const C = D.cur, live = P.live === true && D.date === today && C && now - C.since < 8 * 3600e3;
+  const C = D.cur, live = P.live === true && P.liveLocal !== true && D.date === today && C && now - C.since < 8 * 3600e3;
   const key = live ? `${C.on ? 1 : 0}${C.since}` : null;
   if (live && u.liveFor !== key) {
     const dot = { '문법': '🔵', '단어': '🟢', '독해': '🟣', '수학': '🟠' }, sub = C.sub || '공부';

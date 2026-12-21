@@ -6,12 +6,12 @@
 // - 오늘 합계·지금 재는 과목을 서버에 적어 둠(pushDay) → Scriptable 위젯이 읽음
 // - 아이폰은 홈 화면에 추가한 앱(iOS 16.4+)에서 버튼을 눌러야 허용 창이 뜸
 const PU_KEY = 'yp-push';
-const puGet = () => Object.assign({ tm: true, live: false, am: true, amAt: '08:00', pm: true, pmAt: '22:00' }, (() => { try { return JSON.parse(localStorage.getItem(PU_KEY)) || {}; } catch { return {}; } })());
+const puGet = () => Object.assign({ tm: true, live: false, liveLocal: true, am: true, amAt: '08:00', pm: true, pmAt: '22:00' }, (() => { try { return JSON.parse(localStorage.getItem(PU_KEY)) || {}; } catch { return {}; } })());
 const puSet = patch => { const P = Object.assign(puGet(), patch); localStorage.setItem(PU_KEY, JSON.stringify(P)); return P; };
 const puUid = () => { let P = puGet(); if (!P.uid) P = puSet({ uid: (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^a-z0-9-]/gi, '') }); return P.uid; };
 const puUrl = () => (puGet().url || '').replace(/\/+$/, '');
 const puCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const puPrefs = P => ({ tm: P.tm, live: P.live, am: P.am, amAt: P.amAt, pm: P.pm, pmAt: P.pmAt });
+const puPrefs = P => ({ tm: P.tm, live: P.live, liveLocal: P.liveLocal, am: P.am, amAt: P.amAt, pm: P.pm, pmAt: P.pmAt });
 async function puPost(path, body) {
   const u = puUrl(); if (!u) throw new Error('no url');
   const r = await fetch(u + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ uid: puUid() }, body)) });
@@ -57,6 +57,26 @@ function puWeek() {
   } catch (e) { console.warn('puWeek', e); }
   return out;
 }
+// 타이머 알림을 누르는 순간 폰에서 직접 띄움(서버·Apple 전달을 안 거쳐 즉시). 스위치 '⚡ 즉시'가 켜져 있을 때만, 서버는 그동안 이 알림을 안 보냄
+let puLiveKey = null;
+function pushLiveLocal() {
+  const P = puGet(); if (!P.live || !P.liveLocal || !puCan() || Notification.permission !== 'granted') return;
+  const st = typeof tmGet === 'function' ? tmGet() : null;
+  if (!st) { puLiveKey = null; return pushLiveClose(); }
+  const key = (st.on ? '1' : '0') + (st.on ? st.s : st.bs); if (key === puLiveKey) return; puLiveKey = key;
+  const since = st.on ? st.s : st.bs, d = new Date(since + 9 * 3600e3), clock = d.toISOString().slice(11, 16);
+  let tot = 0, goal = 0, brk = 0;
+  try { tot = Math.floor(tmToday().total); } catch {}
+  try { goal = typeof dayGoal === 'function' && typeof data !== 'undefined' && data ? dayGoal(data, atDayOf(Date.now())) : goals().daily; } catch { try { goal = goals().daily; } catch {} }
+  try { brk = typeof tmBrkToday === 'function' ? tmBrkToday() : 0; } catch {}
+  const hmT = m => m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`;
+  const dot = { '문법': '🔵', '단어': '🟢', '독해': '🟣', '수학': '🟠' }, ic = dot[Object.keys(dot).find(k => (st.sub || '').includes(k))] || '⚪';
+  const pct = goal ? Math.min(100, Math.round(tot / goal * 100)) : null;
+  const body = `⏱ ${hmT(tot)}${pct == null ? '' : ` (${pct}%)`}${st.on && brk > 0 ? ` · ☕ ${hmT(brk)}` : ''}`;
+  const title = st.on ? `${ic} ${st.sub || '공부'} · ${clock}부터` : `☕ 쉬는 중 · ${clock}부터`;
+  navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'live' }).then(L => L.forEach(n => n.close())).catch(() => {})
+    .then(() => r.showNotification(title, { body, tag: 'live', icon: './icons/icon-192.png', silent: !st.on, renotify: false, data: { tag: 'live' } }))).catch(e => console.warn('pushLiveLocal', e));
+}
 // 타이머 알림 한 줄(tag 'live'): 서버가 재는 동안 1분마다 같은 tag로 조용히 교체함. 쉬기·끝내기 때 앱이 직접 닫음
 function pushLiveClose() {
   try { if (!('serviceWorker' in navigator)) return; navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'live' }).then(L => L.forEach(n => n.close()))).catch(() => {}); } catch {}
@@ -92,6 +112,7 @@ function pushSettings() {
   sb.insertAdjacentHTML('afterbegin', `<div class="set-group" id="puGroup"><h3>🔔 알림 <span class="d" style="font-weight:400">· 홈 화면 앱에서만 돼요</span></h3>
     ${sw('tm', '⏱ 타이머 끝·쉬는 시간 끝', `집중 목표(설정 › 목표 집중 길이)·쉬는 시간 ${tmBreak()}분이 되면`)}
     ${sw('live', '⏱ 타이머 알림 한 줄', '시작·쉬기·다시 시작할 때 잠금 화면에 "🔵 문법 공부 중 · 02:07부터"를 한 번 띄워요. 지금 시간은 위젯이 보여 줘요')}
+    ${sw('liveLocal', '⚡ 알림 즉시(폰에서 직접)', '켜면 시작·쉬기를 누르는 순간 폰이 바로 띄워요. 앱이 열려 있을 때 배너가 안 뜨면 꺼 주세요(서버가 보내요, 30초쯤 늦음)')}
     ${sw('am', '☀️ 아침 계획', `매일 ${time('amAt', P.amAt)} · 오늘 할 일 개수·목표`)}
     ${sw('pm', '🌙 목표 남음', `매일 ${time('pmAt', P.pmAt)} · 하루 목표를 못 채웠을 때만`)}
     <div class="set-row"><div><div>🔴 아이콘 숫자</div><div class="d">${canBadge ? '오늘 남은 할 일 개수. 알림이 올 때도 바뀌어요' : '이 브라우저에선 안 돼요. 아이폰은 홈 화면에 추가한 앱(iOS 16.4 이상)에서 돼요'}</div></div>
