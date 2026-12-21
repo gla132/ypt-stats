@@ -71,7 +71,8 @@ function pushDay(force) {
   try { goal = typeof dayGoal === 'function' && typeof data !== 'undefined' && data ? dayGoal(data, atDayOf(Date.now())) : goals().daily; } catch { try { goal = goals().daily; } catch {} }
   try { const T = tmToday(); total = T.total; sub = T.sub; } catch {}
   const st = typeof tmGet === 'function' ? tmGet() : null;
-  const day = { date: atDayOf(Date.now()), total, goal: goal || 0, sub, week: puWeek(), todo: SET.badge ? puTodo : undefined,
+  let brk = 0; try { brk = typeof tmBrkToday === 'function' ? tmBrkToday() : 0; } catch {}
+  const day = { date: atDayOf(Date.now()), total, goal: goal || 0, sub, brk, week: puWeek(), todo: SET.badge ? puTodo : undefined,
     cur: st ? { sub: st.sub, on: !!st.on, since: st.on ? st.s : st.bs } : null };
   puPost('/day', { day }).catch(e => console.warn('pushDay', e));
 }

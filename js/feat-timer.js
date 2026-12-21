@@ -38,6 +38,12 @@ function tmBrkSave(s, e) {
   const cut = Date.now() - 120 * 86400e3;
   L.push({ s, e }); localStorage.setItem(TM_BRK, JSON.stringify(L.filter(x => x.e > cut)));
 }
+// 오늘(새벽 5시 기준) 이미 끝난 쉬는 시간 합계(분). 지금 쉬는 중인 건 서버가 따로 더함
+function tmBrkToday() {
+  let L; try { L = JSON.parse(localStorage.getItem(TM_BRK)) || []; } catch { L = []; }
+  const d0 = Date.parse(atDayOf(Date.now()) + 'T05:00:00+09:00');
+  return Math.floor(L.reduce((a, x) => a + Math.max(0, x.e - Math.max(x.s, d0)), 0) / 60e3);
+}
 function tmSched(st) {
   if (typeof pushTimer !== 'function') return;
   if (!st) return pushTimer(null);

@@ -85,12 +85,20 @@ function due(u, now) {
       : { title: `⏰ ${T.sub || '공부'} ${T.min}분 집중 완료`, body: '잘했어요! 잠깐 쉬어도 돼요. 쉬기를 누르면 쉬는 시간도 재요.', tag: 'tm', badge });
     u.timer = null;
   }
-  // 타이머 알림 한 줄: 재는 중이면 같은 tag 로 1분마다 조용히 교체(시작 때 한 번만 소리). 8시간 넘으면 멈춤(앱이 꺼진 채 남은 경우)
-  const C = D.cur, live = P.live === true && D.date === today && C && C.on && now - C.since < 8 * 3600e3;
+  // 타이머 알림(tag 'live'): 재는 중·쉬는 중이면 같은 tag 로 1분마다 교체(소리는 시작·재개 때 한 번). 8시간 넘으면 멈춤(앱이 꺼진 채 남은 경우)
+  const C = D.cur, live = P.live === true && D.date === today && C && now - C.since < 8 * 3600e3;
   if (live) {
     const m = Math.max(0, Math.floor((now - C.since) / 60e3));
-    out.push({ title: `${C.sub || '공부'} 공부 중 · ${hmTxt(m)}`, body: '', tag: 'live', silent: u.liveFor === C.since, badge });
-    u.liveFor = C.since;
+    const tot = Math.floor((D.total || 0) + (C.on ? Math.max(0, now - (D.at || now)) / 60e3 : 0));
+    const brk = Math.floor((D.brk || 0) + (C.on ? 0 : m));
+    const pct = D.goal ? Math.min(100, Math.round(tot / D.goal * 100)) : null;
+    const bar = pct == null ? '' : ' ' + '▓'.repeat(Math.round(pct / 10)) + '░'.repeat(10 - Math.round(pct / 10));
+    const l2 = `오늘 총 ${hmTxt(tot)}${pct == null ? '' : ` · 목표 ${pct}%${bar}`}`;
+    const l3 = C.on ? (brk > 0 ? `☕ 오늘 쉰 시간 ${hmTxt(brk)}` : '') : `마지막 공부 ${C.sub || ''}`;
+    const key = `${C.on ? 1 : 0}${C.since}`;
+    out.push({ title: C.on ? `📖 ${C.sub || '공부'} · ${hmTxt(m)}째` : `☕ 쉬는 중 · ${hmTxt(m)}째`,
+      body: [l2, l3].filter(Boolean).join('\n'), tag: 'live', silent: u.liveFor === key || !C.on, badge });
+    u.liveFor = key;
   } else if (u.liveFor) u.liveFor = null;
   if (P.am && t >= (P.amAt || '08:00') && t < '12:00' && u.sentAm !== today) {
     u.sentAm = today;
