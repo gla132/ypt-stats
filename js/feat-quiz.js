@@ -37,6 +37,12 @@ function quizSummary() {
   card.innerHTML = `<h2>✏️ 문법 단계 퀴즈 <small>영어 학습기</small></h2><div id="quizSumBody"></div>`;
   holder.appendChild(card);
 
+  // 2-1) ⏱ 『문법 기출 1단계』 TEST 세트 시간 (12-21 제안 9) — 학습 › 영어, 퀴즈 바로 아래
+  const gt = document.createElement('section');
+  gt.dataset.page = 'quiz'; gt.dataset.ord = '0.5'; gt.className = 'card gt'; gt.id = 'secGtest';
+  gt.innerHTML = `<h2>⏱ 기출 1단계 TEST <small>한 세트 시간 재고 지난번과 비교</small></h2><div id="gtBody"></div>`;
+  holder.appendChild(gt);
+
   // 3) 더보기 판에 넣기 (MORE는 extras.js)
   if (typeof MORE !== 'undefined' && !MORE.includes('quiz')) MORE.splice(Math.max(0, MORE.indexOf('settings')), 0, 'quiz');
 })();
@@ -247,3 +253,70 @@ if (typeof extraSuggest === 'function') {
     } catch (e) { console.warn(e); }
   };
 }
+
+// ---- ⏱ 『김영편입 문법 기출 1단계』 TEST 세트 시간 (12-21 제안 9)
+//   종이 교재를 풀 때 ▶ 시작 → ■ 끝(또는 분 직접 적기). 같은 단원·같은 TEST 지난 기록과 비교(없으면 그 단원 평균).
+//   저장: yp-gtest [{date, ts, u, t, min}] (최근 200개), 재는 중: yp-gtest-run {u, t, ts}
+if (typeof BK_NAMES === 'object') Object.assign(BK_NAMES, { 'yp-gtest': '기출 TEST 시간' });
+function gtList() { return quizRead('yp-gtest') || []; }
+function gtSave(L) { try { localStorage.setItem('yp-gtest', JSON.stringify(L.slice(-200))); } catch (e) {} }
+function gtRun() { return quizRead('yp-gtest-run'); }
+function gtPick() {   // 기본 단원: 재는 중 → 약한 단원 → 마지막 기록 → U2
+  const r = gtRun(); if (r) return r;
+  const w = typeof quizWeakUnits === 'function' ? quizWeakUnits()[0] : null; if (w) return { u: w.id, t: 1 };
+  const L = gtList(); return L.length ? { u: L[L.length - 1].u, t: L[L.length - 1].t } : { u: 'U2', t: 1 };
+}
+let gtSel = null, gtTick = null;
+const gtFmt = m => m >= 1 ? `${Math.floor(m)}분${Math.round((m % 1) * 60) ? ` ${Math.round((m % 1) * 60)}초` : ''}` : `${Math.round(m * 60)}초`;
+function gtCompare(rec, L) {
+  const prev = L.filter(x => x !== rec && x.ts < rec.ts && x.u === rec.u);
+  const same = prev.filter(x => x.t === rec.t);
+  const base = same.length ? same[same.length - 1].min : prev.length ? prev.reduce((a, x) => a + x.min, 0) / prev.length : null;
+  if (base == null) return '첫 기록이에요';
+  const d = rec.min - base, by = same.length ? '지난번' : '이 단원 평균';
+  if (Math.abs(d) < 0.5) return `${by}(${gtFmt(base)})과 비슷해요`;
+  return d < 0 ? `${by}(${gtFmt(base)})보다 ${gtFmt(-d)} 빨라요 👍` : `${by}(${gtFmt(base)})보다 ${gtFmt(d)} 더 걸렸어요`;
+}
+function gtRender() {
+  const box = document.getElementById('gtBody'); if (!box) return;
+  gtSel = gtSel || gtPick();
+  const r = gtRun(), L = gtList(), n = (QZ_GICHUL[gtSel.u] || [, 3])[1] || 1;
+  const opts = Object.keys(QZ_GICHUL).map(k => `<option value="${k}" ${k === gtSel.u ? 'selected' : ''}>${k} ${QZ_GICHUL[k][0]}</option>`).join('');
+  const tops = Array.from({ length: Math.max(n, 3) }, (_, i) => `<option value="${i + 1}" ${i + 1 === +gtSel.t ? 'selected' : ''}>TEST ${String(i + 1).padStart(2, '0')}</option>`).join('');
+  const recent = L.slice(-4).reverse();
+  box.innerHTML = `<div class="gt-row"><select id="gtU" aria-label="단원" ${r ? 'disabled' : ''}>${opts}</select><select id="gtT" aria-label="TEST 번호" ${r ? 'disabled' : ''}>${tops}</select></div>
+    ${r ? `<div class="gt-run"><b id="gtClock">0:00</b><span>${esc(QZ_GICHUL[r.u] ? QZ_GICHUL[r.u][0] : r.u)} TEST ${String(r.t).padStart(2, '0')} 푸는 중</span></div>
+      <div class="gt-row"><button class="gt-go stop" id="gtEnd">■ 다 풀었어요</button><button class="gt-sm" id="gtCancel">그만두기</button></div>`
+    : `<div class="gt-row"><button class="gt-go" id="gtStart">▶ 시작</button><input id="gtMin" type="number" inputmode="decimal" min="1" max="180" placeholder="직접 적기(분)" aria-label="걸린 분"><button class="gt-sm" id="gtAdd">적기</button></div>`}
+    ${recent.length ? `<ul class="gt-list">${recent.map(x => `<li><b>${esc(QZ_GICHUL[x.u] ? QZ_GICHUL[x.u][0] : x.u)} TEST ${String(x.t).padStart(2, '0')} · ${gtFmt(x.min)}</b><span>${x.date.slice(5).replace('-', '/')} · ${gtCompare(x, L)}</span></li>`).join('')}</ul>` : '<p class="gt-none">아직 기록이 없어요. 교재 TEST를 풀기 전에 ▶ 시작을 눌러요.</p>'}`;
+  const $g = id => document.getElementById(id);
+  if ($g('gtU')) $g('gtU').onchange = e => { gtSel = { u: e.target.value, t: 1 }; gtRender(); };
+  if ($g('gtT')) $g('gtT').onchange = e => { gtSel.t = +e.target.value; };
+  if ($g('gtStart')) $g('gtStart').onclick = () => { localStorage.setItem('yp-gtest-run', JSON.stringify({ u: gtSel.u, t: +gtSel.t, ts: Date.now() })); gtRender(); };
+  if ($g('gtCancel')) $g('gtCancel').onclick = () => { localStorage.removeItem('yp-gtest-run'); gtRender(); };
+  const add = min => {
+    if (!(min >= 1 && min <= 240)) { const r0 = gtRun(); localStorage.removeItem('yp-gtest-run'); gtRender(); const b = document.getElementById('gtBody'); if (b && r0) b.insertAdjacentHTML('beforeend', '<p class="gt-none">1분이 안 돼서 적지 않았어요.</p>'); return; }
+    const s = gtRun() || gtSel, now = Date.now(), L2 = gtList();
+    const day = new Date(now - 5 * 36e5).toISOString().slice(0, 10);
+    L2.push({ date: day, ts: now, u: s.u, t: +s.t, min: Math.round(min * 10) / 10 }); gtSave(L2);
+    localStorage.removeItem('yp-gtest-run'); gtSel = { u: s.u, t: +s.t }; gtRender();
+  };
+  if ($g('gtEnd')) $g('gtEnd').onclick = () => { const run = gtRun(); if (run) add((Date.now() - run.ts) / 6e4); };
+  if ($g('gtAdd')) $g('gtAdd').onclick = () => add(parseFloat($g('gtMin').value));
+  clearInterval(gtTick);
+  if (r) { const tick = () => { const c = $g('gtClock'), run = gtRun(); if (!c || !run) { clearInterval(gtTick); return; } const sec = Math.floor((Date.now() - run.ts) / 1000); c.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }; tick(); gtTick = setInterval(tick, 1000); }
+}
+(function gtStyle() {
+  const st = document.createElement('style');
+  st.textContent = `.gt h2 small{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:2px}
+.gt-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.gt-row select{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font-size:15px}
+.gt-row input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;font-size:15px}
+.gt-go{flex:1.2;min-height:46px;border:0;border-radius:12px;background:var(--accent,#1e6fd9);color:#fff;font-weight:700;font-size:15px}.gt-go.stop{background:#d64545}
+.gt-sm{min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);padding:0 12px;font-size:14px}
+.gt-run{display:flex;align-items:baseline;gap:10px;margin-top:12px}.gt-run b{font-size:30px;font-variant-numeric:tabular-nums}.gt-run span{color:var(--mute);font-size:13px}
+.gt-list{list-style:none;margin:12px 0 0;padding:0}.gt-list li{display:flex;flex-direction:column;padding:7px 0;border-top:1px solid var(--line)}.gt-list li b{font-size:14px}.gt-list li span{font-size:12.5px;color:var(--mute)}
+.gt-none{font-size:13px;color:var(--mute);margin:10px 0 0}`;
+  document.head.appendChild(st);
+})();
+gtRender();
+window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'study') gtRender(); });
