@@ -81,7 +81,10 @@ function quizFit() {
   const f = document.getElementById('quizFrame');
   if (!f || f.offsetParent === null) return;
   const bar = document.getElementById('tabbar') || document.querySelector('.tabbar');
-  const h = window.innerHeight - (bar ? bar.offsetHeight : 0) - 24;   // 화면 한 장 높이: 내려서 보면 퀴즈가 화면을 꽉 채움
+  // 12-21: 위 고정 머리글(.top)·오늘 영어 막대(#tenBar)·아래 탭 바 사이에 퀴즈가 딱 맞게 → 학습기 아래 고정 '다음'이 탭 바에 안 가려짐
+  const top = document.querySelector('.top'), tb = document.getElementById('tenBar');
+  const cover = (top ? top.offsetHeight : 0) + (tb && tb.offsetParent ? tb.offsetHeight + 8 : 0);
+  const h = window.innerHeight - (bar ? bar.offsetHeight : 0) - cover - 12;
   f.style.height = Math.max(420, h) + 'px';
 }
 function quizShow() {

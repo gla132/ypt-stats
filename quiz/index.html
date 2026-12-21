@@ -149,6 +149,14 @@ details.fold{margin-top:12px;border:1px solid var(--line);border-radius:16px;bac
 .qs{white-space:pre-line}.psg{font-size:14.5px;line-height:1.75;border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:0 0 12px;color:var(--ink2);font-weight:400}
 .empty-cat{text-align:center;padding:40px 10px;color:var(--mut)}
 .u .tg{font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;margin-left:6px;background:var(--warn2);color:var(--warn);vertical-align:2px}
+/* 누르는 횟수 줄이기(12-21): 아래 고정 다음 막대·맞히면 저절로 넘김 줄·오늘 문항 */
+.quiz{overflow:clip}
+.qnav{position:sticky;bottom:0;z-index:5;background:var(--card);margin:12px -16px -16px;padding:10px 16px 14px;border-top:1px solid var(--line);box-shadow:0 -6px 14px rgba(0,0,0,.06)}
+.qnav .btn{min-height:48px}.qnav .btn.pri{flex:1}
+.anx{margin-top:10px;font-size:12.5px;font-weight:600;color:#1d6b35}.anx i{display:block;height:4px;border-radius:2px;background:#2a9d4b;margin-top:5px;transform-origin:left;animation:anxg .8s linear forwards}
+@keyframes anxg{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.anx.stop{color:var(--mut,#777)}.anx.stop i{animation:none;transform:scaleX(0)}
+.dayq{font-size:12px;font-weight:700;color:var(--mut,#777);margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -219,7 +227,7 @@ function initState(b){
 let view="toc",cur=null,Q=null;
 
 function fixState(){
-  S.settings=Object.assign({count:10,pass:8,level:"auto",streak:2,instant:true},S.settings||{});S.chk=S.chk||{};S.excluded=Array.isArray(S.excluded)?S.excluded:[];S.hasExtra=Array.isArray(S.hasExtra)?S.hasExtra:[];
+  S.settings=Object.assign({count:10,pass:8,level:"auto",streak:2,instant:true,autoNext:true,dayGoal:40},S.settings||{});S.chk=S.chk||{};S.excluded=Array.isArray(S.excluded)?S.excluded:[];S.hasExtra=Array.isArray(S.hasExtra)?S.hasExtra:[];
   S.custom=S.custom||{};const bi=bookOf(BOOK).builtin;
   const pre=bookOf(BOOK).units||null,base=bi?DEF_ORDER:pre||[];
   S.order=Array.isArray(S.order)?S.order:base.slice();
@@ -403,8 +411,9 @@ V.addEventListener("click",e=>{
   else if(a==="nq"){Q.pos++;rQuiz()}
   else if(a==="pq"){Q.pos--;rQuiz()}
   else if(a==="jump"){Q.pos=+b.dataset.i;rQuiz()}
-  else if(a==="pick"){if(Q.auto){autoPick(+b.dataset.i);rQuiz();return}if(instOn()&&Q.ans[Q.pos]!=null)return;Q.ans[Q.pos]=+b.dataset.i;if(!instOn()&&Q.pos<Q.items.length-1)Q.pos++;rQuiz()}
+  else if(a==="pick"){if(Q.auto){autoPick(+b.dataset.i);rQuiz();autoNextQ();return}if(instOn()&&Q.ans[Q.pos]!=null)return;Q.ans[Q.pos]=+b.dataset.i;if(!instOn()&&Q.pos<Q.items.length-1)Q.pos++;rQuiz();autoNextQ()}
   else if(a==="done")finish();
+  else if(a==="anxstop"){clearTimeout(ANX.t);ANX.stop=Q.pos;rQuiz()}
   else if(a==="notequiz")noteQuiz();
   else if(a==="quit"){go(["test","retry","review","sub","theory"].includes(Q.mode)?"unit":"toc")}
   else if(a==="edit"){editing=!editing;rToc()}
@@ -425,11 +434,13 @@ V.addEventListener("click",e=>{
   else if(a==="ktest"){cur=id;startQuiz(false)}
   else if(a==="cards")openCards(b.dataset.u,+b.dataset.k);
   else if(a==="thq")theoryQuiz(id,+b.dataset.k);
-  else if(a==="cpick"){if(CS.ans[CS.i]==null){CS.ans[CS.i]=+b.dataset.i;rCards()}}
+  else if(a==="cpick"){if(CS.ans[CS.i]==null){CS.ans[CS.i]=+b.dataset.i;rCards();autoNextC()}}
   else if(a==="cnext"){CS.i++;rCards();window.scrollTo({top:0})}
   else if(a==="cprev"){CS.i--;rCards()}
   else if(a==="chk"){const q=b.dataset.q;if(S.chk[q])delete S.chk[q];else S.chk[q]=Date.now();saveState();b.setAttribute("aria-pressed",!!S.chk[q]);b.textContent=S.chk[q]?"✓ 다시 확인함":"다시 확인함"}
   else if(a==="inst"){S.settings.instant=b.dataset.v==="1";saveState();rSet()}
+  else if(a==="anx"){S.settings.autoNext=b.dataset.v==="1";saveState();rSet()}
+  else if(a==="dg"){S.settings.dayGoal=Math.max(10,Math.min(200,(S.settings.dayGoal||40)+(+b.dataset.d)));saveState();rSet()}
   else if(a==="mstart")memStart(b.dataset.kind,b.dataset.d,b.dataset.only==="1");
   else if(a==="mixgo")mixStart(b.dataset.only==="1");
   else if(a==="mpick")memPick(+b.dataset.i);
@@ -832,7 +843,7 @@ function rCards(){
   <div class="rcard"><p class="rule">${esc(c.rule)}</p>${c.why?`<p class="why">${esc(c.why)}</p>`:""}
   ${c.ok?`<p class="ex good">${esc(c.ok)}</p>`:""}${c.bad?`<p class="ex badx">${esc(c.bad)}${c.fix?`<small>${esc(c.fix)}</small>`:""}</p>`:c.fix&&!c.bad?`<p class="ex"><small>${esc(c.fix)}</small></p>`:""}
   ${ch?`<p style="margin:14px 0 6px;font-weight:700;font-size:14px">바로 확인</p><div class="qs" style="font-size:15.5px;margin-bottom:8px">${esc(ch.q)}</div><div class="opts">${ch.o.map((o,i)=>`<button class="opt${pk==null?"":i===ch.a?" right":i===pk?" bad":""}" data-act="cpick" data-i="${i}" ${pk!=null?"disabled":""}><span class="bub">${i+1}</span><span>${esc(o)}</span></button>`).join("")}</div>${pk!=null?`<div class="fb ${pk===ch.a?"ok":"no"}"><b>${pk===ch.a?"맞았어요":"다시 보세요 · 정답 "+(ch.a+1)+". "+esc(ch.o[ch.a])}</b>${esc(ch.e||"")}</div>`:""}`:""}</div>
-  <div class="row"><button class="btn" data-act="cprev" ${CS.i?"":"disabled"}>이전 카드</button>${last&&FLOW?`<button class="btn pri" data-act="fnext">다음 ▶</button>`:last?`<button class="btn pri" data-act="thq" data-id="${CS.uid}" data-k="${CS.k}">이론 퀴즈 풀기</button>`:`<button class="btn pri" data-act="cnext">다음 카드</button>`}</div>
+  <div class="row qnav"><button class="btn" data-act="cprev" ${CS.i?"":"disabled"}>이전 카드</button>${last&&FLOW?`<button class="btn pri" data-act="fnext">다음 ▶</button>`:last?`<button class="btn pri" data-act="thq" data-id="${CS.uid}" data-k="${CS.k}">이론 퀴즈 풀기</button>`:`<button class="btn pri" data-act="cnext">다음 카드</button>`}</div>
   ${last&&!FLOW?`<div class="row" style="margin-top:8px"><button class="btn" data-act="open" data-id="${CS.uid}">단원으로</button></div>`:""}</div></div>`;
   if(last){const p=S.progress[CS.uid]=S.progress[CS.uid]||{};p.cards=p.cards||{};if(!p.cards[CS.k]){p.cards[CS.k]=Date.now();saveState()}}
 }
@@ -971,21 +982,46 @@ JSON 배열(길이 ${orig.length}, 보기 순서 그대로)로만 답하세요.
   catch(e){WXB[q.id]="err"}
   render();
 }
+/* 맞히면 저절로 다음(12-21) */
+const ANX={t:0,stop:-1};
+function anxOn(){return S.settings.autoNext!==false&&instOn()}
+function anxPress(sel){const b=V.querySelector(sel);if(b&&!b.disabled)b.click()}
+function autoNextQ(){
+  clearTimeout(ANX.t);if(!Q||!anxOn())return;const q=Q.items[Q.pos],pk=Q.ans[Q.pos];if(pk==null||pk!==q.a)return;
+  const QQ=Q,pos=Q.pos;ANX.stop=-1;
+  ANX.t=setTimeout(()=>{if(Q!==QQ||Q.pos!==pos||view!=="quiz"||ANX.stop===pos)return;anxPress('.qnav [data-act="nq"],.qnav [data-act="done"]')},800);
+}
+function autoNextC(){
+  clearTimeout(ANX.t);if(S.settings.autoNext===false||!CS)return;const c=CS.cards[CS.i],ch=c&&c.check;if(!ch||CS.ans[CS.i]!==ch.a)return;
+  const i=CS.i,cs=CS;ANX.t=setTimeout(()=>{if(CS!==cs||CS.i!==i||view!=="cards")return;anxPress('.qnav .btn.pri')},800);
+}
+function dayQ(){
+  const d0=new Date();if(d0.getHours()<5)d0.setDate(d0.getDate()-1);d0.setHours(5,0,0,0);const t0=d0.getTime();
+  const n=ATT.filter(a=>a&&a.ts>=t0&&(!a.book||a.book===BOOK)).reduce((s,a)=>s+(+a.total||0),0)+Object.keys(Q.ans||{}).length,g=S.settings.dayGoal||40;
+  return`<p class="dayq">📊 오늘 푼 문항 ${n} / ${g}문항${n>=g?" · 목표 달성 🎉":""}</p>`;
+}
+/* 옆으로 밀면 다음·이전(12-21) */
+(function(){let sx=0,sy=0,on=false;
+  V.addEventListener("touchstart",e=>{const t=e.touches[0];on=!!e.target.closest(".quiz")&&e.touches.length===1;sx=t.clientX;sy=t.clientY},{passive:true});
+  V.addEventListener("touchend",e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)<70||Math.abs(dy)>45)return;if(window.getSelection&&String(window.getSelection()).length)return;
+    if(dx<0)anxPress('.qnav [data-act="nq"],.qnav [data-act="cnext"],.qnav [data-act="fnext"]');else anxPress('.qnav [data-act="pq"],.qnav [data-act="cprev"]')},{passive:true});
+})();
 function rQuiz(){
   const auto=!!Q.auto,n=auto?Q.total:Q.items.length,q=Q.items[Q.pos],pk=Q.ans[Q.pos],done=Object.keys(Q.ans).length;
   const title=Q.title?esc(Q.title):Q.mode==="retry"?"오답만 다시 풀기 (연습)":esc(unit(Q.unit).name)+(auto?" · 단계형":"");
   const inst=instOn()&&pk!=null,lock=(auto||instOn())&&pk!=null,last=Q.pos===n-1;
   const cls=i=>inst?(i===q.a?" right":i===pk?" bad":""):(pk===i?" pick":"");
   let nav;
-  if(auto)nav=`<div class="row">${done>=n?`<button class="btn pri" data-act="done">채점하기</button>`:inst&&Q.pos<Q.items.length-1?`<button class="btn pri" data-act="nq">다음 문제</button>`:""}</div><p class="sm mut">단계형은 한 번 고른 답을 바꿀 수 없어요.${S.settings.instant?"":" 정답은 채점할 때 한꺼번에 보여 줘요."}</p>`;
-  else nav=`<div class="row"><button class="btn" data-act="pq" ${Q.pos===0?"disabled":""}>이전</button>${!last?`<button class="btn pri" data-act="nq">다음</button>`:`<button class="btn pri" data-act="done" ${done<n?"disabled":""}>채점하기</button>`}</div>
+  if(auto)nav=`<div class="row qnav">${done>=n?`<button class="btn pri" data-act="done">채점하기</button>`:inst&&Q.pos<Q.items.length-1?`<button class="btn pri" data-act="nq">다음 문제</button>`:""}</div><p class="sm mut">단계형은 한 번 고른 답을 바꿀 수 없어요.${S.settings.instant?"":" 정답은 채점할 때 한꺼번에 보여 줘요."}</p>`;
+  else nav=`<div class="row qnav"><button class="btn" data-act="pq" ${Q.pos===0?"disabled":""}>이전</button>${!last?`<button class="btn pri" data-act="nq">다음</button>`:`<button class="btn pri" data-act="done" ${done<n?"disabled":""}>채점하기</button>`}</div>
   ${last&&done<n?`<p class="sm mut">안 푼 문제가 ${n-done}개 있어요. 위 동그라미에서 빈 칸을 눌러 확인하세요.</p>`:""}`;
   V.innerHTML=`${flowBar()}<div class="quiz"><div class="qh ${qKind()}"><span>${qIcon()}${title}</span><span>${Q.pos+1} / ${n}<button class="x2" data-act="quit">나가기</button></span></div><div class="qb">
   <div class="dots">${Array.from({length:n},(_,i)=>`<button ${auto?"disabled":`data-act="jump" data-i="${i}"`} class="${Q.ans[i]!=null?"f":""}${i===Q.pos?" c":""}" aria-label="${i+1}번"></button>`).join("")}</div>
-  <p class="qt">${dTag(q.d)} ${QT[q.t]||"빈칸에 알맞은 것을 고르세요"}</p>
+  ${dayQ()}<p class="qt">${dTag(q.d)} ${QT[q.t]||"빈칸에 알맞은 것을 고르세요"}</p>
   <div class="qs">${q.s}</div>
   <div class="opts">${q.o.map((o,i)=>`<button class="opt${cls(i)}" data-act="pick" data-i="${i}" aria-pressed="${pk===i}" ${lock?"disabled":""}><span class="bub">${i+1}</span><span>${o}</span></button>`).join("")}</div>
-  ${inst?fbBox(q,pk):""}
+  ${inst?fbBox(q,pk):""}${inst&&pk===q.a&&anxOn()?`<div class="anx${ANX.stop===Q.pos?" stop":""}" data-act="anxstop">${ANX.stop===Q.pos?"멈췄어요 · 다음을 눌러 넘어가요":"✅ 맞혔어요 · 줄이 차면 저절로 다음 (누르면 멈춤)"}<i></i></div>`:""}
   ${nav}</div></div>`;
 }
 function finish(){
@@ -1137,6 +1173,8 @@ function rSet(){
   <div class="field" style="margin-top:16px"><label>통과 기준 (맞혀야 하는 개수)</label><div class="stepper"><button data-act="pas" data-d="-1" aria-label="줄이기">−</button><output id="op">${s.pass}</output><button data-act="pas" data-d="1" aria-label="늘리기">+</button></div><span class="sm mut">${s.count}문항 중 ${s.pass}개 이상 (${Math.round(s.pass/s.count*100)}%) 맞히면 다음 단원이 열려요. 문법 이론의 ★★★ 빈출 단원(동사와 문형·시제·관계사·일치)은 1개 더 맞혀야 해요. 이미 통과한 단원은 그대로 유지돼요.</span></div></div>
   <div class="card"><div class="field"><label>단계형: 단계를 올리는 연속 정답 수</label><div class="stepper"><button data-act="stk" data-d="-1" aria-label="줄이기">−</button><output id="os">${s.streak}</output><button data-act="stk" data-d="1" aria-label="늘리기">+</button></div><span class="sm mut">하에서 ${s.streak}문제 연속으로 맞히면 중, 중에서 또 ${s.streak}문제 연속이면 상. 틀리면 한 단계 내려가요.</span></div></div>
   <div class="card"><div class="field"><label>풀이 중 바로 정답·이유 보기</label><div class="chips"><button class="chip" data-act="inst" data-v="1" aria-pressed="${s.instant}">켬 (추천)</button><button class="chip" data-act="inst" data-v="0" aria-pressed="${!s.instant}">끔 · 끝에 한꺼번에</button></div><span class="sm mut">켜 두면 고르자마자 맞았는지와 이유가 보이고, 결과 화면에서 한 번 더 확인해요. 실전처럼 풀고 싶을 때만 끄세요.</span></div></div>
+  <div class="card"><div class="field"><label>맞히면 저절로 다음 문제</label><div class="chips"><button class="chip" data-act="anx" data-v="1" aria-pressed="${s.autoNext!==false}">켬 (추천)</button><button class="chip" data-act="anx" data-v="0" aria-pressed="${s.autoNext===false}">끔 · 직접 '다음'</button></div><span class="sm mut">바로 정답 보기가 켜져 있을 때, 맞힌 문제는 0.8초 뒤 저절로 넘어가요. 틀린 문제는 해설을 읽도록 멈춰요. 규칙 카드의 '바로 확인'도 맞히면 다음 카드로 넘어가요. 화면을 옆으로 밀어도 다음·이전으로 가요.</span></div>
+  <div class="field" style="margin-top:16px"><label>하루 문법 목표 (문항 수)</label><div class="stepper"><button data-act="dg" data-d="-10" aria-label="줄이기">−</button><output>${s.dayGoal||40}</output><button data-act="dg" data-d="10" aria-label="늘리기">+</button></div><span class="sm mut">맞힌 문제는 빨리 넘기고, 틀린 문제의 '내가 고른 보기는 왜 아닐까'만 읽고 넘어가면 같은 시간에 더 많이 풀 수 있어요. 문제 위에 오늘 푼 문항 수가 보여요.</span></div></div>
   <div class="card"><h3 style="margin-top:0">칸별 목표 정답률</h3><p class="sm mut" style="margin:0 0 8px">목표 학교의 시험 유형에 맞춰 칸마다 목표를 정해요. 목차 위에 최근 ${GOAL_DAYS}일 정답률과 함께 보여요.</p>
   <div class="chips">${Object.entries(GOAL_PRE).map(([k,v])=>`<button class="chip" data-act="gpre" data-k="${k}" aria-pressed="${GOAL.preset===k}">${v.name}</button>`).join("")}<button class="chip" data-act="gpre" data-k="custom" aria-pressed="${GOAL.preset==="custom"}">직접</button></div>
   <p class="sm mut" style="margin:6px 0 10px">${GOAL.preset==="custom"?"칸마다 직접 정한 목표예요.":`${GOAL_PRE[GOAL.preset].sch} (${GOAL_PRE[GOAL.preset].why})`}</p>

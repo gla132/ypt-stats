@@ -158,6 +158,7 @@ function t5QuizDo(act, unit) {
     const press = (a, id) => { const b = doc.createElement('button'); b.dataset.act = a; if (id) b.dataset.id = id; b.hidden = true; V.appendChild(b); b.click(); if (b.parentNode) b.remove(); };
     if (act === 'toc') press('toc');
     else if (act === 'note') { press('notequiz'); if (!V.querySelector('.quiz')) press('toc'); }
+    else if (act === 'flow' && unit) press('flow', unit);   // 12-21: 목차를 거치지 않고 이어 풀기의 다음 칸으로 바로
     else if (unit) { press('open', unit); const s = V.querySelector('[data-act="start"]:not([disabled])'); if (s) s.click(); }
     else press('toc');
     if (typeof quizFit === 'function') setTimeout(quizFit, 50);
@@ -187,7 +188,7 @@ function t5RenderLearn() {
           <div class="t5l-s">${mOn ? '공식·개념 확인' : '수학 기능이 들어올 자리'}</div>
           <button class="t5l-go" id="t5lMa" ${mOn ? '' : 'disabled'}>${mOn ? '▶ 열기' : '곧 추가'}</button></div>
       </div>`;
-    box.querySelector('#t5lEn').onclick = () => t5QuizDo(Q.next ? 'cont' : 'toc', Q.next);
+    box.querySelector('#t5lEn').onclick = () => t5QuizDo(Q.next ? 'flow' : 'toc', Q.next);
     box.querySelector('#t5lMa').onclick = () => { if (mOn) t5Math(); };
     box.querySelector('#t5lMore').onclick = () => t5Sheet();
   });
