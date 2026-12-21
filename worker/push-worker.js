@@ -95,11 +95,10 @@ function due(u, now) {
     const clock = hhmm(new Date(C.since + KST));
     const tot = Math.floor(D.total || 0);
     const pct = D.goal ? Math.min(100, Math.round(tot / D.goal * 100)) : null;
-    const n = pct == null ? 0 : Math.round(pct / 10);
-    const l2 = `오늘 총 ${hmTxt(tot)}${pct == null ? '' : ` · 목표 ${pct}% ${'●'.repeat(n)}${'○'.repeat(10 - n)}`}`;
-    const l3 = C.on && (D.brk || 0) > 0 ? `☕ 오늘 쉰 시간 ${hmTxt(Math.floor(D.brk))}` : '';
-    out.push({ title: C.on ? `${ic} ${sub} 공부 중 · ${clock}부터` : `☕ 쉬는 중 · ${clock}부터`,
-      body: [l2, l3].filter(Boolean).join('\n'), tag: 'live', silent: !C.on, badge });
+    const brk = Math.floor(D.brk || 0);
+    const l2 = `⏱ ${hmTxt(tot)}${pct == null ? '' : ` (${pct}%)`}${brk > 0 ? ` · ☕ ${hmTxt(brk)}` : ''}`;
+    out.push({ title: C.on ? `${ic} ${sub} · ${clock}부터` : `☕ 쉬는 중 · ${clock}부터`,
+      body: l2, tag: 'live', silent: !C.on, badge });
     u.liveFor = key;
   } else if (!live && u.liveFor) u.liveFor = null;
   if (P.am && t >= (P.amAt || '08:00') && t < '12:00' && u.sentAm !== today) {
