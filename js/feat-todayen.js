@@ -26,11 +26,26 @@ function tenPlan() {
   }
   // ② 복습 날 된 단원 (학습기 규칙: progress[단원].rev.next ≤ 지금)
   const due = Object.keys(prog).filter(id => prog[id] && prog[id].rev && prog[id].rev.next <= Date.now());
-  out.push(due.length ? { sub: due.every(id => names[id]) ? due.map(id => names[id]).join(' · ') : `${due.length}단원`, min: due.length * 4, n: due.length } : { sub: '오늘 복습할 단원이 없어요', min: 0, skip: true });
+  // 12-21: 학습기 '다시 볼 문제'(이해했어요 ✓ 3일 뒤·오래 걸린 문제 다음 날, gq2-state.rq)도 복습에 같이
+  const RQ = (tenRead('gq2-state', {}) || {}).rq || {}, rq = Object.keys(RQ).filter(k => RQ[k] && RQ[k].due <= Date.now()).length;
+  const dueTxt = due.length ? (due.every(id => names[id]) ? due.map(id => names[id]).join(' · ') : `${due.length}단원`) : '';
+  out.push(due.length || rq ? { sub: [dueTxt, rq ? `다시 볼 문제 ${rq}개` : ''].filter(Boolean).join(' + '), min: due.length * 4 + Math.ceil(rq * 0.5), n: due.length + rq } : { sub: '오늘 복습할 단원이 없어요', min: 0, skip: true });
   // ③ 숙어 카드
   let n = 0; try { if (typeof rmIdiomQueue === 'function') { const Q = rmIdiomQueue(tenToday()); n = Q.due.length + Q.fresh.length; } } catch (e) {}
   out.push(n ? { sub: `오늘 남은 ${n}장`, min: Math.max(1, Math.round(n * 0.2)) } : { sub: '오늘 숙어 카드 끝', min: 0, skip: true });
   return out;
+}
+// 12-21 제안 8: 하루 문법 목표(학습기 설정 dayGoal, 기본 40)를 이론 반 + 연습 반으로, 새벽 5시 기준 오늘 푼 문항(gq2-att, 김영 문법)
+function tenDayCnt() {
+  const d0 = new Date(); if (d0.getHours() < 5) d0.setDate(d0.getDate() - 1); d0.setHours(5, 0, 0, 0);
+  const g = ((tenRead('gq2-state', {}) || {}).settings || {}).dayGoal || 40, gt = Math.round(g / 2);
+  let th = 0, pr = 0;
+  (tenRead('gq2-att', []) || []).forEach(a => { if (!a || a.ts < d0.getTime() || (a.book && a.book !== 'kimyoung')) return; if (a.mode === 'theory') th += +a.total || 0; else pr += +a.total || 0; });
+  return { th, pr, g, gt, gp: g - gt };
+}
+function tenDayLine() {
+  const c = tenDayCnt(), lt = Math.max(0, c.gt - c.th), lp = Math.max(0, c.gp - c.pr);
+  return `<div class="ten-day"><b>📊 오늘 문법 ${c.th + c.pr}/${c.g}문항</b><span>💡 이론 ${c.th}/${c.gt} · ✏️ 연습 ${c.pr}/${c.gp}${lt + lp ? ` · 남은 ${lt + lp}문항` : ' · 목표 달성 🎉'}</span></div>`;
 }
 function tenNextStep(s, P) { for (let i = 0; i < 3; i++) if (!s.done[i] && !P[i].skip) return i; return -1; }
 function tenRender() {
@@ -46,6 +61,7 @@ function tenRender() {
   const left = P.reduce((a, p, i) => a + (s.done[i] || p.skip ? 0 : p.min), 0);
   const allDone = nx < 0;
   box.innerHTML = `<div class="ten-h"><b>🇬🇧 오늘 영어</b><span>${allDone ? '오늘 끝 ✓' : `3단계 · 약 ${left}분`}</span></div>
+    ${tenDayLine()}
     <ol class="ten-l">${P.map((p, i) => {
       const st = s.done[i] ? 'ok' : p.skip ? 'skip' : i === nx ? 'on' : '';
       return `<li class="${st}"><span class="ten-n">${s.done[i] ? '✓' : i + 1}</span><div><b>${TEN_STEPS[i]}</b><small>${esc(p.sub)}</small></div><em>${s.done[i] ? '끝' : p.skip ? '건너뜀' : `약 ${p.min}분`}</em></li>`;
@@ -111,11 +127,11 @@ window.addEventListener('message', e => {
   const s = tenState(); tenRender();
   if (!s.on) return;
   if (s.cur === 0 && e.data.gq === 'flowdone') tenFinish(0);
-  else if (s.cur === 1 && e.data.gq === 'result' && e.data.mode === 'review') {
+  else if (s.cur === 1 && e.data.gq === 'result' && (e.data.mode === 'review' || e.data.mode === 'rq')) {
     tenFrame(G => {
-      const due = G.info().due || [];
-      if (due.length) {   // 복습 날 된 단원이 더 있으면 이어서
-        tenBar(tenBarHtml(1, `다음 복습 ${due.length}단원 · 3초 뒤 <button id="tenNow">지금</button>`)); tenBindStop();
+      const I = G.info(), due = I.due || [], rq = e.data.mode === 'rq' ? 0 : (I.rq || 0);   // 다시 볼 문제는 한 번 풀면 끝
+      if (due.length || rq) {   // 복습 날 된 단원(또는 다시 볼 문제)이 더 있으면 이어서
+        tenBar(tenBarHtml(1, `다음 ${due.length ? `복습 ${due.length}단원` : `다시 볼 문제 ${rq}개`} · 3초 뒤 <button id="tenNow">지금</button>`)); tenBindStop();
         const go = () => { clearTimeout(tenWait); if (tenState().on) { G.review(); tenBar(tenBarHtml(1)); tenBindStop(); } };
         clearTimeout(tenWait); tenWait = setTimeout(go, 3000);
         const now = document.getElementById('tenNow'); if (now) now.onclick = go;
@@ -150,7 +166,7 @@ window.addEventListener('load', () => setTimeout(() => {
 }, 300));
 (function tenStyle() {
   const st = document.createElement('style'); st.id = 'tenStyle';
-  st.textContent = `.ten{padding:14px}.ten-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ten-h b{font-size:17px}.ten-h span{font-size:13px;color:var(--mute)}
+  st.textContent = `.ten{padding:14px}.ten-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ten-h b{font-size:17px}.ten-h span{font-size:13px;color:var(--mute)}.ten-day{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin:8px 0 0;font-size:12.5px}.ten-day b{font-size:13px}.ten-day span{color:var(--mute)}
 .ten-l{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:8px}.ten-l li{display:flex;gap:10px;align-items:center}.ten-l li>div{flex:1;min-width:0}.ten-l b{font-size:14px;display:block}.ten-l small{font-size:12.5px;color:var(--mute);display:block;overflow-wrap:anywhere}.ten-l em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}
 .ten-n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--chipon);color:var(--blue)}.ten-l li.on .ten-n{background:var(--blue);color:#fff}.ten-l li.ok .ten-n{background:var(--good);color:#fff}.ten-l li.skip{opacity:.55}
 .ten-go{width:100%;min-height:46px;font:inherit;font-size:16px;font-weight:700;border-radius:12px;background:var(--blue);color:#fff;border:0;cursor:pointer}.ten-done{margin:0;font-size:14px;color:var(--good)}
