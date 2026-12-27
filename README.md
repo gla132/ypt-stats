@@ -17,8 +17,8 @@
 - `python tools/check_app.py` 모든 화면을 자동으로 열어 오류 검사, 사진은 `.tmp/check/`
   (처음 한 번: `pip install playwright` 후 `python -m playwright install chromium`)
 
+어휘 카드 동의어·어원 분해 추가분(`vocab/etym.json`) 자료 출처: GCIDE(1913, Webster 사전 기반), Wiktionary(CC BY-SA 4.0, https://en.wiktionary.org).
 
 ## 반의어 자료 출처
 어휘 카드의 반의어는 Princeton WordNet 3.0 (tools/antonyms-wordnet.json, 넣는 법 tools/add_antonyms.py). 라이선스 고지는 vocab/NOTICE-WordNet.txt.
-유래 한 줄은 Wiktionary(CC BY-SA 4.0)를 참고해 요약 (넣는 법 tools/add_origin.py, 고지는 vocab/NOTICE-WordNet.txt).
 유래 한 줄은 Wiktionary(CC BY-SA 4.0)를 자동 요약, 미검수 (자료 tools/etymology-origin.json, 넣는 법 tools/add_origin.py, 고지는 vocab/NOTICE-WordNet.txt).
