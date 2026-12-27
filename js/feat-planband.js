@@ -72,6 +72,12 @@
   document.body.insertAdjacentHTML('beforeend', `<section data-page="stats" data-ord="3" class="card" id="secPlanRate" data-hk="공부 분석"><h2>📊 공부 분석 <small id="prSub"></small></h2><div id="prBody"></div></section>`);
   const prBox = document.getElementById('prBody');
   let prTab = 'dy', prMode = 'time', prOpen = null, prAll = false;
+  // 12-27 Yoon: 기간은 제목 오른쪽 날짜를 눌러 고름 (위 기간 버튼 줄은 화면에서 뺌, 고르면 기존 기간 버튼을 대신 눌러 그대로 동작)
+  document.getElementById('prSub').addEventListener('click', e => {
+    const b = e.target.closest('[data-prper]'); if (!b) return; e.stopPropagation(); e.preventDefault();
+    openSheet('기간', `<div class="ls-sheet">${[...document.querySelectorAll('#seg button')].map(x => `<button type="button" class="ls-row" data-d="${x.dataset.d}"><span><b>${x.textContent}${x.classList.contains('on') ? ' ✓' : ''}</b></span></button>`).join('')}</div>`);
+    document.querySelectorAll('#sheetBody [data-d]').forEach(o => o.onclick = () => { closeSheet(); document.querySelector(`#seg button[data-d="${o.dataset.d}"]`).click(); });
+  });
   prBox.addEventListener('click', e => {
     const t = e.target.closest('[data-prt]'); if (t) { prTab = t.dataset.prt; prOpen = null; return pbStatsDraw(); }
     const m = e.target.closest('[data-prm]'); if (m) { prMode = m.dataset.prm; prOpen = null; return pbStatsDraw(); }
@@ -102,7 +108,7 @@
   const lblDay = x => `${+x.slice(5, 7)}/${+x.slice(8)} ${wdOf(x)}`;
   function pbStatsDraw() {
     const d = last || (typeof data !== 'undefined' ? data : null); if (!d || !d.habits) return;
-    const p = d.period; document.getElementById('prSub').textContent = `${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')}`;
+    const p = d.period; document.getElementById('prSub').innerHTML = `<button type="button" class="pr-per" data-prper aria-label="기간 바꾸기">${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')} ▾</button>`;
     const rate = prMode === 'rate', R = rate ? rateStats(d) : null;
     // 한 줄 행: label, 막대(inner html), 값, 펼침 내용
     const row = (label, track, val, key, open) => `<button type="button" class="pr-r${prOpen === key ? ' open' : ''}" data-pro="${key}"><span>${label}</span><div class="pr-t">${track}</div><b>${val}</b></button>${prOpen === key && open ? `<div class="pr-det">${open}</div>` : ''}`;
@@ -128,8 +134,18 @@
         const tot = p.subjects.reduce((a, x) => a + x.minutes, 0) || 1, m2 = Math.max(1, ...p.subjects.map(x => x.minutes));
         body = p.subjects.map(x => row(`<i class="dot" style="background:${subjectColor(x.subject)}"></i>${esc(x.subject)} <small>${x.days}일</small>`, `<div class="pr-one" style="width:${x.minutes / m2 * 100}%;background:${subjectColor(x.subject)}"></div>`, `${hm(x.minutes)} <small>${Math.round(x.minutes / tot * 100)}%</small>`, 's' + x.subject, subjDaily(x.subject, p))).join('') || '<p class="mute">기록이 없어요</p>';
       } else {
-        const hrs = p.hours, mx = Math.max(1, ...hrs), order = [...Array(24)].map((_, i) => (i + DAY_START) % 24).filter(h => hrs[h] > 0), top = order.slice().sort((a, b) => hrs[b] - hrs[a])[0];
-        body = order.map(h => row(ampm(h), `<div class="pr-one" style="width:${hrs[h] / mx * 100}%;background:var(--blue)"></div>`, hm(hrs[h]), 'h' + h, null)).join('') || '<p class="mute">기록이 없어요</p>';
+        // 12-27 Yoon: 시간대별은 요일마다 색(월 빨·화 주·수 노·목 초·금 파·토 남·일 보)을 가로로 칠함
+        const WC = { 월: '#d5585c', 화: '#e0702c', 수: '#ceaa17', 목: '#368f49', 금: '#3777d2', 토: '#484bb2', 일: '#8d5aba' };
+        const hw = [...Array(24)].map(() => ({})), H = d.habits;
+        p.daily.forEach(x => ((H && H.blocksByDay[x.date]) || []).forEach(b => {
+          const span = Math.max(1, b.e - b.s), k = Math.min(1, (b.m || span) / span);
+          for (let t = Math.floor(b.s / 60) * 60; t < b.e; t += 60) { const ov = Math.min(b.e, t + 60) - Math.max(b.s, t); if (ov > 0) { const h = (DAY_START + Math.floor(t / 60)) % 24; hw[h][x.weekday] = (hw[h][x.weekday] || 0) + ov * k; } }
+        }));
+        const tot = hw.map(o => Object.values(o).reduce((a, v) => a + v, 0)), mx = Math.max(1, ...tot);
+        const order = [...Array(24)].map((_, i) => (i + DAY_START) % 24).filter(h => tot[h] >= 1), top = order.slice().sort((a, b) => tot[b] - tot[a])[0];
+        const wst = (o, m) => `<div class="pr-stk" style="width:${Math.max(2, m / mx * 100)}%">${WDN.filter(w => o[w] > 0).map(w => `<i style="flex:${o[w]};background:${WC[w]}" title="${w} ${hm(Math.round(o[w]))}"></i>`).join('')}</div>`;
+        body = `<div class="pr-wd pr-wdleg">${WDN.map(w => `<span><i class="dot" style="background:${WC[w]}"></i><small>${w}</small></span>`).join('')}</div>`
+          + order.map(h => row(ampm(h), wst(hw[h], tot[h]), hm(Math.round(tot[h])), 'h' + h, WDN.filter(w => hw[h][w] > 0).map(w => `<i class="dot" style="background:${WC[w]}"></i>${w} ${hm(Math.round(hw[h][w]))}`).join(' · '))).join('') || '<p class="mute">기록이 없어요</p>';
         note = top != null ? `가장 많이 한 시간대는 <b>${ampm(top)}</b>예요.` : '';
       }
     } else if (R.days.length < 3) {

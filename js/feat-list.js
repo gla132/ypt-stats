@@ -54,7 +54,7 @@ function lsStatRender() {
   const html = `<div class="ls-h">${n === 1 ? '오늘' : `최근 ${n}일`} 총 공부시간</div><div class="ls-card">
     <div class="ls-top"><div><b>${hm(p.total)}</b><small>${diff}</small></div></div>
     <div class="ls-sum">하루 평균 ${hm(p.daily_avg)} · 공부한 날 ${p.days_studied}/${n}일 · 최장 집중 ${hm(p.longest_focus)}</div>
-    <div class="ls-btns"><button class="ls-go" data-week>📝 이번 주 한 장</button><button class="ls-alt" data-range>기간: ${seg ? seg.textContent : n + '일'}</button></div></div>`;
+    <div class="ls-btns"><button class="ls-go" data-week>📝 이번 주 한 장</button></div></div>`;
   if (box.innerHTML !== html) box.innerHTML = html;
 }
 function lsStatClick(e) {
@@ -78,7 +78,7 @@ body.land .tg-cats span{grid-area:1/2/3/3;font-size:15.5px;font-weight:700;color
 body.land .tg-cats b{grid-area:2/3;font-size:12.5px;font-weight:500;color:var(--mut);text-align:right;line-height:1.3}
 body.land .tg-cats i{grid-area:1/3;align-self:end;height:7px;border-radius:4px;margin-bottom:3px}
 body.land .tg-cats i::after{background:var(--c)}
-.tg-cats button:nth-child(1){--c:#2474e5}.tg-cats button:nth-child(2){--c:#12909c}.tg-cats button:nth-child(3){--c:#9b4fd0}.tg-cats button:nth-child(4){--c:#1fa23a}
+.tg-cats button:nth-child(1){--c:${subjectColor('문법')}}.tg-cats button:nth-child(2){--c:#12909c}.tg-cats button:nth-child(3){--c:${subjectColor('독해')}}.tg-cats button:nth-child(4){--c:${subjectColor('단어')}}
 body.land .tg-resume{background:var(--card);color:var(--omr);border:1px solid var(--line);font-size:14.5px}
 body.full .tg-cats{gap:4px;background:var(--omr2);border-radius:14px;padding:4px}
 body.full .tg-cats button{border:0;background:transparent;border-radius:11px;padding:6px 8px 8px}
