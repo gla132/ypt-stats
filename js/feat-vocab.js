@@ -1,5 +1,5 @@
 // 📚 어휘 학습: 검수한 단어장이 앱에 들어 있음(vocab/words.json). 학습 › 영어 맨 위 카드 + 스와이프 낱말카드
-// - vocab/words.json {sets:[{id,name,ch:[{n,t?,w:[[단어,뜻]]}]}], read:[{name,s:[[단어,뜻,예문,해석]]}]} — 원본 md(프로젝트 english-learner/원본/14~19)를 검수해 만든 파일
+// - vocab/words.json {sets:[{id,name,ch:[{n,t?,w:[[단어,뜻]]}]}], read:[{name,s:[[단어,뜻,예문,해석]]}]} — 원본 md(프로젝트 english-learner/원본/14~20)를 검수해 만든 파일
 // - 저장: yp-voc-st {세트id:{'단어|뜻':'k'|'l'}} (k 알아요, l 학습 중) · yp-voc-sets 에는 '독해 담은 단어' 단어장만 · yp-voc-read-pos {f:분야,p:{분야:쪽}}
 //         yp-voc-opt {shuffle,unknownOnly,merge,sorting,back,tab,sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기)
 // - 기존 학습기 어휘(V1~V8)는 합치지 않고, 겹치는 표제어 옆에 '○○ 출제' 표시만 (vcMarkQuiz)
