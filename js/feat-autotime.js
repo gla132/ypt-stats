@@ -145,6 +145,43 @@ function atDropLong(list) {
   flush();
   return list.filter(x => !drop.has(x));
 }
+// ---- 겹침을 빼려면 열품타 구간이 필요함. 폰이 30일 타임라인보다 오래된 날(무료 계정은 어제까지만)을 다시 못 받아도
+// 한 번 본 열품타 구간은 yp-auto-yp {날짜: [[s,e]]} 에 남겨 두고 계속 뺌 (Yoon 2026-12-27: 늘 자동으로 한 번만)
+const AT_YP = 'yp-auto-yp';
+const atIv = b => { const s = Date.parse(b.start_at); return [s, b.end_at ? Date.parse(b.end_at) : s + (b.duration_min || 0) * 60e3]; };
+let atYpSig = '';
+function atYpBlocks(r) {
+  const fresh = {};   // 이번에 열품타에서 받은 날짜별 구간
+  const tday = (r.me && r.me.full_timeline_of_the_day) || {};
+  ((r.tls && r.tls.days) || []).concat(tday.date ? [tday] : []).forEach(d => {
+    fresh[d.date] = (fresh[d.date] || []).concat((d.timeline || []).filter(b => b.type === 'study' && b.start_at && !b.auto).map(atIv).filter(([s, e]) => e > s));
+  });
+  let saved; try { saved = JSON.parse(localStorage.getItem(AT_YP)) || {}; } catch { saved = {}; }
+  const all = Object.assign({}, saved, fresh);
+  const sig = `${r.at}|${tday.date}|${(tday.timeline || []).length}`;
+  if (r.at && !r.demo && sig !== atYpSig) {
+    atYpSig = sig;
+    const cut = isoDay(Date.now() - AT_KEEP_DAYS * 86400e3);
+    try { localStorage.setItem(AT_YP, JSON.stringify(Object.fromEntries(Object.entries(all).filter(([d, v]) => d >= cut && v.length)))); } catch {}
+  }
+  const out = Object.values(all).flat().map(([s, e]) => ({ start_at: new Date(s).toISOString(), end_at: new Date(e).toISOString() }));
+  // 열품타 타이머가 지금 돌고 있으면 타임라인에 아직 없는 구간: 받은 시각에서 그만큼 거슬러 올라가 뺌
+  const rt = r.me && r.me.realtime;
+  if (rt && rt.is_studying && r.at && !r.demo) {
+    const extra = (rt.study_minutes_so_far || 0) - cleanBlocks(tday.timeline).reduce((a, b) => a + b.minutes, 0);
+    if (extra > 0) out.push({ start_at: new Date(r.at - extra * 60e3).toISOString(), end_at: new Date(r.at).toISOString() });
+  }
+  return out;
+}
+// 열품타 → 앱처럼 끊김 없이 이어 공부한 것도 최장 집중 한 번으로 침 (1분 안에 이어지면 한 덩어리)
+function atLongest(rec) {
+  if (!rec || typeof focusRuns !== 'function') return;
+  const autos = rec.timeline.filter(b => b.auto).map(b => Date.parse(b.start_at));
+  focusRuns(cleanBlocks(rec.timeline)).forEach(run => {
+    if (autos.some(s => s >= run.startMs && s < run.endMs) && run.minutes > (rec.longest_focus_minutes || 0)) rec.longest_focus_minutes = run.minutes;
+  });
+}
+
 // raw(열품타 기록)에 퀴즈 시간을 더한 사본. raw 자체는 그대로 둠(폰에 저장되는 yp-raw를 더럽히지 않음)
 function atMerge(r) {
   // 공부 타이머(src 'tm', feat-timer.js)는 퀴즈 자동 기록을 꺼도 늘 셈. 재는 중인 덩어리도 바로 보이게 더함
@@ -159,12 +196,11 @@ function atMerge(r) {
   const dayRec = {};
   c.tls.days.forEach(d => dayRec[d.date] = d);
   const byDay = {};
+  const yp = atYpBlocks(r);
   // 덩어리끼리 겹치면(종이 단어 테스트를 재면서 퀴즈를 만진 경우 등) 뒤 덩어리는 앞 덩어리 끝부터만 셈
   let lastE = 0;
   list.slice().sort((a, b) => a.s - b.s).map(x => { const y = Object.assign({}, x, { s: Math.max(x.s, lastE) }); lastE = Math.max(lastE, x.e); return y; }).filter(x => x.e > x.s).forEach(x => {
     const date = atDayOf(x.s);
-    const rec = dayRec[date];
-    const yp = ((date === tday.date ? tday.timeline : rec && rec.timeline) || []).filter(b => b.type === 'study' && b.start_at && !b.auto);
     atPieces(x, yp).forEach(([a, z]) => {
       const m = Math.round((z - a) / 60e3); if (m < 1) return;
       const blk = { type: 'study', auto: true, subject: x.sub, start_at: new Date(a).toISOString(), end_at: new Date(z).toISOString(), duration_min: m };
@@ -179,6 +215,7 @@ function atMerge(r) {
     if (d) {
       d.timeline = (d.timeline || []).concat(o.blocks);
       d.study_minutes = (d.study_minutes || 0) + o.minutes;
+      if (d.longest_focus_minutes != null) atLongest(d);
       if ((d.subjects || []).length) {
         const subs = d.subjects.map(s => Object.assign({}, s));
         Object.entries(o.sub).forEach(([k, v]) => { const s = subs.find(s => (s.subject || '기타') === k); if (s) s.study_minutes = (s.study_minutes || 0) + v; else subs.push({ subject: k, study_minutes: v }); });
@@ -193,6 +230,7 @@ function atMerge(r) {
     if (date === (tday.date || r.end)) {
       tday.timeline = (tday.timeline || []).concat(o.blocks);
       tday.study_minutes = (tday.study_minutes || 0) + o.minutes;
+      atLongest(tday);
       if (c.me.realtime && c.me.realtime.study_minutes_so_far != null) c.me.realtime.study_minutes_so_far += o.minutes;
     }
   });
