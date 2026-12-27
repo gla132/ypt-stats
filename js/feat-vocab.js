@@ -3,6 +3,7 @@
 // - 저장: yp-voc-st {세트id:{'단어|뜻':'k'|'l'}} (k 아는 단어, l 모르는 단어) · yp-voc-star {세트id:{'단어|뜻':1}} 별표 · yp-voc-sets 에는 '독해 담은 단어' 단어장만 · yp-voc-read-pos {f:분야,p:{분야:쪽}}
 //         yp-voc-opt {shuffle,unknownOnly,back,tab,groups:[고른 목차],sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기)
 // - 목차 고르기는 전체 화면(#vcPick): 위에서 목차를 여러 개 고르고, 고른 목차만 챕터가 펼쳐짐. 여러 목차를 한 번에 학습
+// - 목차 '숙어·어휘'는 words.json이 아니라 feat-roadmap.js의 카드(rmIdiomDeck). 아는·모르는 기록은 yp-voc-st 대신 복습 일정 yp-idiom
 // - 기존 학습기 어휘(V1~V8)는 합치지 않고, 겹치는 표제어 옆에 '○○ 출제' 표시만 (vcMarkQuiz)
 
 const vcGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -10,20 +11,26 @@ const vcPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 const vcEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let vcBase = null, vcBaseRead = [], vcLoadFail = false;   // 앱에 든 단어장·예문 (vcLoad)
 const vcStored = () => vcGet('yp-voc-sets', []);
-const vcSets = () => [...(vcBase || []), ...vcStored().filter(s => s.id === VC_MINE)];
+const VC_IDIOM = '숙어·어휘 카드';
+function vcIdiomSets() {
+  const D = typeof rmIdiomDeck === 'function' && rmIdiomDeck();
+  return D ? [{ id: VC_IDIOM, name: VC_IDIOM, ch: D.ch, total: D.total }] : [];
+}
+const vcSets = () => [...(vcBase || []), ...vcIdiomSets(), ...vcStored().filter(s => s.id === VC_MINE)];
 const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, size: 'm', back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
 const vcSetOpt = o => vcPut('yp-voc-opt', Object.assign(vcOpt(), o));
 let vcSt = vcGet('yp-voc-st', {});
 const vcKey = w => w[0] + '|' + w[1];
-const vcStatus = c => (vcSt[c.s] || {})[c.k];
-function vcMark(c, v) { const m = vcSt[c.s] = vcSt[c.s] || {}; if (v) m[c.k] = v; else delete m[c.k]; vcPut('yp-voc-st', vcSt); }
+const vcStatus = c => c.s === VC_IDIOM ? rmIdiomStatus(c.k) : (vcSt[c.s] || {})[c.k];
+// 숙어·어휘 카드는 기록을 지우지 않음(v ''). 되돌리기는 vcUndo가 rmIdiomRestore로
+function vcMark(c, v) { if (c.s === VC_IDIOM) { if (v) rmIdiomMark(c.k, v === 'k'); return; } const m = vcSt[c.s] = vcSt[c.s] || {}; if (v) m[c.k] = v; else delete m[c.k]; vcPut('yp-voc-st', vcSt); }
 
 let vcStars = vcGet('yp-voc-star', {});
 const vcStarred = c => !!(vcStars[c.s] || {})[c.k];
 function vcStar(c) { const m = vcStars[c.s] = vcStars[c.s] || {}; if (m[c.k]) delete m[c.k]; else m[c.k] = 1; vcPut('yp-voc-star', vcStars); }
 if (typeof BK_NAMES === 'object') BK_NAMES['yp-voc-star'] = '어휘 학습';
 
-const vcCount = s => s.ch.reduce((a, c) => a + c.w.length, 0);
+const vcCount = s => s.total != null ? s.total : s.ch.reduce((a, c) => a + c.w.length, 0);
 
 async function vcLoad() {
   try {
@@ -51,6 +58,7 @@ const vcChapters = tab => [...new Set(tab.sets.flatMap(s => s.ch.map(c => c.n)))
 function vcSel(tab) {
   const all = vcChapters(tab), sel = vcOpt().sel, s = sel[tab.id];
   if (s) return s.filter(n => all.includes(n));
+  if (tab.id === VC_IDIOM) return [1];   // 처음 고르면 '오늘 카드'
   return !Object.keys(sel).length && tab.id === (vcTabs()[0] || {}).id ? all.slice(0, 1) : [];
 }
 function vcSaveSel(tab, list) {
@@ -58,10 +66,13 @@ function vcSaveSel(tab, list) {
   if (first && !Object.keys(sel).length) sel[first.id] = vcSel(first);   // 처음 보이던 1챕터 선택이 사라지지 않게
   sel[tab.id] = list; vcSetOpt({ sel });
 }
+const vcCard = (s, c, w) => ({ s: s.id, n: c.n, k: w[2] || vcKey(w), t: w[0], d: w[1] });
+// 숙어·어휘 카드는 '오늘'과 책 챕터에 같은 카드가 있어 한 번만 담음
+const vcUniq = list => { const seen = new Set(); return list.filter(c => { const id = c.s + '\u0001' + c.k; return !seen.has(id) && seen.add(id); }); };
 function vcCards(tab, nums) {
   const want = new Set(nums), out = [];
-  tab.sets.forEach(s => s.ch.forEach(c => { if (want.has(c.n)) c.w.forEach(w => out.push({ s: s.id, n: c.n, k: vcKey(w), t: w[0], d: w[1] })); }));
-  return out;
+  tab.sets.forEach(s => s.ch.forEach(c => { if (want.has(c.n)) c.w.forEach(w => out.push(vcCard(s, c, w))); }));
+  return vcUniq(out);
 }
 
 // ---- 목차(큰 묶음): 위 칸에서 여러 개 고름. MD33000 안에 빈출어·접두어
@@ -69,6 +80,7 @@ const vcWords = list => list.reduce((a, t) => a + t.sets.reduce((x, s) => x + vc
 function vcGroups() {
   const tabs = vcTabs(), of = re => tabs.filter(t => re.test(t.id));
   const v = of(/^V[1-5]01$/), read = of(/^독해 파트별/), freq = of(/^빈출 파트별/), mine = tabs.filter(t => t.id === VC_MINE);
+  const idiom = of(/^숙어·어휘 카드$/), D = idiom.length && rmIdiomDeck();
   return [
     { id: 'md33', name: 'MD33000', tabs: of(/^MD33000/i), sub: '빈출어·접두어' },
     { id: 'mdsn', name: 'MD 수능', tabs: of(/^MD 수능/) },
@@ -76,6 +88,7 @@ function vcGroups() {
     { id: 'vser', name: 'V101~501', tabs: v, sub: `지금 ${v.map(t => t.id).join('·')}` },
     { id: 'read', name: '독해 파트별', tabs: read, sub: read[0] ? `${vcChapters(read[0]).length}분야` : '' },
     { id: 'freq', name: '빈출 파트별', tabs: freq },   // 원본 파일이 오면 '빈출 파트별 …' 세트로 넣으면 켜짐
+    { id: 'idiom', name: '숙어·어휘', tabs: idiom, sub: D ? `오늘 ${D.list.length}장` : '' },
     ...(mine.length ? [{ id: 'mine', name: '담은 단어', tabs: mine }] : []),
   ].map(g => Object.assign(g, { sub: !g.tabs.length ? '준비 중' : g.sub || `${vcWords(g.tabs)}단어` }));
 }
@@ -87,6 +100,7 @@ function vcChosen() {   // 고른 목차 id
 }
 const vcOpenTabs = () => { const on = vcChosen(); return vcGroups().filter(g => on.includes(g.id)).flatMap(g => g.tabs); };
 const vcShort = (tab, sel) => {
+  if (tab.id === VC_IDIOM) return `숙어·어휘 ${sel.length > 2 ? `${sel.length}묶음` : sel.map(x => vcChName(tab, x)).join('·')}`;
   const all = vcChapters(tab), named = vcChName(tab, sel[0]);
   const run = sel.length > 2 && sel[sel.length - 1] - sel[0] === sel.length - 1;
   return `${tab.label} ${sel.length === all.length && sel.length > 1 ? '전체' : named ? (sel.length > 2 ? `${sel.length}분야` : sel.map(x => vcChName(tab, x)).join('·')) : run ? `${sel[0]}~${sel[sel.length - 1]}` : sel.length > 4 ? `${sel.length}개` : sel.join('·')}`;
@@ -99,7 +113,7 @@ function vcMix(parts) {
   const queues = order.map(p => VC_MIX_BY === 'word' ? vcCards(p.tab, p.sel).map(c => [c]) : p.sel.map(n => vcCards(p.tab, [n])));
   const out = [];
   for (let i = 0; queues.some(q => i < q.length); i++) queues.forEach(q => { if (q[i]) out.push(...q[i]); });
-  return out;
+  return vcUniq(out);
 }
 function vcPicked() {   // 지금 고른 것 모두
   const parts = vcOpenTabs().map(tab => ({ tab, sel: vcSel(tab) })).filter(p => p.sel.length);
@@ -114,7 +128,7 @@ function vcStartPicked() {
   const title = P.parts.length > 2 ? `${P.parts.length}개 목차` : P.parts.map(p => vcShort(p.tab, p.sel)).join(' + ');
   vcStart(cards, title, 1);
 }
-const vcStartText = P => !P.parts.length ? '챕터를 고르세요' : !P.n ? '모르는 단어가 없어요' : `▶ ${vcOpt().unknownOnly ? '모르는 ' : ''}${P.n}단어 ${P.parts.length > 1 ? '한번에 학습' : '학습'}`;
+const vcStartText = P => !P.parts.length ? '챕터를 고르세요' : !P.cards.length ? '오늘 카드를 다 했어요' : !P.n ? '모르는 단어가 없어요' : `▶ ${vcOpt().unknownOnly ? '모르는 ' : ''}${P.n}단어 ${P.parts.length > 1 ? '한번에 학습' : '학습'}`;
 
 const vcResumeBtn = () => {
   const ses = vcGet('yp-voc-ses', null);
@@ -183,15 +197,16 @@ function vcSection(tab) {
   // 접힌 상태: 첫 단어장은 두 줄, 나머지는 한 줄. 고른 챕터가 있는 줄까지는 보임
   const base = vcOpenTabs()[0].id === tab.id ? 10 : 5;
   const cut = Math.max(base, Math.ceil((Math.max(-1, ...sel.map(x => nums.indexOf(x))) + 1) / 5) * 5);
+  const idiom = tab.id === VC_IDIOM;
   const can = !named && nums.length > base, shown = !can || vcMore.has(tab.id) ? nums : nums.slice(0, cut);
   const title = tab.id.startsWith('MD33000') ? `MD33000 · ${tab.label}` : tab.label;
   return `<section class="vp-sec" data-tab="${vcEsc(tab.id)}">
-    <div class="vp-head"><button data-v="fold" aria-expanded="${!fold}" aria-label="${vcEsc(title)} ${fold ? '펼치기' : '접기'}">${fold ? '+' : '−'}</button><b>${vcEsc(title)}</b><small>${all.length}단어</small><span class="l" title="모르는 단어">${unknown || ''}</span><span class="k" title="아는 단어">${known || ''}</span></div>
+    <div class="vp-head"><button data-v="fold" aria-expanded="${!fold}" aria-label="${vcEsc(title)} ${fold ? '펼치기' : '접기'}">${fold ? '+' : '−'}</button><b>${vcEsc(title)}</b><small>${idiom ? `${tab.sets[0].total}장` : `${all.length}단어`}</small><span class="l" title="모르는 단어">${unknown || ''}</span><span class="k" title="아는 단어">${known || ''}</span></div>
     ${fold ? '' : `<div class="vc-grid${named ? ' named' : ''}">${shown.map(x => {
       const c = vcCards(tab, [x]), k = c.filter(w => vcStatus(w) === 'k').length, l = c.filter(w => vcStatus(w) === 'l').length;
       return `<button class="vc-ch" data-n="${x}" aria-pressed="${sel.includes(x)}" aria-label="${vcEsc(vcChName(tab, x) || '챕터 ' + x)}, ${c.length}단어 중 아는 단어 ${k}개, 모르는 단어 ${l}개">${vcEsc(vcChName(tab, x) || x)}<i style="width:${c.length ? k / c.length * 100 : 0}%"></i><u style="left:${c.length ? k / c.length * 100 : 0}%;width:${c.length ? l / c.length * 100 : 0}%"></u></button>`;
     }).join('')}</div>
-    ${can && (shown.length < nums.length || vcMore.has(tab.id)) ? `<button class="vp-more" data-v="more">${vcMore.has(tab.id) ? '접기 ▴' : `${nums[shown.length]}~${nums[nums.length - 1]}챕터 펼치기 ▾`}</button>` : ''}`}
+    ${can && (shown.length < nums.length || vcMore.has(tab.id)) ? `<button class="vp-more" data-v="more">${vcMore.has(tab.id) ? '접기 ▴' : `${nums[shown.length]}~${nums[nums.length - 1]}챕터 펼치기 ▾`}</button>` : ''}${idiom ? rmIdiomTools() : ''}`}
   </section>`;
 }
 function vcPickDraw() {
@@ -223,6 +238,7 @@ function vcPickClick(e) {
   if (v === 'start') { vxUnlock(); vcStartPicked(); return; }
   if (v === 'resume') { vxUnlock(); vcResume(); return; }
   if (v === 'del') { vcDropMine(); return; }
+  if (b.closest('.vp-idiom')) { rmIdiomTool(v, b); return; }
   if (b.classList.contains('vc-ch')) {   // 손가락·마우스는 아래 vcDrag가 처리, 여기는 키보드(Enter·Space)
     if (e.detail) return;
     const x = +b.dataset.n, sel = vcSel(tab);
@@ -328,11 +344,12 @@ function vcStart(cards, title, round, first) {
 }
 function vcIndex() {
   const m = new Map();
-  vcSets().forEach(s => s.ch.forEach(c => c.w.forEach(w => { const card = { s: s.id, n: c.n, k: vcKey(w), t: w[0], d: w[1] }; m.set(vcId(card), card); })));
+  vcSets().forEach(s => s.ch.forEach(c => c.w.forEach(w => { const card = vcCard(s, c, w); m.set(vcId(card), card); })));
   return m;
 }
 function vcResume() {
   const s = vcGet('yp-voc-ses', null); if (!s) return;
+  if (s.keys.some(k => k.startsWith(VC_IDIOM)) && !vcIdiomSets().length) return;   // 숙어 목록을 아직 받는 중
   const m = vcIndex();
   s.i = s.keys.slice(0, s.i).filter(k => m.has(k)).length;
   s.keys = s.keys.filter(k => m.has(k)); s.base = s.base.filter(k => m.has(k)); s.hist = [];
@@ -357,9 +374,11 @@ function vcShowStudy() {
 function vcClose() {
   vcStop();
   const el = document.getElementById('vcStudy'); if (!el) return;
+  const idiom = vcS && vcS.keys.some(k => k.startsWith(VC_IDIOM));
   el.remove(); vcS = null; vxStop();
   document.documentElement.classList.remove('vc-lock');
   vcRender();
+  if (idiom) rmIdiomRedraw();   // 할 일의 '어휘·숙어 외우기' 새로
 }
 const vcQuit = () => { if (history.state && history.state.vc) history.back(); else vcClose(); };
 addEventListener('popstate', e => { vcClose(); vcReadClose(); if (!(e.state && e.state.vcp)) vcPickClose(); });
@@ -488,7 +507,7 @@ function vcMove(dir, speed = 0) {   // dir 1 = 오른쪽(아는 단어), -1 = �
   const card = document.querySelector(VC_CARD); if (!card) return;
   const fly = vcGhost(card, dir, speed);
   const c = vcS.m.get(vcS.keys[vcS.i]);
-  vcS.hist.push({ k: vcId(c), prev: vcStatus(c) || '', i: vcS.i, dir });
+  vcS.hist.push({ k: vcId(c), prev: vcStatus(c) || '', i: vcS.i, dir, ...(c.s === VC_IDIOM && { rm: rmIdiomSnap(c.k) }) });
   vcMark(c, dir === 1 ? 'k' : 'l');
   vcS.i++;
   vcSave(); vcDraw(true); fly();
@@ -498,7 +517,8 @@ function vcUndo() {
   const h = vcS.hist.pop(); if (!h) return;
   const card = vcS.m.get(h.k), dir = h.dir || (vcStatus(card) === 'k' ? 1 : -1);
   document.querySelectorAll('#vcStudy .vs-ghost').forEach(g => g.remove());
-  vcMark(card, h.prev); vcS.i = h.i;
+  if (h.rm) rmIdiomRestore(card.k, h.rm); else vcMark(card, h.prev);
+  vcS.i = h.i;
   vcSave(); vcDraw();
   // 넘어갔던 쪽에서 카드가 되돌아옴
   const el = document.querySelector(VC_CARD);
@@ -527,7 +547,8 @@ function vcStudyClick(e) {
   else if (v === 'again') { const c = vcS.keys.map(k => vcS.m.get(k)).filter(x => vcStatus(x) === 'l'); vcStart(c, vcS.title, vcS.round + 1, vcS.first); }
   else if (v === 'reset') {
     const all = vcS.first || vcS.base;
-    if (!confirm('이 단어들의 아는 단어·모르는 단어 기록을 지우고 처음부터 할까요?')) return;
+    const idiom = all.some(k => k.startsWith(VC_IDIOM));
+    if (!confirm(`이 단어들의 아는 단어·모르는 단어 기록을 지우고 처음부터 할까요?${idiom ? ' (숙어·어휘 카드의 복습 일정은 그대로 둬요)' : ''}`)) return;
     const c = all.map(k => vcS.m.get(k)).filter(Boolean);
     c.forEach(x => vcMark(x, ''));
     vcStart(c, vcS.title, 1);
@@ -686,7 +707,7 @@ function vcReadClick(e) {
 // ---- 기존 학습기 어휘에 단어장별 '○○ 출제' 표시만 (MD33000 두 파일은 'MD33000 출제' 하나) (요약표 첫 칸·규칙 카드 제목이 표제어와 똑같을 때)
 function vcSources() {   // 단어 → 그 단어가 들어 있는 단어장 이름들
   const m = new Map();
-  vcSets().filter(s => s.id !== VC_MINE).forEach(s => { const name = vcIsMD(s) ? 'MD33000' : vcName(s); s.ch.forEach(c => c.w.forEach(w => { const k = w[0].toLowerCase(); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(name); })); });
+  vcSets().filter(s => s.id !== VC_MINE && s.id !== VC_IDIOM).forEach(s => { const name = vcIsMD(s) ? 'MD33000' : vcName(s); s.ch.forEach(c => c.w.forEach(w => { const k = w[0].toLowerCase(); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(name); })); });
   return m;
 }
 function vcMarkQuiz() {

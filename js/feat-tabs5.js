@@ -45,7 +45,6 @@ function t5Retag() {
   // 📝 할 일 › 📚 교재·강의: 교재 진도표 · 단어책 회독 · 강의
   tag(byId('secBook'), 'todo', 'bk', 5); tag(byId('rmVocab'), 'todo', 'bk', 5.5); tag(byId('secLec'), 'todo', 'bk', 6);
   // ✏️ 학습: 영어(학습기 + 숙어 카드) · 수학
-  tag(byId('rmIdiom'), 'study', 'en', 4.5);
   moveAll('quiz', 'study', 'en', 4); moveAll('mathq', 'study', 'math', 5);
   if (!$$('[data-page="study"][data-sub="math"]').length)
     add(`<section class="card" id="t5MathWait" data-page="study" data-sub="math" data-ord="5"><h2>➗ 수학</h2><p class="insight">수학 공부 기능이 이 자리에 들어와요. 지금은 준비 중이에요.</p></section>`);

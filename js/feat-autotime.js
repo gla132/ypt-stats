@@ -92,10 +92,10 @@ function atHookCard(id = 'secMathq', src = 'mc') {
 }
 (function atSetup() {
   let n = 0;
-  const tryHook = () => { const a = atHook('quizFrame', 'en'), b = atHook('mnFrame', 'ma'), c = atHookCard('rmIdiom', 'id'); atHookCard(); if (!(a && b && c) && ++n < 20) setTimeout(tryHook, 500); };
+  const tryHook = () => { const a = atHook('quizFrame', 'en'), b = atHook('mnFrame', 'ma'); atHookCard(); if (!(a && b) && ++n < 20) setTimeout(tryHook, 500); };
   tryHook();
-  // 퀴즈·공식 노트·숙어 카드 아래 '꺼져 있어요 · 켜기' 줄(켜져 있으면 숨김)
-  [['secQuiz', 'en'], ['secMathNote', 'ma'], ['rmIdiom', 'id']].forEach(([id]) => {
+  // 퀴즈·공식 노트 아래 '꺼져 있어요 · 켜기' 줄(켜져 있으면 숨김)
+  [['secQuiz', 'en'], ['secMathNote', 'ma']].forEach(([id]) => {
     const sec = document.getElementById(id); if (!sec || sec.querySelector('.at-line')) return;
     const p = document.createElement('p'); p.className = 'quiz-note at-line';
     sec.appendChild(p);
