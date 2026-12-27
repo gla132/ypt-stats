@@ -135,7 +135,7 @@
         body = p.subjects.map(x => row(`<i class="dot" style="background:${subjectColor(x.subject)}"></i>${esc(x.subject)} <small>${x.days}일</small>`, `<div class="pr-one" style="width:${x.minutes / m2 * 100}%;background:${subjectColor(x.subject)}"></div>`, `${hm(x.minutes)} <small>${Math.round(x.minutes / tot * 100)}%</small>`, 's' + x.subject, subjDaily(x.subject, p))).join('') || '<p class="mute">기록이 없어요</p>';
       } else {
         // 12-27 Yoon: 시간대별은 요일마다 색(월 빨·화 주·수 노·목 초·금 파·토 남·일 보)을 가로로 칠함
-        const WC = { 월: '#e5484d', 화: '#f76b15', 수: '#e5b800', 목: '#2b9a43', 금: '#2474e5', 토: '#3b3fbf', 일: '#8e4ec6' };
+        const WC = { 월: '#d5585c', 화: '#e0702c', 수: '#ceaa17', 목: '#368f49', 금: '#3777d2', 토: '#484bb2', 일: '#8d5aba' };
         const hw = [...Array(24)].map(() => ({})), H = d.habits;
         p.daily.forEach(x => ((H && H.blocksByDay[x.date]) || []).forEach(b => {
           const span = Math.max(1, b.e - b.s), k = Math.min(1, (b.m || span) / span);

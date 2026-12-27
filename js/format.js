@@ -9,7 +9,7 @@ const tileHM = m => `${Math.floor(m / 60)}<small>시간</small> ${m % 60}<small>
 const $ = id => document.getElementById(id);
 
 // 과목 색은 과목에 고정 (순위가 바뀌어도 색이 안 바뀜). 정해 둔 과목 외에는 남은 색을 차례로, 4개 넘으면 회색.
-const SUBJECT_FIXED = { '문법': '#338ced', '단어': '#0aac23', '독해': '#c060d8', '수학': '#b84a14' };
+const SUBJECT_FIXED = { '문법': '#468dda', '단어': '#1a9c2e', '독해': '#b96ccc', '수학': '#a85024' };
 const SLOTS_REST = ['--s3', '--s4', '--s5'];
 const COLOR_CHOICES = ['#338ced', '#0aac23', '#c060d8', '#b84a14', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#6b7cff', '#7a8a00', '#0097b8', '#8a6b4e'];
 function subjectColor(name) {
