@@ -78,12 +78,13 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
   const subjects = (trend.subjects || []).map(s => ({ subject: s.subject || '기타', minutes: s.study_minutes || 0, days: s.days_studied || 0 }))
     .sort((a, b) => b.minutes - a.minutes);
 
-  const hours = Array(24).fill(0), blocks = [], runs = [], dayInfo = {}, gaps = [], sleeps = [];
-  let ypLongest = 0;
+  const hours = Array(24).fill(0), blocks = [], runs = [], runsByDay = [], dayInfo = {}, gaps = [], sleeps = [];
+  let ypLongest = 0; const ypDays_ = new Set();
   (tls.days || []).forEach(d => {
     const bs = cleanBlocks(d.timeline);
-    blocks.push(...bs); runs.push(...focusRuns(bs));
-    ypLongest = Math.max(ypLongest, d.longest_focus_minutes || 0);
+    blocks.push(...bs); runs.push(...focusRuns(bs)); runsByDay.push([d.date, focusRuns(bs)]);
+    // 열품타가 그날 최장 집중을 주면 그 값을 씀 (열품타는 손으로 넣은 기록을 집중에서 뺌). 없으면(오늘) 타임라인 계산
+    if (d.longest_focus_minutes != null) { ypLongest = Math.max(ypLongest, d.longest_focus_minutes || 0); ypDays_.add(d.date); }
     if (!bs.length) return;
     const base = Date.parse(d.date + 'T05:00:00+09:00'), sub = daySubj(d);
     const rawStudy = (d.timeline || []).filter(b => b.type === 'study' && b.start_at).map(b => {
@@ -112,7 +113,8 @@ function buildStats(me, trend, tls, nDays, endDay, extra = {}) {
       hours[kstHour(t)] += take; left -= take; t += take * 60e3;
     }
   });
-  const longest = Math.max(ypLongest, ...runs.map(r => r.minutes));   // 열품타 최장 집중과 같게
+  const runsNoYp = runsByDay.filter(x => !ypDays_.has(x[0])).flatMap(x => x[1]);
+  const longest = Math.max(ypLongest, ...runsNoYp.map(r => r.minutes));   // 열품타 최장 집중과 같게
 
   const wsum = Array(7).fill(0), wcnt = Array(7).fill(0);
   daily.forEach(d => { const i = WD.indexOf(d.weekday); wsum[i] += d.minutes; wcnt[i]++; });
