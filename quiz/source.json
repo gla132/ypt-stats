@@ -1,7 +1,7 @@
 {
  "artifact": "https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL",
- "version": "1798385091-f621",
- "synced": "2026-12-28 00:25 KST",
+ "version": "1798395445-e6bd",
+ "synced": "2026-12-28 03:20 KST",
  "files": [
   "bank.js",
   "bank2.js",
@@ -12,6 +12,7 @@
   "cube2.js",
   "cube3.js",
   "cube4.js",
+  "cube5.js",
   "examrefs.js",
   "idioms.js",
   "index.html",
@@ -24,7 +25,8 @@
   "whyx3.js",
   "whyx4.js",
   "whyx5.js",
-  "whyx6.js"
+  "whyx6.js",
+  "whyx7.js"
  ],
  "sha256": {
   "bank.js": "ce30f073df6a967a3908c8f6d10a3dbb020b09c65b53677b59d57179ca033a0f",
@@ -36,9 +38,10 @@
   "cube2.js": "d43f56f61c22707c33e16585a7c958735c16d36a34d4b50d1dff0cd34b9308c0",
   "cube3.js": "3d610b08d1d779aba71296ed4b26ee53e1e11b2c0d1580039014d532d5bdd4cd",
   "cube4.js": "993ab004c703ac92d90b095ab37b77a03d78ccf4cba4f14d5ae8dda44fd250b4",
+  "cube5.js": "ada858bee2b50c087ba7857e53a0a295ed55a0f99892e028d6eda28b79f62c2d",
   "examrefs.js": "e9ae62cda1f058dec84ef3064954b7a4f8498878050b27366f851e23c05c102e",
   "idioms.js": "38568fdb0e6e9b434663bfd61792c843d2eecd16be154fc076664ba40dd06b4b",
-  "index.html": "bc4c7f6a5171a04eb86fc69068bfa10ac15799164de97096d870680d6ea2bd99",
+  "index.html": "ecdf272ceae3405dd3bca1eec05b5c28eca48713c8ae41d04a628fcd339ad59e",
   "starter.js": "d871554aea4bea3e16be78ff5db75a7806e8cf5024257708591891db25721c42",
   "subs.js": "967a722a0a3a0f4d77ae8cb8ad8814c0dae185ee74d763d490c3274b920cd85b",
   "sunhaeng.js": "cbf15a22441327b0849e92f3dc2c9b04401e725ee2954f225bed041dd1a9c358",
@@ -48,6 +51,7 @@
   "whyx3.js": "e0db0a04bb4bc4bed82c8a42c3d349bc94bad9474d71391c1302f341707f1fdb",
   "whyx4.js": "a33a05ad7c5e5a7f7b5d63869a1d9e2ab1ae2ac1a55d47f110919347b9743b70",
   "whyx5.js": "762318edb5361e39ecfc9d470723130b39bc6d5f23b949e9801c0c0964536191",
-  "whyx6.js": "16521dea992a7a80eb8a85ef366dd5ef8e07c1a782cdf19883a0756381cc9355"
+  "whyx6.js": "16521dea992a7a80eb8a85ef366dd5ef8e07c1a782cdf19883a0756381cc9355",
+  "whyx7.js": "dd5bac8453ec0a81d961c44f9059aae811cec549cb37c51d11e79b5d1eb6d3ec"
  }
 }
