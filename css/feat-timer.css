@@ -39,3 +39,19 @@ body.tm-open .tm-fab { display: none; }
 .pu-in { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--track); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-top: 6px; }
 .pu-msg .step { margin-top: 8px; }
 .pu-time { font: inherit; font-size: 14px; color: var(--ink); background: var(--track); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+
+/* ✏️ 타이머 기록 고치기 (feat-tmedit.js) */
+#secTmEdit details { margin-top: 0; font-size: 14px; }
+#secTmEdit summary { min-height: 44px; display: flex; align-items: center; color: var(--ink2); }
+.te-date { display: flex; align-items: center; gap: 8px; }
+.te-row { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 8px; }
+.te-row select, .te-row input, .te-date input { font: inherit; font-size: 16px; min-height: 44px; min-width: 0; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
+.te-times { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: center; }
+.te-times input { width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.te-act { display: flex; align-items: center; gap: 12px; }
+.te-len { margin-right: auto; color: var(--mute); }
+.te-act .btn, .te-act .linkbtn { min-height: 44px; }
+.te-del { color: var(--bad, #e5534b); background: none; border: 0; padding: 0 6px; }
+.te-h { border-top: 1px solid var(--line); padding-top: 12px; font-weight: 700; color: var(--ink2); }
+.te-msg { color: var(--ink); min-height: 1.4em; margin: 6px 0; }
+.te-note { font-size: 12px; }
