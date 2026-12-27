@@ -109,13 +109,16 @@ function vbSync() {
   let logChanged = false, seenChanged = false;
   Object.keys(VB_LINK).forEach(id => {
     const set = vbSet(id), st = vcSt[id]; if (!set || !st || !Object.keys(st).length) return;
-    // 1) 퀴즈 기록 채우기
+    // 1) 퀴즈 기록 채우기. 날짜 모르는 옛 표시는 단어장마다 딱 한 번만 '오늘'로 넣음(60일 지나 로그에서 지워진 단어를 또 넣지 않게)
+    const BK = xGet('yp-voc-bk', {}), first = !(BK.logFilled || []).includes(id);
     const have = new Set(); Object.keys(L).forEach(day => { if (L[day][id]) Object.keys(L[day][id]).forEach(k => have.add(k)); });
     set.ch.forEach(ch => ch.w.forEach(w => {
       const k = w[2] || vcKey(w), v = st[k]; if (!v || have.has(k)) return;
-      const d = N[id] && N[id][k] && N[id][k][4], day = d && d >= lim && d <= today ? d : today;
+      const d = N[id] && N[id][k] && N[id][k][4], dated = d && d >= lim && d <= today; if (!dated && !first) return;
+      const day = dated ? d : today;
       ((L[day] = L[day] || {})[id] = L[day][id] || {})[k] = [v === 'k' ? 1 : 0, ch.n]; logChanged = true;
     }));
+    if (first) xSet('yp-voc-bk', Object.assign(xGet('yp-voc-bk', {}), { logFilled: (BK.logFilled || []).concat(id) }));
     // 2) 교재 체크 맞추기
     let b = vbBook(set);
     if (b && ((b.round || 1) > 1 || b.done >= b.total)) return;   // 몇 회독째인지 모르는 예전 기록은 건드리지 않음

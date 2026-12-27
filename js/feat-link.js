@@ -3,6 +3,7 @@
 //  3 수학 공식집 묶음 '외웠어요'(tfb-v1.done) → 오늘 수학 할 일 체크
 //  4 한 Chapter에 해당하는 공식 묶음을 다 외우면 → 장황 THE 개념 교재의 그 Chapter 진도
 //  5 편입 기출 체크표에 적은 점수 → 모의고사 점수 그래프(yp-scores, id 'past:학교|연도')
+//  8 퀴즈를 끝까지 푼 만큼(통과 못 해도) → 오늘 그 단원 퀴즈 할 일 체크 + 문법은 교재 같은 Chapter 진도 (lkAttempt, 저장 yp-auto-st.attTs = 이미 본 풀이 시각)
 //  7 틀린 수학 공식·유형 → 할 일 › 수학 '💡 추천'
 // 손으로 한 기록은 덮지 않음: 교재는 아직 안 한 단원만 더하고, 점수는 이 파일이 만든 줄만 고침
 // 저장: yp-auto-st.gram(이미 본 통과 단원) · .math(이미 본 외운 묶음) · .mathCh(교재에 옮긴 Chapter) · .past{체크표 칸: '점수/만점'}
@@ -12,6 +13,16 @@ function lkGramBook() {
   const B = books(), b = B.find(x => x.toc === 'kim-grammar') || B.find(x => x.name === BOOK_TOC['kim-grammar'].name);
   return { B, b };
 }
+// 문법 단원 하나 → 교재의 같은 Chapter 아직 안 한 단원 체크 (통과·풀이 둘 다 씀). saveBooks는 부른 쪽에서
+function lkGramMark(id, b, T, end, L, why) {
+  const n = +id.slice(1), M = bkMarked(b), pre = `Ch${n} `;
+  const U = T.map((it, i) => it[1].startsWith(pre) && i < b.total && !M.has(i + 1) ? i + 1 : 0).filter(Boolean);
+  if (!U.length) return false;   // U0(문장성분)이거나 이미 손으로 다 체크한 Chapter
+  U.forEach(u => M.add(u)); bkSetMarks(b, M);
+  b.log = (b.log || []).concat({ date: end, n: U.length, lid: null, u: U }).slice(-80);
+  auAdd(L, end, 'gram', `${b.name} ${T[U[0] - 1][1].split(' · ')[0]} ${U.length}개 단원 체크`, why, { id: b.id, u: U, day: end });
+  return true;
+}
 function lkGram(d, L, S) {
   const end = d.period.end, now = auPassed('gq2-state').filter(id => /^U\d+$/.test(id));
   if (!S.gram) { S.gram = now; return false; }   // 처음엔 지금 상태만 기억
@@ -19,14 +30,7 @@ function lkGram(d, L, S) {
   S.gram = S.gram.concat(fresh);
   const { B, b } = lkGramBook(), T = b && tocOf(b); if (!T) return false;
   let ch = false;
-  fresh.forEach(id => {
-    const n = +id.slice(1), M = bkMarked(b), pre = `Ch${n} `;
-    const U = T.map((it, i) => it[1].startsWith(pre) && i < b.total && !M.has(i + 1) ? i + 1 : 0).filter(Boolean);
-    if (!U.length) return;   // U0(문장성분)이거나 이미 손으로 다 체크한 Chapter
-    U.forEach(u => M.add(u)); bkSetMarks(b, M);
-    b.log = (b.log || []).concat({ date: end, n: U.length, lid: null, u: U }).slice(-80); ch = true;
-    auAdd(L, end, 'gram', `${b.name} ${T[U[0] - 1][1].split(' · ')[0]} ${U.length}개 단원 체크`, `문법 ${id} 통과`, { id: b.id, u: U, day: end });
-  });
+  fresh.forEach(id => { if (lkGramMark(id, b, T, end, L, `문법 ${id} 통과`)) ch = true; });
   if (ch) saveBooks(B);
   return ch;
 }
@@ -130,7 +134,32 @@ function lkPast(d, L, S) {
   return ch;
 }
 AU_UNDO.score = x => xSet('yp-scores', xGet('yp-scores', []).filter(s => s.id !== x.u.id));
-AU_MORE.push(lkGram, lkMathTodo, lkMathBook, lkPast);
+
+// ---- 8) 퀴즈를 끝까지 푼 만큼 (통과 못 해도): 오늘 그 단원 퀴즈 줄 체크, 문법은 교재 Chapter 진도
+function lkAttempt(d, L, S) {
+  const end = d.period.end, all = (xGet('gq2-att', []) || []).filter(a => a && a.mode === 'test' && a.counted !== false && a.total > 0 && /^[ULR]\d+$/.test(a.unit || ''));
+  const top = all.reduce((m, a) => Math.max(m, a.ts || 0), 0);
+  if (S.attTs == null) { S.attTs = top || Date.now(); return false; }   // 처음엔 지금까지 푼 것만 기억 (예전 풀이로 할 일·교재를 건드리지 않음)
+  const fresh = all.filter(a => a.ts > S.attTs); if (!fresh.length) return false;
+  S.attTs = top;
+  const P = myPlan(), { B, b } = lkGramBook(), T = b && tocOf(b); let ch = false, bch = false;
+  [...new Set(fresh.map(a => a.unit))].forEach(id => {
+    const Q = AU_QZ.find(x => x.ids.includes(id)); if (!Q) return;
+    (P[end] || []).forEach(x => {
+      if (x.done || !/퀴즈|학습기|세트/.test(x.title) || /TEST/i.test(x.title)) return;
+      const nm = Q.nm(id);
+      if (!(auHasUnit(x.title, id) || (nm && x.title.includes(nm) && x.title.includes(Q.cat)))) return;
+      x.done = true; ch = true;
+      auAdd(L, end, 'qzc', x.title, '퀴즈 풀이로 체크', { day: end, title: x.title });
+    });
+    if (T && /^U\d+$/.test(id) && lkGramMark(id, b, T, end, L, `문법 ${id} 풀이`)) bch = true;
+  });
+  if (ch) savePlan(P);
+  if (bch) saveBooks(B);
+  return ch || bch;
+}
+window.addEventListener('storage', e => { if (e.key === 'gq2-att' && data) render(data); });
+AU_MORE.push(lkGram, lkMathTodo, lkMathBook, lkPast, lkAttempt);
 Object.assign(AU_KIND, { gram: '📘', chap: '📗', score: '📈' });
 
 // ---- 7) 틀린 수학 → 추천
