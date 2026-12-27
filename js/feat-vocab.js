@@ -10,7 +10,7 @@ const vcEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 let vcBase = null, vcBaseRead = [], vcLoadFail = false;   // 앱에 든 단어장·예문 (vcLoad)
 const vcStored = () => vcGet('yp-voc-sets', []);
 const vcSets = () => [...(vcBase || []), ...vcStored().filter(s => s.id === VC_MINE)];
-const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, merge: false, sorting: true, back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
+const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, merge: false, sorting: true, back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
 const vcSetOpt = o => vcPut('yp-voc-opt', Object.assign(vcOpt(), o));
 let vcSt = vcGet('yp-voc-st', {});
 const vcKey = w => w[0] + '|' + w[1];
@@ -47,7 +47,7 @@ function vcSel(tab) { const all = vcChapters(tab), s = vcOpt().sel[tab.id]; retu
 function vcSaveSel(tab, list) { const sel = vcOpt().sel; sel[tab.id] = list; vcSetOpt({ sel }); }
 function vcCards(tab, nums) {
   const want = new Set(nums), out = [];
-  tab.sets.forEach(s => s.ch.forEach(c => { if (want.has(c.n)) c.w.forEach(w => out.push({ s: s.id, k: vcKey(w), t: w[0], d: w[1] })); }));
+  tab.sets.forEach(s => s.ch.forEach(c => { if (want.has(c.n)) c.w.forEach(w => out.push({ s: s.id, n: c.n, k: vcKey(w), t: w[0], d: w[1] })); }));
   return out;
 }
 
@@ -81,15 +81,20 @@ function vcRender() {
       <button data-v="shuffle" aria-pressed="${o.shuffle}">🔀 섞기</button>
       <button data-v="unknown" aria-pressed="${o.unknownOnly}">모르는 것만 ${unknown}</button>
     </div>
+    <button class="vc-switch" data-v="voice" role="switch" aria-checked="${o.voice}"><span>🔊 음성 ${o.voice ? '켜짐 · 카드마다 읽어 줌' : '꺼짐'}</span><i></i></button>
     <button class="vc-start" data-v="start" ${n ? '' : 'disabled'}>${!sel.length ? '챕터를 고르세요' : !n ? '모르는 단어가 없어요' : `▶ ${label} 시작 (${o.unknownOnly ? '모르는 ' : ''}${n}단어)`}</button>
     ${ses && ses.i < ses.keys.length ? `<button class="vc-resume" data-v="resume">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${ses.keys.length}</button>` : ''}
     ${vcReadBtn()}
+    ${vxPanel()}
     ${tab.id === VC_MINE ? '<button class="vc-del" data-v="del">담은 단어 모두 지우기</button>' : ''}`;
 }
 function vcClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.v, o = vcOpt();
   if (v === 'reload') { vcLoadFail = false; vcRender(); vcLoad(); return; }
+  if (v === 'vximport') { vxPick(); return; }
+  if (v === 'vxdrop') { vxDrop(); return; }
+  if (v === 'start' || v === 'resume') vxUnlock();
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
   const tab = vcTab(); if (!tab) return;
   if (v === 'start') { const c = vcCards(tab, vcSel(tab)).filter(x => !o.unknownOnly || vcStatus(x) === 'l'); vcStart(c, tab.label, 1); return; }
@@ -104,6 +109,7 @@ function vcClick(e) {
   if (v === 'merge') vcSetOpt({ merge: !o.merge, tab: !o.merge ? '*md' : vcSets().filter(vcIsMD)[0].id });
   if (v === 'all') { const nums = vcChapters(tab); vcSaveSel(tab, vcSel(tab).length === nums.length ? [] : nums); }
   if (v === 'more') vcOpen = !vcOpen;
+  if (v === 'voice') { vcSetOpt({ voice: !o.voice }); if (o.voice) vxStop(); }
   if (v === 'order') vcSetOpt({ shuffle: false });
   if (v === 'shuffle') vcSetOpt({ shuffle: true });
   if (v === 'unknown') vcSetOpt({ unknownOnly: !o.unknownOnly });
@@ -201,7 +207,7 @@ function vcStart(cards, title, round, first) {
 }
 function vcIndex() {
   const m = new Map();
-  vcSets().forEach(s => s.ch.forEach(c => c.w.forEach(w => { const card = { s: s.id, k: vcKey(w), t: w[0], d: w[1] }; m.set(vcId(card), card); })));
+  vcSets().forEach(s => s.ch.forEach(c => c.w.forEach(w => { const card = { s: s.id, n: c.n, k: vcKey(w), t: w[0], d: w[1] }; m.set(vcId(card), card); })));
   return m;
 }
 function vcResume() {
@@ -229,7 +235,7 @@ function vcShowStudy() {
 }
 function vcClose() {
   const el = document.getElementById('vcStudy'); if (!el) return;
-  el.remove(); vcS = null; vcBusy = false;
+  el.remove(); vcS = null; vcBusy = false; vxStop();
   document.documentElement.classList.remove('vc-lock');
   vcRender();
 }
@@ -246,7 +252,7 @@ function vcDraw(enter) {
   el.innerHTML = `
     <div class="vs-top"><button data-v="close" aria-label="닫기">✕</button><b>${vcS.i + 1} / ${total}</b>
       <span><button data-v="shuffle" aria-pressed="${o.shuffle}" aria-label="섞기 ${o.shuffle ? '켜짐' : '꺼짐'}">🔀</button><button data-v="menu" aria-label="옵션" aria-expanded="false">⚙</button></span></div>
-    <div class="vs-menu" hidden><button data-v="sorting" role="switch" aria-checked="${o.sorting}">알아요·학습 중 나누기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button></div>
+    <div class="vs-menu" hidden><button data-v="sorting" role="switch" aria-checked="${o.sorting}">알아요·학습 중 나누기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button></div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
     <div class="vs-count">${o.sorting ? `<span class="l">학습 중 ${nl}</span><span class="order">${o.shuffle ? '🔀 섞는 중' : '→ 순서대로'}</span><span class="k">알아요 ${nk}</span>` : '<span></span><span class="order">넘겨 보기</span><span></span>'}</div>
     <div class="vs-stage">
@@ -255,8 +261,15 @@ function vcDraw(enter) {
         <div class="vs-face vs-back"><em></em><span class="vs-word${back.length > 14 ? ' long' : ''}">${vcEsc(back)}</span><small>${vcEsc(front)}</small></div></div>
       </div>
     </div>
+    <button class="vx-say" data-v="say">🔊 듣기</button>
     <p class="vs-help">${o.sorting ? '← 학습 중 · 누르면 뒤집기 · 알아요 →' : '← 다음 · 누르면 뒤집기 · 이전 →'}</p>
     <div class="vs-btns">${o.sorting ? '<button class="l" data-v="left" aria-label="학습 중">✕</button>' : `<button data-v="right" aria-label="이전" ${vcS.i ? '' : 'disabled'}>‹</button>`}<button class="u" data-v="undo" aria-label="되돌리기" ${vcS.hist.length ? '' : 'disabled'} ${o.sorting ? '' : 'hidden'}>↩</button>${o.sorting ? '<button class="k" data-v="right" aria-label="알아요">✓</button>' : '<button data-v="left" aria-label="다음">›</button>'}</div>`;
+  vxWarm(vcS.keys.slice(vcS.i, vcS.i + 4).map(k => vcS.m.get(k).t)).then(() => { if (o.voice && vcS && vcS.m.get(vcS.keys[vcS.i]) === c) vcSayCard(); });
+}
+function vcSayCard() {   // 지금 보이는 면을 읽음: 단어면 영어, 뜻이면 한국어
+  const el = document.querySelector('#vcStudy .vs-card'); if (!el) return;
+  const flipped = el.classList.contains('flip');
+  vxSay(vcS.m.get(vcS.keys[vcS.i]), flipped !== vcOpt().back ? 'ko' : 'en');
 }
 function vcResult(el) {
   const cards = vcS.keys.map(k => vcS.m.get(k)), l = cards.filter(c => vcStatus(c) === 'l'), k = cards.filter(c => vcStatus(c) === 'k').length;
@@ -267,7 +280,7 @@ function vcResult(el) {
       <div class="vs-sum"><div class="k"><b>${k}</b>알아요</div><div class="l"><b>${l.length}</b>학습 중</div><div><b>${k + l.length ? Math.round(k / (k + l.length) * 100) : 0}%</b>아는 비율</div></div>
       ${l.length ? `<button class="vc-start" data-v="again">학습 중 ${l.length}단어만 다시</button>` : sorting ? '<p class="vs-done">🎉 다 알아요!</p>' : '<p class="vs-done">끝까지 봤어요.</p>'}
       <button class="vc-resume" data-v="reset">처음부터 다시</button>
-      ${l.length ? `<ul>${l.map(c => `<li><b>${vcEsc(c.t)}</b><span>${vcEsc(c.d)}</span></li>`).join('')}</ul>` : ''}
+      ${l.length ? `<ul>${l.map(c => `<li><button class="vx-li" data-v="sayw" data-k="${vcS.keys.indexOf(vcId(c))}" aria-label="${vcEsc(c.t)} 듣기">🔊</button><b>${vcEsc(c.t)}</b><span>${vcEsc(c.d)}</span></li>`).join('')}</ul>` : ''}
     </div>`;
 }
 function vcMove(dir) {   // dir 1 = 오른쪽(알아요), -1 = 왼쪽(학습 중)
@@ -311,7 +324,9 @@ function vcStudyClick(e) {
   else if (v === 'undo') vcUndo();
   else if (v === 'shuffle') vcToggleShuffle();
   else if (v === 'menu') { const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
-  else if (v === 'sorting' || v === 'back') { vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
+  else if (v === 'sorting' || v === 'back' || v === 'voice') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
+  else if (v === 'say') { vxUnlock(); vcSayCard(); }
+  else if (v === 'sayw') vxSay(vcS.m.get(vcS.keys[+b.dataset.k]), 'en');
   else if (v === 'again') { const c = vcS.keys.map(k => vcS.m.get(k)).filter(x => vcStatus(x) === 'l'); vcStart(c, vcS.title, vcS.round + 1, vcS.first); }
   else if (v === 'reset') {
     const all = vcS.first || vcS.base;
@@ -321,7 +336,7 @@ function vcStudyClick(e) {
     vcStart(c, vcS.title, 1);
   }
 }
-function vcFlip() { const c = document.querySelector('#vcStudy .vs-card'); if (c && !vcBusy) c.classList.toggle('flip'); }
+function vcFlip() { const c = document.querySelector('#vcStudy .vs-card'); if (c && !vcBusy) { c.classList.toggle('flip'); if (vcOpt().voice) vcSayCard(); } }
 function vcSpring(card) {
   card.style.transition = 'transform .2s ease-out, opacity .2s'; card.style.transform = ''; card.style.opacity = ''; card.style.boxShadow = '';
   card.classList.remove('go-k', 'go-l'); card.querySelectorAll('em').forEach(x => x.textContent = '');
