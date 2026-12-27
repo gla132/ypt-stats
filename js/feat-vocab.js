@@ -471,6 +471,12 @@ function vcRedraw() {   // 설정 메뉴가 열려 있으면 다시 그려도 �
   const m = open && document.querySelector('#vcStudy .vs-menu');
   if (m) { m.hidden = false; const b = document.querySelector('#vcStudy [data-v="menu"]'); if (b) b.setAttribute('aria-expanded', 'true'); }
 }
+// 동의어 뜻: 단어장(words.json) 것을 그대로, 없는 것은 etym.json 의 m
+let vcMeanMap = null;
+function vcMean(w) {
+  if (!vcMeanMap) { vcMeanMap = new Map(); for (const st of vcBase || []) for (const c of st.ch) for (const x of c.w) { const k = String(x[0]).toLowerCase().trim(); if (!vcMeanMap.has(k)) vcMeanMap.set(k, x[1]); } }
+  return vcMeanMap.get(w) || (vcEt && vcEt.m && vcEt.m[w]) || '';
+}
 function vcExtra(c, o) {
   if (!o.etym && !o.syn) return '';
   if (!vcEt) { vcEtLoad(); return ''; }
@@ -482,7 +488,7 @@ function vcExtra(c, o) {
     h += `<div class="vs-et"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
       <p><b>${vcEsc(e.p)}-</b> ${vcEsc(pi[0])}</p>${e.r ? `<p><b>${vcEsc(e.r[0])}</b> ${vcEsc(e.r[1])}</p>` : ''}<p class="vs-tip">💡 ${vcEsc(pi[1])}</p></div>`;
   } else if (o.etym) h += '<div class="vs-et"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>';
-  if (o.syn && e.y) h += `<div class="vs-sy"><b>뜻이 비슷한 단어</b> ${e.y.map(vcEsc).join(' · ')}</div>`;
+  if (o.syn && e.y) h += `<div class="vs-sy"><b>뜻이 비슷한 단어</b> ${e.y.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   else if (o.syn) h += '<div class="vs-sy"><b>뜻이 비슷한 단어</b> <span class="vs-none">없음</span></div>';
   return `<div class="vs-extra">${h}</div>`;
 }
@@ -633,6 +639,11 @@ function vcStudyClick(e) {
   if (v === 'close') vcQuit();
   else if (v === 'play') vcPlay();
   else if (v === 'star') { const c = vcS.m.get(vcS.keys[vcS.i]); vcStar(c); b.setAttribute('aria-pressed', vcStarred(c)); }
+  else if (v === 'synw') {   // 동의어를 누르면 그 아래 작은 글씨로 뜻 (다시 누르면 닫힘)
+    const box = b.closest('.vs-sy'), out = box.querySelector('.vs-sym'), on = b.getAttribute('aria-pressed') !== 'true';
+    box.querySelectorAll('.vs-syw').forEach(x => x.setAttribute('aria-pressed', x === b && on));
+    out.hidden = !on; if (on) out.textContent = b.dataset.w + ' — ' + (vcMean(b.dataset.w) || '뜻 정보 없음');
+  }
   else if (v === 'undo') vcUndo();
   else if (v === 'shuffle') vcToggleShuffle();
   else if (v === 'size') { vcSetOpt({ size: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); vcFit(); }

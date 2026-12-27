@@ -125,6 +125,9 @@ def root_of(stem):
         if stem.startswith(r) and len(r) >= 2 and (best is None or len(r) > len(best)): best = r
     return best
 
+# 동의어인데 단어장에 뜻이 없는 단어(직접 적음)
+EXTRA_MEAN = {'capitalize': '이용하다, 기회로 삼다; 대문자로 쓰다', 'sardonic': '냉소적인, 비꼬는', 'symmetric': '대칭적인, 균형 잡힌'}
+
 def main():
     d = json.loads((ROOT / 'vocab/words.json').read_text(encoding='utf-8'))
     out = {}
@@ -165,7 +168,7 @@ def main():
         out.setdefault(w, {})['y'] = sorted(m)[:5]; n_syn += 1
     pre_names = {e['k'] for e in out.values() if 'k' in e}
     prefixes = {k: list(P[k]) for k in pre_names}
-    (ROOT / 'vocab/etym.json').write_text(json.dumps({'pre': prefixes, 'w': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    (ROOT / 'vocab/etym.json').write_text(json.dumps({'pre': prefixes, 'm': EXTRA_MEAN, 'w': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('어원', sum('p' in e for e in out.values()), '어근풀이', sum('r' in e for e in out.values()), '동의어', n_syn, '접두어', len(prefixes))
 
 main()
