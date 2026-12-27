@@ -70,13 +70,17 @@
         if (b && want > b.done) { const before = b.done; bookAdd(b.id, want - b.done, end); const b2 = bookOf(key); if (b2 && b2.done > before) bk.push([b.id, b2.done - before]); }
       });
     }
-    S.log.push({ date: end, k, n, bk });
+    // 들은 강은 1·3·7일 뒤 '오늘 복습'·할 일 제안에 복습 줄로 뜸 (같은 yp-learn 간격 복습을 같이 씀, 새 화면 없음)
+    const lid = xUid();
+    try { const Lr = xGet('yp-learn', []); Lr.push({ id: lid, label: `${short(c)} ${span(c, from + 1, from + n)}`, sub: c.sub, date: end }); xSet('yp-learn', Lr.filter(x => x.date >= addDays(end, -30))); } catch (e) { console.warn(e); }
+    S.log.push({ date: end, k, n, bk, lid });
     save(S); advance();
   };
   const undo = (k, end) => {
     const S = ST(), i = S.log.map(l => l.date === end && l.k === k).lastIndexOf(true); if (i < 0) return;
     const l = S.log.splice(i, 1)[0]; S.done[k] = Math.max(0, (S.done[k] || 0) - l.n);
     (l.bk || []).forEach(([id]) => bookUndo(id, end));
+    if (l.lid) xSet('yp-learn', xGet('yp-learn', []).filter(x => x.id !== l.lid));
     save(S);
   };
 
