@@ -1,0 +1,43 @@
+/* 📊 단어 통계·학습법 (js/feat-vocabstat.js). 학습 화면(500)보다 아래, 목차 고르기(450)보다 위 */
+#vcStats { position: fixed; inset: 0; z-index: 480; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); overscroll-behavior: contain;
+  padding: calc(8px + env(safe-area-inset-top)) max(16px, calc((100vw - 560px) / 2)) calc(10px + env(safe-area-inset-bottom)); }
+html.vn-lock, html.vn-lock body { overflow: hidden; }
+#vcStats button { font: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vn-top { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.vn-top b { flex: 1; text-align: center; font-size: 17px; font-weight: 800; margin-right: 52px; }
+#vcStats .vn-top button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--card); font-size: 18px; }
+.vn-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 0 12px; }
+.vn-note { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--mute); word-break: keep-all; }
+.vn-steps div { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; }
+.vn-steps span { flex: none; width: 78px; color: var(--mute); }
+.vn-steps i { flex: 1; height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.vn-steps u { display: block; height: 100%; background: var(--warn); }
+.vn-steps b { flex: none; min-width: 44px; text-align: right; }
+.vn-types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#vcStats .vn-types button { min-height: 40px; border: 1px solid var(--line); border-radius: 99px; background: none; padding: 0 12px; font-size: 13px; font-weight: 700; }
+.vc-modes.vn-tabs { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+#vcStats .vn-tabs button { min-height: 44px; border: 1px solid var(--line); border-radius: 13px; background: none; font-size: 14px; font-weight: 700; }
+#vcStats .vn-types button[aria-pressed="true"], #vcStats .vn-tabs button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+.vn-body ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.vn-body li { border-bottom: 1px solid var(--line); }
+#vcStats .vn-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 2px; border: 0; background: none; text-align: left; }
+.vn-w { flex: 1; min-width: 0; }
+.vn-w b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.vn-w > span { display: block; font-size: 13px; color: var(--ink2); word-break: keep-all; }
+.vn-w em { display: inline-block; margin-top: 4px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 99px; font-style: normal; font-size: 12px; font-weight: 700; color: var(--mute); }
+.vn-w em.t-stuck, .vn-w em.t-flip, .vn-w em.t-auto { border-color: var(--warn); color: var(--warn); }
+.vn-w em.t-got, .vn-w em.t-easy { border-color: var(--good); color: var(--good); }
+.vn-n { flex: none; text-align: right; }
+.vn-n b { display: block; font-size: 14px; color: var(--warn); }
+.vn-n small { display: block; font-size: 12px; color: var(--mute); }
+.vn-n i { display: flex; justify-content: flex-end; gap: 3px; margin-top: 4px; }
+.vn-n u { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.vn-n u.k { background: var(--good); }
+.vn-how { padding: 0 2px 12px; font-size: 14px; line-height: 1.55; word-break: keep-all; }
+.vn-how p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.vn-how p b { display: block; font-size: 12px; color: var(--mute); }
+#vcStats .vn-how button { min-height: 40px; border: 1px solid var(--line); border-radius: 12px; background: none; padding: 0 14px; font-size: 13px; font-weight: 700; }
+.vn-how small { display: block; margin-top: 8px; font-size: 12px; color: var(--mute); }
+#vcStats .vc-resume { display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: none; font-weight: 700; font-size: 14px; }
+#vcStats .vc-start { flex: none; width: 100%; min-height: 54px; border: 0; border-radius: 15px; background: var(--blue); color: #fff; font-weight: 800; font-size: 16px; }
+#vcStats .vc-start[hidden] { display: none; }
