@@ -111,7 +111,7 @@ function hpVocHome() {
 // ---------- 홈 (C안) ----------
 let hpMoreOpen = false;
 let hpSel = '', hpAsked = '';   // 할 일에서 고른 파트 탭 (앱을 켜 둔 동안)
-const HP_GO = [['gram', '문법 퀴즈'], ['math', '공식 카드'], ['read', '독해 연습'], ['voca', '단어 카드']];
+const HP_GO = [['gram', '문법 퀴즈'], ['math', '공식집'], ['read', '독해 연습'], ['voca', '단어 카드']];
 const hpSeeAll = new Set();
 let hpSeen = null;   // 방금 담은 할 일은 그 파트 탭을 골라 바로 보이게
 function hpToTodo(part) {
