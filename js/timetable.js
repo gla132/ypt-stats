@@ -9,7 +9,7 @@ function analyzeHabits(days, ypDays) {
     if (!bs.length) return;
     const base = Date.parse(day.date + 'T05:00:00+09:00');
     const yp = ypDays[day.date];
-    byDay[day.date] = {}; blocksByDay[day.date] = bs.map(b => ({ s: Math.round((Date.parse(b.start) - base) / 60e3), e: Math.round((Date.parse(b.end) - base) / 60e3), subject: b.subject }));
+    byDay[day.date] = {}; blocksByDay[day.date] = bs.map(b => ({ s: Math.round((Date.parse(b.start) - base) / 60e3), e: Math.round((Date.parse(b.end) - base) / 60e3), subject: b.subject, m: b.minutes }));
     byDay[day.date] = daySubj(day);
     focusByDay[day.date] = focusRuns(bs).map(r => { const s = Math.round((r.startMs - base) / 60e3); return { s, e: s + r.minutes }; });   // 1분 안에 이어진 기록은 한 번의 집중
     const bl = blocksByDay[day.date], span = Math.max(...bl.map(b => b.e)) - Math.min(...bl.map(b => b.s));
@@ -264,7 +264,7 @@ function renderMyTt(d) {
     const lo = Math.max(0, Math.floor((Math.min(...rows.map(r => r.s), ...act.map(b => b.s)) - 30) / 60) * 60);
     const hi = Math.min(1440, Math.ceil((Math.max(...rows.map(r => r.e), ...act.map(b => b.e)) + 30) / 60) * 60);
     const X = m => ((m - lo) / (hi - lo) * 100).toFixed(2) + '%', W = (a, b) => ((b - a) / (hi - lo) * 100).toFixed(2) + '%';
-    const bar = (list, k, pl) => `<div class="tt-strip${pl ? ' plan' : ''}"><span>${k}</span><div>${list.map((b, i) => `<i ${pl ? `data-i="${i}" ` : ''}style="left:${X(b.s)};width:${W(b.s, b.e)};background:${subjectColor(b.sub || b.subject)}"></i>`).join('')}</div></div>`;
+    const bar = (list, k, pl) => `<div class="tt-strip${pl ? ' plan' : ''}"><span>${k}</span><div>${list.map((b, i) => `<i ${pl ? `data-i="${i}" ` : ''}style="left:${X(b.s)};width:${W(b.s, !pl && b.m != null ? Math.min(b.e, b.s + b.m) : b.e)};background:${subjectColor(b.sub || b.subject)}"></i>`).join('')}</div></div>`;
     const ticks = []; for (let m = lo; m <= hi; m += (hi - lo > 720 ? 180 : 120)) ticks.push(m);
     $('myTtStrip').innerHTML = bar(rows, '계획', true) + (ttOffset === 0 ? bar(act, '실제') : '') +
       `<div class="tt-strip ax"><span></span><div>${ticks.map(m => `<em style="left:${X(m)}">${tclock(m).replace(':00', '')}</em>`).join('')}</div></div>` +
