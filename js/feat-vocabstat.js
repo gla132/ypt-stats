@@ -175,7 +175,7 @@ function vnClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.v, row = vnShown[+b.dataset.i];
   if (v === 'close') { if (history.state && history.state.vcn) history.back(); else vnClose(); return; }
-  if (v === 'say') { vxUnlock(); vxSay(row.c, 'en'); return; }
+  if (v === 'say') { vxUnlock(); if (vxTalking()) vxStop(); else vxSay(row.c, 'en'); return; }
   if (v === 'study') { vxUnlock(); vcStart(vnShown.map(r => r.c), vnV.type ? `${VN_TYPES[vnV.type][0]} 단어` : vnV.tab === 'n' ? '자주 본 단어' : '자주 모르는 단어', 1); return; }
   if (v === 'open') { const id = vcId(row.c); vnV.open = vnV.open === id ? '' : id; }
   if (v === 'tab') Object.assign(vnV, { tab: b.dataset.t, type: '', open: '', max: 30 });

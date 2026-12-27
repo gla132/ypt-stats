@@ -51,6 +51,7 @@ function vxStop() {
   vxRun++; vxBusy = false; vxAudio.onended = vxAudio.onerror = null; vxAudio.pause();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
+const vxTalking = () => vxBusy || !vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking);   // 소리 나는 중(받는 중 포함)
 // 폰은 누른 순간에 한 번 열어 둬야 나중에 저절로 재생됨
 let vxOpened = false;
 function vxUnlock() {
