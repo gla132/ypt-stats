@@ -139,7 +139,7 @@ if (typeof vcMove === 'function') {
     try { if (h) vbUndo(h.vb); } catch (e) { console.error(e); }
   };
   const vbClose0 = vcClose;
-  vcClose = function () { vbClose0.apply(this, arguments); try { vbRefresh(); } catch (e) { console.error(e); } };
+  vcClose = function () { vbClose0.apply(this, arguments); vcAfterPaint(() => { try { vbRefresh(); } catch (e) { console.error(e); } }); };
   const vbLoaded0 = vcMarkQuiz;   // 단어장을 다 읽은 뒤 불림
   vcMarkQuiz = function () { vbLoaded0.apply(this, arguments); try { vbFill(); vbRefresh(); } catch (e) { console.error(e); } };
 }

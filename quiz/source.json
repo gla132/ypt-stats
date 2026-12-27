@@ -1,7 +1,7 @@
 {
  "artifact": "https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL",
- "version": "1798377862-32ab",
- "synced": "2026-12-27 22:24 KST",
+ "version": "1798378486-d6df",
+ "synced": "2026-12-27 22:31 KST",
  "files": [
   "bank.js",
   "bank2.js",
@@ -25,7 +25,7 @@
   "combo.js": "17f9cde4441577c4cab55df07adb276a5915d7dc8522d7989448e98f85833720",
   "examrefs.js": "e9ae62cda1f058dec84ef3064954b7a4f8498878050b27366f851e23c05c102e",
   "idioms.js": "38568fdb0e6e9b434663bfd61792c843d2eecd16be154fc076664ba40dd06b4b",
-  "index.html": "8fb1d684142875122a5d13737ea09aa0f6a72995b3c3f824e06e2fae6a64542f",
+  "index.html": "cf30a5fce640ab99bd3b6b7c0a2ec7e51371991a4023d376912e3aa6fd5de72e",
   "starter.js": "d871554aea4bea3e16be78ff5db75a7806e8cf5024257708591891db25721c42",
   "subs.js": "967a722a0a3a0f4d77ae8cb8ad8814c0dae185ee74d763d490c3274b920cd85b",
   "v5data.js": "9eb2ed1e2b565270985c68f10bd730b3a2948242cf0206b01eb315b6846b505a",

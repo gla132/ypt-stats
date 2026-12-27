@@ -57,17 +57,23 @@ function hpVocStart() {
 function hpVocRecord() {   // 카드를 넘길 때마다: 이번 묶음에서 끝까지 본 챕터를 단어장마다 적음
   if (typeof vcS === 'undefined' || !vcS || !vcS.m) return;
   const first = vcS.first || vcS.base;
-  if (!vcS.hpCh || vcS.hpCh.m !== vcS.m) {
+  if (!vcS.hpCh || vcS.hpCh.m !== vcS.m) {   // 묶음마다 한 번만: 단어 → 단어장·챕터, 챕터별 단어 수
     const map = new Map();
     vcSets().forEach(s => s.ch.forEach(c => c.w.forEach(w => map.set(vcId({ s: s.id, k: vcKey(w) }), c.n))));
-    vcS.hpCh = { m: vcS.m, map };
+    const of = new Map(), total = new Map();
+    first.forEach(id => {
+      const n = map.get(id); if (n == null) return;
+      const g = id.split('\u0001')[0] + '\u0001' + n;
+      of.set(id, g); total.set(g, (total.get(g) || 0) + 1);
+    });
+    vcS.hpCh = { m: vcS.m, of, total };
   }
-  const passed = new Set(vcS.round > 1 ? first : vcS.keys.slice(0, vcS.i));
+  const { of, total } = vcS.hpCh, seen = new Map();   // 넘길 때는 지나온 단어만 셈 (전부 고르면 6천 개라)
+  (vcS.round > 1 ? first : vcS.keys.slice(0, vcS.i)).forEach(id => { const g = of.get(id); if (g) seen.set(g, (seen.get(g) || 0) + 1); });
   const bySet = new Map();   // 세트 id(=탭 id) → {챕터: 다 봤나}
-  first.forEach(id => {
-    const n = vcS.hpCh.map.get(id); if (n == null) return;
-    const set = id.split('\u0001')[0], need = bySet.get(set) || bySet.set(set, new Map()).get(set);
-    need.set(n, (need.get(n) ?? true) && passed.has(id));
+  total.forEach((count, g) => {
+    const [set, n] = g.split('\u0001');
+    (bySet.get(set) || bySet.set(set, new Map()).get(set)).set(+n, seen.get(g) === count);
   });
   const S = hpVocStore(); let changed = false;
   bySet.forEach((need, set) => {
