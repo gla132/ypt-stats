@@ -1,6 +1,6 @@
 /* 📚 어휘 학습 (js/feat-vocab.js) */
 .vc button, #vcStudy button { font: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.vc-tabs { display: flex; gap: 4px; background: var(--track); border-radius: 14px; padding: 4px; overflow-x: auto; }
+.vc-tabs { display: flex; flex-wrap: wrap; gap: 4px; background: var(--track); border-radius: 14px; padding: 4px; }
 .vc-tabs button { flex: 1 0 auto; min-height: 40px; border: 0; border-radius: 11px; background: none; padding: 0 10px; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .vc-tabs button small { font-size: 12px; font-weight: 600; opacity: .75; }
 .vc-tabs button[aria-pressed="true"] { background: var(--blue); color: #fff; }

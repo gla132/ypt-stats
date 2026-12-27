@@ -149,6 +149,7 @@ function vcClick(e) {
     const ids = tab.sets.map(s => s.id);
     vcPut('yp-voc-sets', vcSets().filter(s => !ids.includes(s.id)));
     localStorage.removeItem('yp-voc-ses');
+    vcRender(); vcMarkQuiz(); return;
   }
   vcRender();
 }
@@ -410,23 +411,29 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 
-// ---- 기존 학습기 어휘에 'MD33000 출제' 표시만 (요약표 첫 칸·규칙 카드 제목이 표제어와 똑같을 때)
-function vcMDWords() { return new Set(vcSets().filter(vcIsMD).flatMap(s => s.ch.flatMap(c => c.w.map(w => w[0].toLowerCase())))); }
+// ---- 기존 학습기 어휘에 단어장별 '○○ 출제' 표시만 (MD33000 두 파일은 'MD33000 출제' 하나) (요약표 첫 칸·규칙 카드 제목이 표제어와 똑같을 때)
+function vcSources() {   // 단어 → 그 단어가 들어 있는 단어장 이름들
+  const m = new Map();
+  vcSets().forEach(s => { const name = vcIsMD(s) ? 'MD33000' : s.name; s.ch.forEach(c => c.w.forEach(w => { const k = w[0].toLowerCase(); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(name); })); });
+  return m;
+}
 function vcMarkQuiz() {
   const f = document.getElementById('quizFrame'), doc = f && f.contentDocument;
   if (!doc || !doc.body) return;
-  const words = vcMDWords();
+  const words = vcSources();
   if (!doc.getElementById('vcStyle')) {
     const st = doc.createElement('style'); st.id = 'vcStyle';
     st.textContent = '.md33{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid #d9822b;border-radius:99px;color:#d9822b;font-size:11px;font-weight:700;line-height:1.6;white-space:nowrap;vertical-align:middle}';
     doc.head.appendChild(st);
   }
+  doc.querySelectorAll('.md33').forEach(x => x.remove());   // 단어장을 넣거나 빼면 새로 붙임
+  doc.querySelectorAll('[data-md33]').forEach(x => delete x.dataset.md33);
   const run = () => doc.querySelectorAll('.sumt td:first-child, .rcard .rule').forEach(el => {
     if (el.dataset.md33 || el.children.length) return;
-    if (!words.has(el.textContent.trim().toLowerCase())) return;
+    const from = words.get(el.textContent.trim().toLowerCase());
+    if (!from) return;
     el.dataset.md33 = '1';
-    const tag = doc.createElement('span'); tag.className = 'md33'; tag.textContent = 'MD33000 출제';
-    el.appendChild(tag);
+    from.forEach(name => { const tag = doc.createElement('span'); tag.className = 'md33'; tag.textContent = `${name} 출제`; el.appendChild(tag); });
   });
   if (f.vcObs) f.vcObs.disconnect();
   if (!words.size) return;
