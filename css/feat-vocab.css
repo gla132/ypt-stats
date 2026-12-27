@@ -161,3 +161,12 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcPick .vc-start { color: #fff; }
 #vcPick .vc-resume { margin: 0 0 8px; }
 .vc #vcBody > :first-child { margin-top: 0; }
+
+/* 어원·동의어 (뒷면) */
+.vs-extra { width: 100%; margin-top: 14px; max-height: 46%; overflow: hidden; text-align: left; font-size: 14px; line-height: 1.5; color: var(--vq-ink); opacity: .85; }
+.vs-extra b { color: var(--blue); font-weight: 700; margin-right: 4px; }
+.vs-extra p { margin: 2px 0 0; }
+.vs-extra .vs-parts i { font-style: normal; font-weight: 700; color: var(--vq-ink); }
+.vs-extra .vs-tip { font-size: 13px; }
+.vs-extra .vs-sy { margin-top: 8px; }
+.vs-extra .vs-none { opacity: .7; }
