@@ -52,3 +52,9 @@
 .pb-color.on { background: conic-gradient(#2fb36a 0 25%, #338ced 0 50%, #c46de0 0 75%, #c0602a 0); border-color: var(--ink); }
 .pb-color + .pb-paint { margin-left: 8px; }
 #strip.pb-multi > i.pbp { opacity: calc(var(--pbop, 1) * .4); }
+.pr-wd { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 2px 0 8px; }
+.pr-wd span { display: flex; flex-direction: column; align-items: center; background: var(--track); border-radius: 8px; padding: 4px 0; }
+.pr-wd small { color: var(--mute); font-size: 10.5px; } .pr-wd b { font-size: 11px; font-weight: 600; white-space: nowrap; }
+.pr-wd .ok { outline: 1.5px solid #2fb36a; } .pr-wd .low { outline: 1.5px solid #e8893a; }
+.pr-sd > div { display: grid; grid-template-columns: 60px 1fr 54px; gap: 6px; align-items: center; margin: 3px 0; font-size: 11.5px; }
+.pr-sd small { color: var(--mute); } .pr-sd i { height: 10px; background: var(--card); border-radius: 5px; overflow: hidden; display: block; } .pr-sd em { display: block; height: 100%; border-radius: 5px; } .pr-sd b { text-align: right; font-weight: 600; }
