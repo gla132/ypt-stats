@@ -5,7 +5,7 @@
 // - 통계는 statsFor를 감싸서 열품타 기록(raw)에 '퀴즈 블록'을 더한 사본으로 계산. 열품타 타이머와 겹친 시간은 빼서 두 번 세지 않음
 // - 끄기: yp-auto-off = '1' (퀴즈 아래 한 줄에서 켜고 끔)
 const AT_KEY = 'yp-auto', AT_OFF = 'yp-auto-off', AT_IDLE = 3 * 60e3, AT_TAIL = 30e3, AT_KEEP_DAYS = 120;
-const AT_SRC = { tm: '공부 타이머', en: '영어 학습기', ma: '수학 공식 노트', mc: '수학 공식 카드', id: '숙어 카드', vt: '단어 회독 테스트' };
+const AT_SRC = { tm: '공부 타이머', en: '영어 학습기', ma: '수학 공식 노트', mc: '수학 공식 카드', id: '숙어 카드', vt: '단어 회독 테스트', vc: '어휘 낱말카드', rd: '독해 연습' };
 let atCur = null;   // 지금 이어지는 한 덩어리 {s, e, sub, src} (yp-auto 마지막 칸과 같은 것)
 
 function atOn() { return localStorage.getItem(AT_OFF) !== '1'; }
@@ -22,6 +22,8 @@ function atPick(cands) {
 // 영어 학습기는 지금 보고 있는 칸(문법·논리·독해·어휘·숙어)으로 과목을 정함
 function atSubject(src) {
   if (src === 'id') return atPick(['숙어', '단어', '어휘']);
+  if (src === 'vc') return atPick(['단어', '어휘', '숙어']);
+  if (src === 'rd') return atPick(['독해']);
   if (src !== 'en') return atPick(['수학']);
   let cat = '문법';
   try {
@@ -40,7 +42,9 @@ function atTouch(src) {
   if (!atOn() || document.visibilityState === 'hidden') return;
   const now = Date.now(), sub = atSubject(src), list = atList(), last = list[list.length - 1];
   const mine = atCur && last && last.s === atCur.s;
-  if (mine && last.sub === sub && now - (last.e - AT_TAIL) <= AT_IDLE) { last.e = now + AT_TAIL; atCur = last; }
+  // 낱말카드·독해 연습은 '어디서 쟀나'에 따로 보이게 덩어리를 나눔
+  const same = mine && last.sub === sub && (last.src === src || ![src, last.src].some(x => x === 'vc' || x === 'rd'));
+  if (same && now - (last.e - AT_TAIL) <= AT_IDLE) { last.e = now + AT_TAIL; atCur = last; }
   else {
     if (mine) last.e = Math.min(last.e, now);   // 과목이 바뀌면 앞 덩어리는 여기까지
     atCur = { s: now, e: now + AT_TAIL, sub, src };
@@ -99,6 +103,22 @@ function atHookCard(id = 'secMathq', src = 'mc') {
   });
   window.addEventListener('load', atLine);
 })();
+
+// ---- 📚 어휘 학습(Yoon 2026-12-27): 낱말카드(#vcStudy)·독해 연습(#vcRead)은 body에 새로 뜨는 화면이라 document에서 들음
+// (화면 안에서 touchmove 전파를 막아서 capture 단계). 목차 고르는 화면은 안 셈
+let atVcLast = 0;
+function atVocab(el) {
+  const box = el && el.closest && el.closest('#vcStudy, #vcRead');
+  if (!box) return;
+  const t = Date.now(); if (t - atVcLast <= 5e3) return;
+  atVcLast = t; atTouch(box.id === 'vcRead' ? 'rd' : 'vc');
+}
+AT_EVENTS.forEach(ev => document.addEventListener(ev, e => atVocab(e.target), { passive: true, capture: true }));
+// ▶ 자동 넘기기는 손을 안 대도 공부 중이라 카드가 넘어갈 때마다 셈 (앱을 내리면 자동 넘기기가 멈춤)
+if (typeof vcMove === 'function') {
+  const _atVcMove = vcMove;
+  vcMove = function (dir) { if (vcPlaying) atVocab(document.getElementById('vcStudy')); return _atVcMove(dir); };
+}
 
 // ---- 하루 단위로 묶기 (오전 5시 기준, 시작 시각의 날)
 const atDayOf = ms => isoDay(ms + KST - DAY_START * 3600e3);
@@ -199,8 +219,8 @@ function atTodayMin() {
 function atLine() {
   const m = atOn() ? atTodayMin() : 0;
   const txt = atOn()
-    ? `⏱️ 퀴즈를 푸는 동안 시간을 재서 순공에 넣어요${m ? ` · 오늘 <b>${m}분</b> 들어감` : ''} (3분 넘게 손 안 대면 멈춤) · <button type="button" class="linkbtn" data-at-toggle>끄기</button>`
-    : `⏱️ 퀴즈 시간 자동 기록이 꺼져 있어요 · <button type="button" class="linkbtn" data-at-toggle>켜기</button>`;
+    ? `⏱️ 퀴즈·어휘 학습 시간을 재서 순공에 넣어요${m ? ` · 오늘 <b>${m}분</b> 들어감` : ''} (3분 넘게 손 안 대면 멈춤) · <button type="button" class="linkbtn" data-at-toggle>끄기</button>`
+    : `⏱️ 퀴즈·어휘 시간 자동 기록이 꺼져 있어요 · <button type="button" class="linkbtn" data-at-toggle>켜기</button>`;
   document.querySelectorAll('.at-line').forEach(p => { p.innerHTML = txt; });
 }
 let atStale = false;   // 퀴즈 기록이 바뀌었는데 아직 통계를 다시 계산하지 않음
@@ -214,7 +234,7 @@ function atDirty() {
   atTimer = setTimeout(() => { atTimer = null; if (!atBusyPage()) atRedraw(); }, 60e3);
 }
 // 퀴즈 화면(#quiz)·진도 탭(공식 노트가 있는 곳)에 있는 동안은 다시 그리지 않고, 나올 때 한 번 그림
-const atBusyPage = () => ['quiz', 'study', 'mathq'].includes(location.hash.slice(1));
+const atBusyPage = () => !!document.querySelector('#vcStudy, #vcRead') || ['quiz', 'study', 'mathq'].includes(location.hash.slice(1));
 // (12-21 속도) 탭을 바꿀 때마다 통계를 통째로 다시 계산·그리던 것을 줄임: 페이지 탭은 app.js route()가 이미 한 번 그림.
 //   다시 계산은 퀴즈 기록이 바뀌었을 때(atStale)와 홈으로 올 때(route가 홈은 안 그림)만
 window.addEventListener('hashchange', () => {
@@ -289,7 +309,7 @@ if (typeof renderBooks === 'function') {
 // ---- 📊 기록 › 통계 '⏱ 어디서 쟀나' 카드 (제안 9 B안, 2026-12-21 Yoon 고름)
 // 고른 기간의 순공을 열품타 타이머 / 앱(퀴즈·카드·단어 테스트)로 나눠 보여 줌. 기존 그래프는 그대로
 // 앱 시간이 하나도 없는 기간이면 카드를 숨김. 열품타 = 기간 합계 − 앱 시간(겹친 건 이미 앱 쪽에서 뺐음)
-const AT_ICON = { tm: '⏱', en: '📖', ma: '📐', mc: '📐', id: '🗂', vt: '📝' };
+const AT_ICON = { tm: '⏱', en: '📖', ma: '📐', mc: '📐', id: '🗂', vt: '📝', vc: '🃏', rd: '📚' };
 (function atSrcCard() {
   if (document.getElementById('secAtSrc')) return;
   document.body.insertAdjacentHTML('beforeend', `<section data-page="stats" data-ord="0.7" class="card" id="secAtSrc" data-hk="어디서 쟀나" hidden><h2>⏱ 어디서 쟀나 <small id="atSrcSub"></small></h2><div id="atSrcBody"></div></section>`);
@@ -302,7 +322,7 @@ function atSrcHtml(d) {
   if (!app) return '';
   const yp = Math.max(0, P.total - app), tot = yp + app, pct = tot ? app / tot * 100 : 0;
   const src = {}; inP.forEach(x => Object.entries(by[x].src || {}).forEach(([k, v]) => { const g = k === 'mc' ? 'ma' : k; src[g] = (src[g] || 0) + v; }));
-  const names = { tm: '공부 타이머', en: '영어 학습기', ma: '수학 공식 노트·카드', id: '숙어 카드', vt: '단어 회독 테스트' };
+  const names = { tm: '공부 타이머', en: '영어 학습기', ma: '수학 공식 노트·카드', id: '숙어 카드', vt: '단어 회독 테스트', vc: '어휘 낱말카드', rd: '독해 연습' };
   const rows = Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="ats-row"><span>${AT_ICON[k] || '⏱'} ${names[k] || AT_SRC[k] || k}</span><b>${hm(v)}</b></div>`).join('');
   const last = (P.daily || []).slice(-7);
   const bars = last.map(x => {
@@ -329,13 +349,13 @@ if (typeof render === 'function') {
 
 // ---- 🏠 홈 '오늘 한눈에' 안 '⏱ 앱 순공' 한 칸 (제안 6 B안, 2026-12-21 Yoon 고름)
 // ✏️ 편집에서 숨기기·순서 바꾸기 (HC_ROWS 'appt'), 누르면 기록 › 통계 '어디서 쟀나' 카드로
-const AT_SHORT = { tm: '타이머', en: '영어', ma: '수학', id: '숙어', vt: '테스트' };
+const AT_SHORT = { tm: '타이머', en: '영어', ma: '수학', id: '숙어', vt: '테스트', vc: '어휘', rd: '독해' };
 function atHomeRow(d) {
   const day = ((raw && raw.me && raw.me.full_timeline_of_the_day) || {}).date || d.period.end;
   const o = (d.autoQuiz || {})[day], src = {};
   Object.entries((o && o.src) || {}).forEach(([k, v]) => { const g = k === 'mc' ? 'ma' : k; src[g] = (src[g] || 0) + v; });
   const parts = Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${AT_SHORT[k] || k} ${v}`).join(' · ');
-  const txt = o && o.minutes ? `<b>오늘 ${hm(o.minutes)}</b>${parts ? ` · ${parts}` : ''}` : '아직 0분 · 퀴즈·카드를 풀면 저절로 재요';
+  const txt = o && o.minutes ? `<b>오늘 ${hm(o.minutes)}</b>${parts ? ` · ${parts}` : ''}` : '아직 0분 · 퀴즈·어휘를 공부하면 저절로 재요';
   return `<a class="hc-row hc-appt" href="#stats" data-at-src><span class="hc-k">⏱ 앱 순공</span><span>${txt}</span><span class="hc-go">›</span></a>`;
 }
 if (typeof renderHomeCard === 'function') {
