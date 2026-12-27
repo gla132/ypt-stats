@@ -111,10 +111,24 @@ function atPieces(sess, ypBlocks) {
   });
   return parts.filter(([a, z]) => z - a >= 30e3);
 }
+// 공부 타이머를 4시간 이상 쉬지 않고 잰 건 깜빡 켜 둔 것으로 보고 통계에서 뺌 (Yoon 2026-12-27). yp-auto 기록은 지우지 않음
+// 1분 안에 다시 시작한 덩어리(과목 바꾸기 포함)는 이어진 것으로 보고 합쳐서 잼
+const AT_TM_MAX = 4 * 3600e3;
+function atDropLong(list) {
+  const drop = new Set();
+  let run = [], s0 = 0, end = 0;
+  const flush = () => { if (end - s0 >= AT_TM_MAX) run.forEach(x => drop.add(x)); };
+  list.filter(x => x.src === 'tm').sort((a, b) => a.s - b.s).forEach(x => {
+    if (run.length && x.s - end <= 60e3) { run.push(x); end = Math.max(end, x.e); }
+    else { flush(); run = [x]; s0 = x.s; end = x.e; }
+  });
+  flush();
+  return list.filter(x => !drop.has(x));
+}
 // raw(열품타 기록)에 퀴즈 시간을 더한 사본. raw 자체는 그대로 둠(폰에 저장되는 yp-raw를 더럽히지 않음)
 function atMerge(r) {
   // 공부 타이머(src 'tm', feat-timer.js)는 퀴즈 자동 기록을 꺼도 늘 셈. 재는 중인 덩어리도 바로 보이게 더함
-  const list = atList().concat(typeof tmLive === 'function' ? tmLive() : []).filter(x => atOn() || x.src === 'tm');
+  const list = atDropLong(atList().concat(typeof tmLive === 'function' ? tmLive() : [])).filter(x => atOn() || x.src === 'tm');
   if (!r || !list.length) return { r, byDay: {} };
   const c = Object.assign({}, r);
   c.tls = Object.assign({}, r.tls, { days: ((r.tls && r.tls.days) || []).map(d => Object.assign({}, d)) });

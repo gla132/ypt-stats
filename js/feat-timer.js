@@ -73,7 +73,9 @@ function tmStop() {
   const now = Date.now();
   if (st.on) tmCommit(st, now); else if (st.bs) tmBrkSave(st.bs, now);
   tmSet(null); tmSched(null); tmWake(false); tmChanged();
-  tmToast(`✓ 오늘 공부 ${hm(tmTodayTotal())} · 기록에 들어갔어요`);
+  const end = st.on ? now : st.bs, list = atList(), kept = atDropLong(list);
+  const cut = list.some(x => x.src === 'tm' && Math.abs(x.e - end) < 1000 && !kept.includes(x));
+  tmToast(`✓ 오늘 공부 ${hm(tmTodayTotal())} · ${cut ? '4시간 이상 연속이라 이번 시간은 뺐어요' : '기록에 들어갔어요'}`);
 }
 
 // ---- 오늘 숫자 (열품타 기록 + 퀴즈 + 타이머, 겹친 건 한 번)
@@ -108,7 +110,7 @@ function tmBuild() {
     <div id="tmList" class="tm-list"></div>
     <div class="tm-btns"><button type="button" class="tm-bt" id="tmPause">⏸ 쉬기</button><button type="button" class="tm-bt tm-red" id="tmStop">■ 끝</button></div>
     <label class="tm-wake"><input type="checkbox" class="sw" id="tmWakeSw"> 재는 동안 화면 켜 두기</label>
-    <p class="tm-mut tm-note">🔒 잠그거나 앱을 닫아도 시간은 계속 흘러요. 열품타 타이머와 같이 켠 시간은 한 번만 세요.</p>
+    <p class="tm-mut tm-note">🔒 잠그거나 앱을 닫아도 시간은 계속 흘러요. 열품타 타이머와 같이 켠 시간은 한 번만 세요. 4시간 이상 쉬지 않고 잰 시간은 켜 둔 것으로 보고 통계에서 빼요.</p>
   </div>`);
   const ov = document.getElementById('tmOv');
   document.getElementById('tmFab').onclick = tmOpen;
