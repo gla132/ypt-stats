@@ -461,12 +461,12 @@ if (typeof drawCal === 'function') {
 }
 
 // ---- 12-27 📊 기록 › 통계: 패턴·공부까지 한 파트로 합치고, 길게 내리지 않게 카테고리 버튼으로 나눔 (새 창 없이 같은 화면에서 전환)
-const T5_CATS = [['sum', '📊 한눈에'], ['subj', '📚 과목별'], ['where', '⏱ 어디서'], ['time', '🕒 패턴'], ['study', '📒 공부'], ['grow', '🌱 성장 기록']];
+const T5_CATS = [['sum', '📊 한눈에'], ['where', '⏱ 어디서'], ['time', '🕒 패턴'], ['study', '📒 공부'], ['grow', '🌱 성장 기록']];
 function t5CatOf(el) {
   const id = el.id || '', sub = el.dataset.sub;
   if (sub === 'pat') return 'time';
   if (sub === 'learn') return 'study';
-  if (id === 'lsSubj') return 'subj';
+  if (id === 'lsSubj') return 'sum';   // 12-27 따로 있던 '📚 과목별'은 📊 한눈에 › 공부 분석 › 과목별로 합침(화면에서만 뺌, 기록은 그대로)
   if (id === 'secAtSrc' || id === 'secTmEdit') return 'where';
   if (id === 't5Cheer' || id === 't5Grow') return 'grow';
   return 'sum';   // lsStat·이번 주 한 장·이번 달 결산·일별 공부시간 + 새로 생긴 카드
