@@ -17,7 +17,7 @@ function vcIdiomSets() {
   return D ? [{ id: VC_IDIOM, name: VC_IDIOM, ch: D.ch, total: D.total }] : [];
 }
 const vcSets = () => [...(vcBase || []), ...vcIdiomSets(), ...vcStored().filter(s => s.id === VC_MINE)];
-const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, size: 'm', back: false, etym: false, syn: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
+const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, size: 'm', back: false, esz: 'm', ysz: 'm', etym: false, syn: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
 const vcSetOpt = o => vcPut('yp-voc-opt', Object.assign(vcOpt(), o));
 let vcSt = vcGet('yp-voc-st', {});
 const vcKey = w => w[0] + '|' + w[1];
@@ -485,11 +485,11 @@ function vcExtra(c, o) {
   let h = '';
   if (o.etym && e.p) {
     const pi = vcEt.pre[e.k] || ['', ''];
-    h += `<div class="vs-et"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
+    h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.m)[1]}px"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
       <p><b>${vcEsc(e.p)}-</b> ${vcEsc(pi[0])}</p>${e.r ? `<p><b>${vcEsc(e.r[0])}</b> ${vcEsc(e.r[1])}</p>` : ''}<p class="vs-tip">💡 ${vcEsc(pi[1])}</p></div>`;
-  } else if (o.etym) h += '<div class="vs-et"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>';
-  if (o.syn && e.y) h += `<div class="vs-sy"><b>뜻이 비슷한 단어</b> ${e.y.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
-  else if (o.syn) h += '<div class="vs-sy"><b>뜻이 비슷한 단어</b> <span class="vs-none">없음</span></div>';
+  } else if (o.etym) h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.m)[1]}px"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>`;
+  if (o.syn && e.y) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.m)[1]}px"><b>뜻이 비슷한 단어</b> ${e.y.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
+  else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.m)[1]}px"><b>뜻이 비슷한 단어</b> <span class="vs-none">없음</span></div>`;
   return `<div class="vs-extra">${h}</div>`;
 }
 function vcDraw(enter) {
@@ -502,7 +502,7 @@ function vcDraw(enter) {
   el.innerHTML = `
     <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.i + 1} / ${total}</b>
       <button data-v="menu" aria-label="설정" aria-expanded="false">${VC_ICON.gear}</button></div>
-    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="etym" role="switch" aria-checked="${o.etym}">어원 보기 <i></i></button><button data-v="syn" role="switch" aria-checked="${o.syn}">동의어 보기 <i></i></button><div class="vs-size" role="group" aria-label="글씨 크기"><span>글씨 크기</span>${Object.entries(VC_SIZES).map(([k, x]) => `<button data-v="size" data-s="${k}" aria-pressed="${o.size === k}">${x[0]}</button>`).join('')}</div></div>
+    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="etym" role="switch" aria-checked="${o.etym}">어원 보기 <i></i></button><button data-v="syn" role="switch" aria-checked="${o.syn}">동의어 보기 <i></i></button>${[['size', '본문 글씨 크기'], ['esz', '어원 글씨 크기'], ['ysz', '동의어 글씨 크기']].map(([k, nm]) => `<div class="vs-size" role="group" aria-label="${nm}"><span>${nm}</span>${Object.entries(k === 'size' ? VC_SIZES : VC_XS).map(([z, x]) => `<button data-v="size" data-k="${k}" data-s="${z}" aria-pressed="${o[k] === z}">${x[0]}</button>`).join('')}</div>`).join('')}</div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
     <div class="vs-count"><span class="l" aria-label="모르는 단어 수 ${nl}">${nl}</span><span class="k" aria-label="아는 단어 수 ${nk}">${nk}</span></div>
     <div class="vs-stage">
@@ -520,6 +520,7 @@ function vcDraw(enter) {
   vxWarm(vcS.keys.slice(vcS.i, vcS.i + 4).map(k => vcS.m.get(k))).then(() => { if (o.voice && vcS && vcS.m.get(vcS.keys[vcS.i]) === c) vcSayCard(); });
 }
 // 글씨 크기: 보통 = 퀴즐렛과 같은 30px. 긴 단어·뜻은 카드 안에 들어올 때까지 줄임
+const VC_XS = { s: ['작게', 12], m: ['보통', 14], l: ['크게', 17] };   // 어원·동의어 글씨(px)
 const VC_SIZES = { s: ['작게', 25], m: ['보통', 30], l: ['크게', 37] };
 function vcFit() {
   const base = (VC_SIZES[vcOpt().size] || VC_SIZES.m)[1];
@@ -646,7 +647,10 @@ function vcStudyClick(e) {
   }
   else if (v === 'undo') vcUndo();
   else if (v === 'shuffle') vcToggleShuffle();
-  else if (v === 'size') { vcSetOpt({ size: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); vcFit(); }
+  else if (v === 'size') {
+    const k = b.dataset.k || 'size'; vcSetOpt({ [k]: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (k === 'size') vcFit(); else document.querySelectorAll('#vcStudy .' + (k === 'esz' ? 'vs-et' : 'vs-sy')).forEach(x => { x.style.fontSize = VC_XS[b.dataset.s][1] + 'px'; });
+  }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
   else if (v === 'etym' || v === 'syn') { vcSetOpt({ [v]: !vcOpt()[v] }); if (vcOpt()[v]) vcEtLoad(); vcDraw(); const m = document.querySelector('#vcStudy .vs-menu'); if (m) { m.hidden = false; const mb = document.querySelector('#vcStudy [data-v="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'true'); } }
   else if (v === 'back') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
