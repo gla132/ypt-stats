@@ -27,13 +27,15 @@
     strip.insertAdjacentHTML('beforeend', `<u class="pb-now" style="left:${pct(nowMin5())}"></u>`);
   }
   const pbOp = () => Math.min(80, Math.max(15, +localStorage.getItem('yp-pb-op') || 40));
-  const applyOp = () => strip.style.setProperty('--pbop', pbOp() / 100);
+  const pbMulti = () => localStorage.getItem('yp-pb-color') === 'subject';
+  const applyOp = () => { strip.style.setProperty('--pbop', pbOp() / 100); strip.classList.toggle('pb-multi', pbMulti()); };
   function drawBox() {
     if (!last) return;
     const d = last, day = d.period.end, rows = planRows(day), E = rows.length ? execFor(d, day) : null;
     const sum = E ? `계획 ${hm(E.total)} · 실제 ${hm(E.done)} · 실행률 <b class="${E.rate >= .8 ? 'up' : E.rate < .5 ? 'down' : ''}">${Math.round(E.rate * 100)}%</b> · 시간 지킴 ${Math.round(E.onTime * 100)}%` : '아직 오늘 계획이 없어요. ✏️ 칠하기로 세워 보세요';
     const subs = subjList(d); applyOp();
     box.innerHTML = `<div class="pb-head"><b>연한 색 = 계획 · 진한 막대 = 실제</b><button type="button" class="pb-paint${paint ? ' on' : ''}" data-paint>${paint ? '✓ 완료' : '✏️ 계획 칠하기'}</button></div><p class="pb-sum">${sum}</p><label class="pb-op">계획 진하기 <input type="range" min="15" max="80" step="5" value="${pbOp()}" id="pbOp" aria-label="계획 막대 투명도"><b>${pbOp()}%</b></label>
+      <div class="pb-col">실제 막대 색 <button type="button" class="${pbMulti() ? '' : 'on'}" data-pbc="single">단색</button><button type="button" class="${pbMulti() ? 'on' : ''}" data-pbc="subject">과목 색</button></div>
       ${paint ? `<div class="pb-chips" role="radiogroup" aria-label="칠할 과목">${subs.map(k => `<button type="button" role="radio" aria-checked="${tool === k}" class="pb-chip${tool === k ? ' on' : ''}" data-tool="${esc(k)}"><i style="background:${subjectColor(k)}"></i>${esc(k)}</button>`).join('')}<button type="button" role="radio" aria-checked="${tool === ''}" class="pb-chip${tool === '' ? ' on' : ''}" data-tool="">✕ 지우개</button></div><p class="mute pb-note">과목을 고르고 위 띠를 누르거나 쓸어요(10분 단위). 칠한 과목 위를 다시 누르면 지워져요.</p>` : ''}`;
   }
   // 띠 위에서 누르고 쓸면 10분 칸이 채워짐 (칠하기 켠 때만)
@@ -60,6 +62,7 @@
   }
   box.addEventListener('input', e => { if (e.target.id === 'pbOp') { localStorage.setItem('yp-pb-op', e.target.value); applyOp(); e.target.nextElementSibling.textContent = e.target.value + '%'; } });
   box.addEventListener('click', e => {
+    const pc = e.target.closest('[data-pbc]'); if (pc) { localStorage.setItem('yp-pb-color', pc.dataset.pbc); applyOp(); return drawBox(); }
     if (e.target.closest('[data-paint]')) { paint = !paint; cells = null; drawPlan(); return drawBox(); }
     const t = e.target.closest('[data-tool]'); if (t) { tool = t.dataset.tool; drawBox(); }
   });

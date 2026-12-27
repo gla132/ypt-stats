@@ -8,8 +8,8 @@
 .pb-paint.on { background: var(--blue); color: #fff; }
 /* 홈 띠: 실제는 단색(진하게), 열면 연한 계획이 바닥에 */
 #strip { height: 28px; }
-#strip > i:not(.pbp) { background: var(--actual, #3b4a6b) !important; }
-[data-theme=dark] #strip > i:not(.pbp), :root:not([data-theme=light]) #strip > i:not(.pbp) { background: var(--actual, #dbe4f5) !important; }
+#strip:not(.pb-multi) > i:not(.pbp) { background: var(--actual, #3b4a6b) !important; }
+[data-theme=dark] #strip:not(.pb-multi) > i:not(.pbp), :root:not([data-theme=light]) #strip:not(.pb-multi) > i:not(.pbp) { background: var(--actual, #dbe4f5) !important; }
 #strip > i.pbp { opacity: var(--pbop, .4); border-radius: 0; }
 #strip.pb-open > i:not(.pbp) { opacity: .82; }  /* 실제도 살짝 투명해서 계획과 겹친 곳이 색으로 보임 */
 #strip.paint { height: 40px; outline: 2px dashed var(--blue); outline-offset: 2px; touch-action: none; cursor: crosshair; }
@@ -45,3 +45,4 @@
 .pr-det { margin: 0 0 6px 66px; padding: 8px 10px; background: var(--track); border-radius: 10px; font-size: 12px; line-height: 1.6; }
 .pr-more { display: block; width: 100%; min-height: 38px; margin-top: 4px; background: none; border: 0; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
 .pr-cap { font-size: 11px; margin: 4px 0 0; } .pr-tip { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; }
+.pb-col { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; color: var(--mute); } .pb-col button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--track); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; } .pb-col button.on { background: var(--ink); color: var(--card); }
