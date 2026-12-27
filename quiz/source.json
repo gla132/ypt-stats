@@ -1,7 +1,7 @@
 {
  "artifact": "https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL",
- "version": "1798382132-9a56",
- "synced": "2026-12-27 23:37 KST",
+ "version": "1798384452-9948",
+ "synced": "2026-12-28 00:14 KST",
  "files": [
   "bank.js",
   "bank2.js",
@@ -9,6 +9,7 @@
   "boost.js",
   "combo.js",
   "cube.js",
+  "cube2.js",
   "examrefs.js",
   "idioms.js",
   "index.html",
@@ -18,7 +19,8 @@
   "v5data.js",
   "whyx.js",
   "whyx2.js",
-  "whyx3.js"
+  "whyx3.js",
+  "whyx4.js"
  ],
  "sha256": {
   "bank.js": "ce30f073df6a967a3908c8f6d10a3dbb020b09c65b53677b59d57179ca033a0f",
@@ -27,15 +29,17 @@
   "boost.js": "31a411ad70cec927775cf384e3e5c893ec6200af1ff2a28b1e14f6d6cbb368ea",
   "combo.js": "17f9cde4441577c4cab55df07adb276a5915d7dc8522d7989448e98f85833720",
   "cube.js": "fcb3606609fe6e8b6a2b6a33219916b379a731a2b2ef7f416e0ccc2d4c320082",
+  "cube2.js": "d43f56f61c22707c33e16585a7c958735c16d36a34d4b50d1dff0cd34b9308c0",
   "examrefs.js": "e9ae62cda1f058dec84ef3064954b7a4f8498878050b27366f851e23c05c102e",
   "idioms.js": "38568fdb0e6e9b434663bfd61792c843d2eecd16be154fc076664ba40dd06b4b",
-  "index.html": "bae8cc74cd0967488d7fd84c1e6cae919667fd1e7fd08bc1bf699e56d411cbc7",
+  "index.html": "964684e21e5d09e7fbe5b40ebf62285964ce651ba3dcbe0e37e3b48ec9d8586d",
   "starter.js": "d871554aea4bea3e16be78ff5db75a7806e8cf5024257708591891db25721c42",
   "subs.js": "967a722a0a3a0f4d77ae8cb8ad8814c0dae185ee74d763d490c3274b920cd85b",
   "sunhaeng.js": "cbf15a22441327b0849e92f3dc2c9b04401e725ee2954f225bed041dd1a9c358",
   "v5data.js": "9eb2ed1e2b565270985c68f10bd730b3a2948242cf0206b01eb315b6846b505a",
   "whyx.js": "19634f40164fce5f77e2db21cf9d4a9ec1e91c5b7de3144302a07f4ab7d1e26c",
   "whyx2.js": "f3523cfb32df569540e8afe5088f8c471c4ff3c5b48fbf4199964f87747cb1b0",
-  "whyx3.js": "e0db0a04bb4bc4bed82c8a42c3d349bc94bad9474d71391c1302f341707f1fdb"
+  "whyx3.js": "e0db0a04bb4bc4bed82c8a42c3d349bc94bad9474d71391c1302f341707f1fdb",
+  "whyx4.js": "a33a05ad7c5e5a7f7b5d63869a1d9e2ab1ae2ac1a55d47f110919347b9743b70"
  }
 }
