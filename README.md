@@ -17,4 +17,4 @@
 - `python tools/check_app.py` 모든 화면을 자동으로 열어 오류 검사, 사진은 `.tmp/check/`
   (처음 한 번: `pip install playwright` 후 `python -m playwright install chromium`)
 
-어휘 카드 동의어·어원 분해 추가분(`vocab/etym.json`) 자료 출처: GCIDE(1913, Webster 사전 기반), Wiktionary(CC BY-SA 4.0, https://en.wiktionary.org).
+어휘 카드 동의어·어원 분해 추가분(`vocab/etym.json`) 자료 출처: Wiktionary(CC BY-SA 4.0, https://en.wiktionary.org).
