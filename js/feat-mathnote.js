@@ -1,49 +1,44 @@
-// 📗 편입수학 공식 노트: 수학 학습기(Claude 아티팩트)를 앱 안에서 그대로 보여 줌
+// 📗 편입수학 공식집: 수학 학습기(Claude 아티팩트)를 앱 안에서 그대로 보여 줌
 // - 학습기 파일은 mathquiz/ 폴더에 복사본(tools/sync_mathquiz.py, KaTeX만 앱 안 파일로). 학습기가 바뀌어도 이 파일은 안 고쳐도 됨
-// - 화면: section#secMathNote data-page="mathq" (5탭 구조에선 진도 › 수학, 📐 미분학 공식 카드 위)
-// - 기록은 학습기가 폰에 직접 저장: tfq-v1 {s:{공식ID:{c,w,t}}, wrong:[ID], log:[{d,bk,mode,ok,n}], pref} — 앱은 읽기만
+// - 화면: section#secMathNote data-page="mathq" (학습 › 수학의 목록(feat-list.js)에서 누르면 그 자리에 열림)
+// - 저장은 학습기가 폰에 직접: tfb-v1 {bk,ch}(마지막 본 곳), tfx-v1 {notes:[…]}(오답). 앱은 읽기만
+// - 예전 퀴즈 기록 tfq-v1 은 더 안 씀. 지우지 않고 '기록'에서 보여 줌(learn-stats.js)
 const MN_SRC = 'mathquiz/index.html';
-const MN_BOOKS = [['df', '미분학'], ['in', '적분학'], ['sr', '급수'], ['la', '선형대수'], ['mv', '다변수미적분'], ['em', '공학수학']];
-let MN_IDS = null;   // 학습기 공식 ID 목록: mathquiz/ids.json(동기화 때 tools/make_lists.py가 만듦, 1KB). 없으면 mathquiz/index.html(86KB)에서 읽음
+let MN_TOC = null;   // mathquiz/ids.json(동기화 때 tools/make_lists.py가 만듦): {ids, books:[[id,이름,[[번호,묶음,색,공식 수]]]]}
+let mnTocWait = null;
 
-function mnRead() { try { return JSON.parse(localStorage.getItem('tfq-v1')) || {}; } catch { return {}; } }
-function mnLoadIds() {
-  if (MN_IDS || mnLoadIds.busy) return; mnLoadIds.busy = true;
-  const fromHtml = () => fetch(MN_SRC).then(r => r.text()).then(t => {
-    const m = t.split('id="data">')[1]; if (!m) return null;
-    return m.split('</script>')[0].trim().split('\n').map(l => l.split('@@')[0]).filter(x => /^[A-Z]{2}-\d\d$/.test(x));
-  });
-  fetch('mathquiz/ids.json').then(r => r.ok ? r.json() : null).catch(() => null).then(o => (o && o.ids && o.ids.length ? o.ids : fromHtml())).then(ids => {
-    if (!ids) return; MN_IDS = ids;
-    mnRender(); if (typeof renderLearnStats === 'function') renderLearnStats();
+function mnLoadToc() {
+  if (mnTocWait) return mnTocWait;
+  mnTocWait = fetch('mathquiz/ids.json').then(r => r.ok ? r.json() : null).then(o => {
+    if (!o || !o.books) { mnTocWait = null; return null; }
+    MN_TOC = o;
     if (typeof t5RenderLearn === 'function') t5RenderLearn();   // 진도 맨 위 '바로 풀기' 수학 칸도 실제 공식 수로
-  }).catch(() => {});
+    return o;
+  }).catch(() => { mnTocWait = null; return null; });
+  return mnTocWait;
 }
-function mnSummary() {
-  const R = mnRead(), s = R.s || {}, all = Object.values(s);
-  const c = all.reduce((a, x) => a + (x.c || 0), 0), w = all.reduce((a, x) => a + (x.w || 0), 0);
-  return { tried: c + w, acc: c + w ? Math.round(c / (c + w) * 100) : null, seen: Object.keys(s).length, total: MN_IDS ? MN_IDS.length : 148,
-    wrong: (R.wrong || []).length, last: (R.log || [])[0] };
+// 오답 노트(tfx-v1): 오늘 다시 풀 것 · 남은 것 · 끝낸 것. 학습기와 같은 규칙
+function mnNotes() {
+  let S = {}; try { S = JSON.parse(localStorage.getItem('tfx-v1')) || {}; } catch {}
+  const live = (S.notes || []).filter(n => n && !n.del), end = new Date(); end.setHours(23, 59, 59, 999);
+  const open = live.filter(n => !n.done);
+  return { due: open.filter(n => n.next <= +end).length, open: open.length, done: live.length - open.length };
 }
-function mnText(S) { return S.tried ? `공식 노트 ${S.seen}/${S.total} · 정답률 ${S.acc}%${S.wrong ? ` · 오답 ${S.wrong}` : ''}` : `공식 노트 ${S.total}개 (6권)`; }
+// 진도 맨 위 ➗ 수학 칸(feat-tabs5.js)이 쓰는 한 줄
+function mathCardSum() {
+  const n = mnNotes();
+  return `${MN_TOC ? `공식집 ${MN_TOC.ids.length}개` : '공식집'}${n.due ? ` · 오답 오늘 ${n.due}` : ''}`;
+}
 
 (function mnSetup() {
   const anchor = document.querySelector('[data-page]'); if (!anchor) return;
   const sec = document.createElement('section');
   sec.dataset.page = 'mathq'; sec.dataset.ord = '-1'; sec.className = 'quiz-wrap'; sec.id = 'secMathNote';
-  sec.innerHTML = '<iframe id="mnFrame" title="편입수학 공식 노트" loading="lazy"></iframe>';
+  sec.innerHTML = '<iframe id="mnFrame" title="편입수학 공식집" loading="lazy"></iframe>';
   anchor.parentNode.appendChild(sec);
-  sec.addEventListener('click', e => { const b = e.target.closest('[data-mn]'); if (b) mnGo(b.dataset.mn); });
 })();
 
-function mnRender() {
-  const box = document.getElementById('mnBody'); if (!box) return;
-  const S = mnSummary(), L = S.last;
-  const last = L ? `최근 ${L.bk === 'all' ? '전체' : (MN_BOOKS.find(b => b[0] === L.bk) || [, ''])[1]} ${L.ok}/${L.n}` : '빈칸·객관식·플래시카드로 외워요.';
-  box.innerHTML = `<div class="quiz-sum"><div><b>${mnText(S)}</b><div class="quiz-sub">${esc(last)}</div></div></div>
-`;   // 퀴즈·공식집·기록 버튼은 학습기 안 탭과 겹쳐서 따로 안 둠
-}
-// 학습기 안 화면 바꾸기: 주소 #값 (학습기의 '앱 연동용 고정 링크' 표 그대로)
+// 학습기 안 화면 바꾸기: 주소 #값 (book · df · df-c2 · df-305 · type · notes)
 function mnGo(h) {
   const f = document.getElementById('mnFrame'); if (!f) return;
   if (!f.getAttribute('src')) { f.onload = () => { mnTheme(); mnFit(); }; f.setAttribute('src', MN_SRC + '#' + h); }
@@ -55,9 +50,7 @@ function mnTheme() {
   doc.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   if (!doc.getElementById('appStyle')) {
     const st = doc.createElement('style'); st.id = 'appStyle';
-    st.textContent = 'html{overflow-y:hidden} header>div:first-child,#linkbox,.foot{display:none} .wrap{padding-top:10px} nav.tabs{margin-left:0}'
-      // 좁은 폰: 탭 6개가 5+1로 어긋나게 줄바꿈되던 것을 3칸씩 두 줄로 고르게
-      + ' body{word-break:keep-all;overflow-wrap:anywhere} @media (max-width:440px){nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} nav.tabs a{justify-content:center;padding:0 6px;min-height:40px}}';
+    st.textContent = 'html{overflow-y:hidden} header,.foot{display:none} .wrap{padding:10px 0 24px} body{background:transparent}';
     (doc.head || doc.documentElement).appendChild(st);
   }
 }
@@ -73,18 +66,12 @@ function mnFit() {
 function mnShow() {   // 화면에 보일 때 처음 한 번 학습기를 불러옴
   const f = document.getElementById('mnFrame');
   if (f && f.offsetParent !== null && !f.getAttribute('src')) { f.onload = () => { mnTheme(); mnFit(); }; f.setAttribute('src', MN_SRC); }
-  mnFit(); mnRender();
+  mnFit();
 }
 
-// 진도 맨 위 ➗ 수학 칸(feat-tabs5.js)이 쓰는 한 줄에 공식 노트도 넣음
-if (typeof mathCardSum === 'function') {
-  const _mnSum = mathCardSum;
-  mathCardSum = function () { const S = mnSummary(); return S.tried ? mnText(S) : `${mnText(S)} · ${_mnSum()}`; };
-}
-
-window.addEventListener('load', () => { mnLoadIds(); mnRender(); setTimeout(mnShow, 0); });
+window.addEventListener('load', () => { mnLoadToc(); setTimeout(mnShow, 0); });
 window.addEventListener('hashchange', () => setTimeout(mnShow, 0));
 window.addEventListener('tabsub', () => setTimeout(mnShow, 0));
 window.addEventListener('resize', mnFit);
-window.addEventListener('storage', e => { if (e.key === 'tfq-v1') { mnRender(); if (typeof renderLearnStats === 'function') renderLearnStats(); if (typeof t5RenderLearn === 'function') t5RenderLearn(); } });
+window.addEventListener('storage', e => { if (e.key === 'tfx-v1' && typeof t5RenderLearn === 'function') t5RenderLearn(); });
 new MutationObserver(mnTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

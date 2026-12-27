@@ -190,7 +190,7 @@ function t5RenderLearn() {
           <div class="t5l-s">통과 ${Q.passed}/${Q.ready || '-'}${s.wrong ? ` · 오답 ${s.wrong}` : ''}${last ? ` · ${last}` : ''}</div>${weak}
           <button class="t5l-go" id="t5lEn">▶ ${s.tried ? '이어 풀기' : '풀어 보기'}</button></div>
         <div class="t5l ma${mOn ? '' : ' wait'}"><div class="t5l-k">➗ 수학</div><div class="t5l-n">${mOn ? (esc(mt) || '수학') : '준비 중'}</div>
-          <div class="t5l-s">${mOn ? '공식·개념 확인' : '수학 기능이 들어올 자리'}</div>
+          <div class="t5l-s">${mOn ? '공식집 · 유형 · 오답' : '수학 기능이 들어올 자리'}</div>
           <button class="t5l-go" id="t5lMa" ${mOn ? '' : 'disabled'}>${mOn ? '▶ 열기' : '곧 추가'}</button></div>
       </div>`;
     box.querySelector('#t5lEn').onclick = () => t5QuizDo(Q.next ? 'flow' : 'toc', Q.next);
