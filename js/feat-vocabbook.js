@@ -6,7 +6,7 @@
 // - 그날 '단어 테스트' 범위의 단어를 모두 넘기면 오늘 할 일의 테스트가 아는 비율(%)로 저절로 체크됨
 // - 넘긴 결과는 📒 퀴즈 기록 › 영어 '📚 어휘 학습'에 챕터별 아는 비율로 (약한 챕터부터)
 // - 저장: yp-voc-log {날짜:{단어장id:{'단어|뜻':[아는1|모름0, 챕터]}}} 60일 · yp-voc-seen {단어장id:{r:회독,k:{'단어|뜻':1}}} · yp-voc-bk {made:[만든 교재 toc], filled: 예전 기록 반영함}
-const VB_LINK = { 'MD33000 접두어': 'md-33000', 'MD 수능': 'md-suneung', 'MD33000 빈출어': 'vc-freq', 'VOCABIBLE 4.0': 'vc-voca', 'V101': 'vc-v101', '독해 파트별 어휘': 'vc-read' };
+const VB_LINK = { 'MD33000 접두어': 'md-33000', 'MD 수능': 'md-suneung', 'MD33000 빈출어': 'vc-freq', 'VOCABIBLE 4.0': 'vc-voca', 'V101': 'vc-v101', '독해 파트별 어휘': 'vc-read', '독해 교재 단어': 'vc-rdbk' };
 (() => {
   const add = (k, name, by, items) => { BOOK_TOC[k] = { name, by, sub: '단어', unit: '장', items, note: '어휘 학습 단어장과 같은 챕터예요. 챕터를 다 넘기면 저절로 체크돼요.' }; };
   const nums = n => [...Array(n)].map((_, i) => [`${i + 1}챕터`, '']);
@@ -14,6 +14,7 @@ const VB_LINK = { 'MD33000 접두어': 'md-33000', 'MD 수능': 'md-suneung', 'M
   add('vc-voca', '보카바이블', '어휘 학습', nums(39));
   add('vc-v101', 'V101', '어휘 학습', [['1챕터', ''], ['20챕터', '']]);
   add('vc-read', '독해 파트별 어휘', '어휘 학습', nums(18));
+  add('vc-rdbk', '독해 교재 단어', '어휘 학습', [['제목·주제', ''], ['목적·어조', ''], ['내용 일치', ''], ['내용 추론·빈칸', ''], ['추가자료', '']]);
 })();
 if (typeof BK_NAMES === 'object') { BK_NAMES['yp-voc-seen'] = '어휘 학습'; BK_NAMES['yp-voc-bk'] = '어휘 학습'; BK_NAMES['yp-voc-log'] = '어휘 학습'; }
 
@@ -162,7 +163,7 @@ if (typeof vcMove === 'function') {
 }
 
 // ---- 📒 퀴즈 기록 › 영어: 어휘 학습 (하루·단어장·챕터 = 한 회차, 점수 = 아는 단어 수)
-const vbShort = id => id === 'VOCABIBLE 4.0' ? '보카바이블' : id === '독해 파트별 어휘' ? '독해 어휘' : id.replace(/^MD33000 /, '');
+const vbShort = id => id === 'VOCABIBLE 4.0' ? '보카바이블' : id === '독해 파트별 어휘' ? '독해 어휘' : id === '독해 교재 단어' ? '독해 교재' : id.replace(/^MD33000 /, '');
 function vbAtt() {
   const att = [];
   Object.entries(xGet('yp-voc-log', {})).forEach(([day, D]) => Object.entries(D).forEach(([set, m]) => {

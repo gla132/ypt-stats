@@ -79,7 +79,7 @@ function vcCards(tab, nums) {
 const vcWords = list => list.reduce((a, t) => a + t.sets.reduce((x, s) => x + vcCount(s), 0), 0);
 function vcGroups() {
   const tabs = vcTabs(), of = re => tabs.filter(t => re.test(t.id));
-  const v = of(/^V[1-5]01$/), read = of(/^독해 파트별/), freq = of(/^빈출 파트별/), mine = tabs.filter(t => t.id === VC_MINE);
+  const v = of(/^V[1-5]01$/), read = of(/^독해 파트별/), rdbk = of(/^독해 교재 단어/), freq = of(/^빈출 파트별/), mine = tabs.filter(t => t.id === VC_MINE);
   const idiom = of(/^숙어·어휘 카드$/), D = idiom.length && rmIdiomDeck();
   return [
     { id: 'md33', name: 'MD33000', tabs: of(/^MD33000/i), sub: '빈출어·접두어' },
@@ -87,6 +87,7 @@ function vcGroups() {
     { id: 'voca', name: '보카바이블', tabs: of(/^VOCABIBLE/i) },
     { id: 'vser', name: 'V101~501', tabs: v, sub: `지금 ${v.map(t => t.id).join('·')}` },
     { id: 'read', name: '독해 파트별', tabs: read, sub: read[0] ? `${vcChapters(read[0]).length}분야` : '' },
+    { id: 'rdbk', name: '독해 교재 단어', tabs: rdbk, sub: rdbk[0] ? `${vcChapters(rdbk[0]).length}챕터` : '' },   // 선행반 독해 교재 챕터 1~5 (학습기 독해 R9와 같은 챕터)
     { id: 'freq', name: '빈출 파트별', tabs: freq },   // 원본 파일이 오면 '빈출 파트별 …' 세트로 넣으면 켜짐
     { id: 'idiom', name: '숙어·어휘', tabs: idiom, sub: D ? `오늘 ${D.list.length}장` : '' },
     ...(mine.length ? [{ id: 'mine', name: '담은 단어', tabs: mine }] : []),
