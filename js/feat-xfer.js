@@ -12,6 +12,7 @@
   async function xfBuild() {
     const B = backupData(); B.v = 2;
     try { const s = typeof vcPrivGet === 'function' ? await vcPrivGet() : null; if (s && Array.isArray(s.sets) && s.sets.length) B.idb = { vocpriv: s }; } catch (e) {}
+    try { const a = await vcPrivReq('readonly', st => st.get('anto')); if (a && a.w) (B.idb = B.idb || {}).anto = a; } catch (e) {}
     return B;
   }
   async function xfOut() {
@@ -22,13 +23,14 @@
     if (typeof markBackup === 'function') markBackup();
     toast(`✓ ${name} 파일을 내려받았어요.`);
   }
+  const antoN = a => a && a.w && typeof a.w === 'object' ? Object.keys(a.w).length : 0;
   const cnt = (o, pre) => Object.keys(o).filter(k => pre.some(p => k.startsWith(p))).length;
   function xfAsk(B) {
     const keys = Object.keys(B.data).filter(bkKey);
     let vocN = 0; try { const st = JSON.parse(B.data['yp-voc-st'] || '{}'); vocN = Object.values(st).reduce((a, m) => a + Object.keys(m).length, 0); } catch (e) {}
     const sets = B.idb && B.idb.vocpriv && B.idb.vocpriv.sets ? B.idb.vocpriv.sets.length : 0;
     const quiz = cnt(B.data, ['gq2-', 'mq-', 'tfq-', 'tfx-', 'tfb-']), plan = keys.filter(k => /books|plan|goal|todo|tt|score/.test(k)).length;
-    const rows = [['어휘 아는·모르는 기록', vocN ? `${vocN.toLocaleString()}단어` : '없음'], ['이 폰에 넣어 둔 개인 단어장', sets ? `${sets}권` : '없음'], ['퀴즈·오답 기록', quiz ? '포함' : '없음'], ['할 일·교재·목표', plan ? '포함' : '없음']];
+    const rows = [['어휘 아는·모르는 기록', vocN ? `${vocN.toLocaleString()}단어` : '없음'], ['이 폰에 넣어 둔 개인 단어장', sets ? `${sets}권` : '없음'], ['교재 반의어', antoN(B.idb && B.idb.anto) ? `${antoN(B.idb.anto).toLocaleString()}단어` : '없음'], ['퀴즈·오답 기록', quiz ? '포함' : '없음'], ['할 일·교재·목표', plan ? '포함' : '없음']];
     const el = document.createElement('div'); el.id = 'xfAsk';
     el.innerHTML = `<div class="xf-shade"></div><div class="xf-sheet" role="dialog" aria-modal="true"><h3>파일을 확인했어요</h3><p class="d">${esc(String(B.at || '').slice(0, 10))} 백업 · 이 폰의 같은 기록은 파일 내용으로 바뀌어요.</p>
       ${rows.map(r => `<div class="xf-row"><span>${r[0]}</span><span>${r[1] === '없음' ? '–' : '✓ ' + r[1]}</span></div>`).join('')}
@@ -38,6 +40,7 @@
     el.querySelector('#xfYes').onclick = async () => {
       keys.forEach(k => localStorage.setItem(k, String(B.data[k])));
       if (sets && typeof vcPrivReq === 'function') { try { await vcPrivReq('readwrite', st => st.put(B.idb.vocpriv, 'sets')); } catch (e) { toast('개인 단어장은 저장하지 못했어요.'); } }
+      if (antoN(B.idb && B.idb.anto)) { try { await vcPrivReq('readwrite', st => st.put(B.idb.anto, 'anto')); } catch (e) { toast('반의어는 저장하지 못했어요.'); } }
       location.reload();
     };
   }
@@ -53,15 +56,15 @@
   }
   // 내 교재 묶음(kind ypt-my-books): 개인 단어장만 이 폰(IndexedDB)에 넣음. 다른 기록은 건드리지 않음
   function xfAskBooks(B) {
-    const sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0);
+    const an = antoN(B.anto), sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0);
     const el = document.createElement('div'); el.id = 'xfAsk';
-    el.innerHTML = `<div class="xf-shade"></div><div class="xf-sheet" role="dialog" aria-modal="true"><h3>교재 묶음을 확인했어요</h3><p class="d">이 폰에만 저장돼요. 학습 기록은 그대로 두고 단어장만 넣어요.</p>
-      <div class="xf-row"><span>개인 단어장</span><span>✓ ${sets.length}권 · ${words.toLocaleString()}단어</span></div>
+    el.innerHTML = `<div class="xf-shade"></div><div class="xf-sheet" role="dialog" aria-modal="true"><h3>교재 묶음을 확인했어요</h3><p class="d">이 폰에만 저장돼요. 학습 기록은 그대로 두고 교재 자료만 넣어요.</p>
+      ${sets.length ? `<div class="xf-row"><span>개인 단어장</span><span>✓ ${sets.length}권 · ${words.toLocaleString()}단어</span></div>` : ''}${an ? `<div class="xf-row"><span>교재 반의어</span><span>✓ ${an.toLocaleString()}단어</span></div>` : ''}
       <div class="xf-two"><button class="btn" id="xfNo">취소</button><button class="btn primary" id="xfYes">넣기</button></div></div>`;
     document.body.appendChild(el);
     el.querySelector('#xfNo').onclick = el.querySelector('.xf-shade').onclick = () => el.remove();
     el.querySelector('#xfYes').onclick = async () => {
-      try { await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
+      try { if (sets.length) await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); if (an) await vcPrivReq('readwrite', st => st.put(B.anto, 'anto')); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
       location.reload();
     };
   }
@@ -70,7 +73,7 @@
     f.onchange = async () => {
       const file = f.files && f.files[0]; if (!file) return;
       let B; try { B = JSON.parse(await xfText(file)); } catch (e) { console.error('xf', e); B = null; }
-      if (B && B.kind === 'ypt-my-books' && typeof vcPrivOK === 'function' && vcPrivOK(B.vocab)) { xfAskBooks(B); return; }
+      if (B && B.kind === 'ypt-my-books' && typeof vcPrivOK === 'function' && (vcPrivOK(B.vocab) || antoN(B.anto))) { xfAskBooks(B); return; }
       if (!B || B.app !== 'ypt-stats' || typeof B.data !== 'object') { toast('이 앱의 백업 파일이 아니에요.'); return; }
       xfAsk(B);
     };
