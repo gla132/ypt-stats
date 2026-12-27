@@ -31,9 +31,7 @@
 .t5-morebtn { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 16px; margin: 0 0 12px; cursor: pointer; }
 .t5-morebtn small { color: var(--mute); font-weight: 500; font-size: 12.5px; }
 /* ⑤ 달력 ⚙️ 보기 설정 */
-.t5-view { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
-.t5-view-h { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.t5-view-h small { color: var(--mute); font-size: 13px; font-weight: 600; }
+.t5-view > div { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .t5-view label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid var(--line); cursor: pointer; }
 .t5-view label b { display: block; font-size: 14px; }
 .t5-view label small { display: block; color: var(--mute); font-size: 12px; }
@@ -78,3 +76,33 @@ body.t5-nosched .rm-cm, body.t5-nosched #rmCal { display: none !important; }
 .rs-go b { color: var(--accent, #4c9bff); white-space: nowrap; flex: none; }
 .rs-sum:empty { display: none; }
 
+
+/* 12-27 일정+기록 달력 하나로 (A안) */
+#secCal h2.t5-calh { justify-content: flex-start; gap: 2px; white-space: nowrap; flex-wrap: wrap; }
+.t5-calbtns { margin-left: auto; display: flex; gap: 6px; }
+#secCal .t5-calbtns .btn { width: auto; min-height: 36px; padding: 0 10px; font-size: 13px; }
+#t5AddB { margin-bottom: 10px; }
+#secCal .rm-card.t5-inner { background: none; border: 0; border-bottom: 1px solid var(--line); box-shadow: none; border-radius: 0; margin: 0 0 8px; padding: 8px 0; }
+#secCal .rm-card.t5-inner > h2 { font-size: 14px; }
+#secCal #rmCal.t5-inner { border-bottom: 0; margin: 0; padding-top: 8px; }
+#secCal #rmCal.t5-inner > h2 { display: none; }
+.t5-addgo { display: flex; flex-wrap: wrap; gap: 8px; }
+.t5-addgo .btn { min-height: 40px; }
+#calGrid button { aspect-ratio: auto; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 3px; min-width: 0; }
+#calGrid button em { font-style: normal; line-height: 15px; }
+#calGrid button s { text-decoration: none; font-size: 11px; line-height: 14px; font-weight: 500; }
+#calGrid button u { text-decoration: none; margin-top: auto; margin-bottom: 2px; font-size: 11px; line-height: 14px; padding: 0 2px; border-radius: 4px; color: #fff; font-weight: 700; white-space: nowrap; max-width: 100%; overflow: hidden; }
+#calGrid button.future.has { opacity: 1; cursor: pointer; color: var(--mute); }
+#calGrid button .rm-cm { display: none; }
+#calGrid button .mk { position: static; margin-top: auto; margin-bottom: 2px; font-size: 11px; }
+#calGrid button .tdn { top: 2px; left: 2px; right: auto; bottom: auto; min-width: 13px; height: 13px; line-height: 13px; font-size: 9px; }
+#calGrid button .ok { top: 2px; right: 2px; }
+#calGrid u.ap { background: #0b7a5c; } #calGrid u.ex { background: #c62f2f; } #calGrid u.rs { background: #b83a72; } #calGrid u.mk { background: #8a5d00; } #calGrid u.tc { background: #1d55c4; } #calGrid u.term { background: #5b6472; }
+.rm-dot.term { background: var(--mute); }
+.t5-evs { margin: 4px 0; }
+.t5-ev { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 14px; }
+.t5-ev > span { flex: 1; min-width: 0; }
+.t5-ev .rm-dot { flex: none; margin: 0; }
+.t5-evgo { border: 0; background: none; color: var(--blue); font: inherit; font-size: 13px; font-weight: 600; min-height: 34px; padding: 0 0 0 8px; cursor: pointer; }
+.t5-goal { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin-top: 10px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--c0); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+body.t5-nosched .t5-goal { display: none; }
