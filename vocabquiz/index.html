@@ -87,6 +87,32 @@ details .mean{margin-top:6px}
 .fb .nt{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .rm{font-style:normal;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 앱 퀴즈(quiz/) 템플릿 맞춤: 카드 안 문제, 속 빈 번호, 알약 버튼, 정답·오답 연한 바탕 */
+:root{--ok2:light-dark(#e2f3e6,#16301f);--down2:light-dark(#fbe6e6,#3a1f26);--omr2:light-dark(#dde7f8,#1d2940);--shadow:light-dark(0 1px 2px rgba(20,30,50,.06),0 6px 20px rgba(0,0,0,.18));--okbg:var(--ok2);--redbg:var(--down2)}
+header nav{background:none;border:0;padding:0;gap:4px;border-bottom:1px solid var(--line);padding-bottom:10px}
+header nav a{border-radius:999px;border:1px solid transparent;font-weight:600}
+header nav a.on{background:var(--omr2);border-color:var(--line)}
+h1{font-size:21px;letter-spacing:-.01em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px;box-shadow:var(--shadow)}
+.qc .word{margin-top:2px;font-size:clamp(28px,8vw,36px)}
+.qc .opts{margin:14px 0 0}
+button{border-radius:999px}
+.opts button{background:var(--bg);border-radius:12px;min-height:50px;font-size:15.5px}
+.opts button span{width:26px;height:26px;background:transparent;border:1.5px solid var(--mute);color:var(--mute);font-size:12.5px;font-weight:600}
+.opts button.right{border-color:var(--good);background:var(--ok2)}
+.opts button.right span{background:var(--good);border-color:var(--good);color:#fff}
+.opts button.wrong{border-color:var(--down);background:var(--down2)}
+.opts button.wrong span{background:var(--down);border-color:var(--down);color:#fff}
+.opts button.dim{opacity:.55}
+.fb{border-radius:12px;padding:10px 12px;margin:12px 0}
+.fb:empty{display:none;margin:0;padding:0}
+.fb.r{background:var(--ok2)}.fb.w{background:var(--down2)}
+.bar{background:var(--omr2);height:6px}
+.grid button,.wl li{border-radius:16px;box-shadow:var(--shadow)}
+.bank{border-radius:16px;box-shadow:var(--shadow)}
+.score b{font-size:40px;letter-spacing:-.02em}
+.top button{border-radius:999px}
+.mean li.right{background:var(--ok2)}.mean li.wrong{background:var(--down2)}
 </style>
 </head>
 <body>
@@ -134,8 +160,8 @@ function quiz(){
   app.innerHTML=`<div class="top"><span class="small">${esc(st.label)}${st.ch?'':` · ${x.ch}장 ${x.n}번`}</span><button id="quit">그만 풀기</button></div>
   <div class="bar"><div style="width:${(st.i+(done?1:0))/tot*100}%"></div></div>
   <div class="meta"><span>${st.i+1} / ${tot}</span><span>맞힌 문제 ${correct}</span></div>
-  <div class="word">${esc(x.word)}</div><p class="sub">${done?`<b class="wm">${mt(x.word)}</b>`:'반의어를 고르세요'}</p>
-  <div class="opts">${ord.map((o,k)=>{let c='';if(done){if(o===x.ans)c='right';else if(o===p)c='wrong';else c='dim'}return `<button data-o="${o}" class="${c}" ${done?'disabled':''}><span>${L[k]}</span><div class="ot">${esc(x.opts[o])}${done?`<small>${mt(x.opts[o])}</small>`:''}</div></button>`}).join('')}</div>
+  <div class="card qc"><div class="word">${esc(x.word)}</div><p class="sub">${done?`<b class="wm">${mt(x.word)}</b>`:'반의어를 고르세요'}</p>
+  <div class="opts">${ord.map((o,k)=>{let c='';if(done){if(o===x.ans)c='right';else if(o===p)c='wrong';else c='dim'}return `<button data-o="${o}" class="${c}" ${done?'disabled':''}><span>${L[k]}</span><div class="ot">${esc(x.opts[o])}${done?`<small>${mt(x.opts[o])}</small>`:''}</div></button>`}).join('')}</div></div>
   <p class="fb ${done?(p===x.ans?'r':'w'):''}">${done?(p===x.ans?'정답이에요':'정답은 '+esc(x.opts[x.ans]))+(NOTES[id]?` <small class="nt">${esc(NOTES[id])}</small>`:''):''}</p>
   ${done?`<button class="primary big" id="next">${st.i+1<tot?'다음 문제':'결과 보기'}</button>`:''}`;
 
@@ -216,8 +242,8 @@ function quiz(){
   app.innerHTML=`<div class="top"><span class="small">${esc(st.label)}${st.ch?'':` · ${x.ch}장 ${x.n}번`}</span><button id="quit">그만 풀기</button></div>
   <div class="bar"><div style="width:${(st.i+(done?1:0))/tot*100}%"></div></div>
   <div class="meta"><span>${st.i+1} / ${tot}</span><span>맞힌 문제 ${correct}</span></div>
-  <div class="word">${esc(x.word)}</div><p class="sub">${done?`<b class="wm">${mt(x.word)}</b>` + ` · 교재 묶음: ${esc(x.h)}`:'같은 뜻의 단어를 고르세요'}</p>
-  <div class="opts">${ord.map((o,k)=>{let c='';if(done){if(o===x.ans)c='right';else if(o===p)c='wrong';else c='dim'}return `<button data-o="${o}" class="${c}" ${done?'disabled':''}><span>${L[k]}</span><div class="ot">${esc(x.opts[o])}${done?`<small>${mt(x.opts[o])}</small>`:''}</div></button>`}).join('')}</div>
+  <div class="card qc"><div class="word">${esc(x.word)}</div><p class="sub">${done?`<b class="wm">${mt(x.word)}</b>` + ` · 교재 묶음: ${esc(x.h)}`:'같은 뜻의 단어를 고르세요'}</p>
+  <div class="opts">${ord.map((o,k)=>{let c='';if(done){if(o===x.ans)c='right';else if(o===p)c='wrong';else c='dim'}return `<button data-o="${o}" class="${c}" ${done?'disabled':''}><span>${L[k]}</span><div class="ot">${esc(x.opts[o])}${done?`<small>${mt(x.opts[o])}</small>`:''}</div></button>`}).join('')}</div></div>
   <p class="fb ${done?(p===x.ans?'r':'w'):''}">${done?(p===x.ans?'정답이에요':'정답은 '+esc(x.opts[x.ans]))+(NOTES[id]?` <small class="nt">${esc(NOTES[id])}</small>`:''):''}</p>
   ${done?`<button class="primary big" id="next">${st.i+1<tot?'다음 문제':'결과 보기'}</button>`:''}`;
 
