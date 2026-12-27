@@ -40,16 +40,19 @@
   // 띠 위에서 누르고 쓸면 10분 칸이 채워짐 (칠하기 켠 때만)
   let mode = null, dirty = false;
   const cellAt = e => { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.floor((e.clientX - r.left) / r.width * N))); };
+  let lastI = -1;
+  // 손가락이 빨리 쓸면 pointermove 가 칸을 건너뜀(칸 폭 약 2px) → 지난 칸~이번 칸 사이를 모두 채움
+  const putTo = i => { const a = lastI < 0 ? i : lastI, s = a <= i ? 1 : -1; for (let k = a; k !== i + s; k += s) put(k); lastI = i; };
   const put = i => { const want = mode === 'erase' ? null : tool; if (cells[i] !== want) { cells[i] = want; dirty = true; } };
   strip.addEventListener('pointerdown', e => {
     if (!(opened && paint)) return;
     if (tool == null) { const m = box.querySelector('.pb-note'); if (m) m.textContent = '먼저 위에서 칠할 과목이나 지우개를 골라요'; return; }
     cells = cells || rowsToCells(planRows(last.period.end));
     const i = cellAt(e); mode = (tool === '' || cells[i] === tool) ? 'erase' : 'paint';
-    strip.setPointerCapture(e.pointerId); put(i); drawPlan(); e.preventDefault();
+    strip.setPointerCapture(e.pointerId); lastI = -1; putTo(i); drawPlan(); e.preventDefault();
   });
-  strip.addEventListener('pointermove', e => { if (mode) { put(cellAt(e)); drawPlan(); } });
-  const end = () => { if (!mode) return; mode = null; if (dirty) { dirty = false; commit(); } };
+  strip.addEventListener('pointermove', e => { if (mode) { (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach(ev => putTo(cellAt(ev))); putTo(cellAt(e)); drawPlan(); } });
+  const end = () => { if (!mode) return; mode = null; lastI = -1; if (dirty) { dirty = false; commit(); } };
   strip.addEventListener('pointerup', end); strip.addEventListener('pointercancel', end);
   // 칠하는 중엔 띠를 눌러도 시간대별 보기가 접히지 않게 (조상에서 먼저 막음)
   wrap.addEventListener('click', e => { if (opened && paint && strip.contains(e.target)) e.stopPropagation(); }, true);
