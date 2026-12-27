@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V301 반의어·동의어 퀴즈</title>
+<link href="../fonts/pretendard/pretendard.css" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#111114,#f2f1ee);--soft:light-dark(#5d5c63,#a9a8ae);--line:light-dark(#dcdbe0,#34343a);--paper:light-dark(#f4f3ef,#1d1d21);--red:light-dark(#d1281f,#ff6a5f);--redbg:light-dark(#fdecea,#3a1b19);--blue:light-dark(#1240e0,#7d9bff);--bluebg:light-dark(#e9eeff,#18213f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard",system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip}
+header{background:var(--ink);color:var(--bg);padding:14px 16px}
+header div{max-width:720px;margin:auto;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+header b{font-size:18px;font-weight:800}
+header nav{display:flex;gap:6px}header nav a{color:inherit;text-decoration:none;padding:8px 12px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center;opacity:.7}header nav a.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+main{max-width:720px;margin:auto;padding:20px 16px 48px}
+h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:8px 0 6px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:20px;margin:28px 0 10px}
+p{margin:0 0 12px}
+.sub{color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:12px;min-height:48px;border:2px solid var(--line);background:var(--bg);padding:10px 14px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.big{width:100%;font-size:17px;min-height:56px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.grid button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 12px;min-height:72px}
+.grid button b{font-size:18px}
+.grid button small{font-size:13px;color:var(--soft)}
+.grid button i{font-style:normal;font-size:13px;color:var(--red);font-weight:600}
+.grid button i.ok{color:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.row button{flex:1 1 160px}
+.bank{background:var(--redbg);border:0;border-left:6px solid var(--red);border-radius:12px;padding:14px 16px;margin:16px 0}
+.bank p{margin:0 0 10px}
+.bar{height:8px;background:var(--paper);border-radius:8px;overflow:hidden;margin:4px 0 6px}
+.bar div{height:100%;background:var(--ink);transition:width .2s}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+.word{font-size:clamp(34px,9vw,54px);font-weight:800;line-height:1.05;margin:22px 0 4px;overflow-wrap:anywhere}
+.opts{display:grid;gap:10px;margin:22px 0 14px}
+.opts button{display:flex;align-items:center;gap:12px;text-align:left;font-size:18px;min-height:58px;padding:10px 14px}
+.opts button span{flex:none;width:32px;height:32px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-size:15px;font-weight:700}
+.opts button.right{border-color:var(--blue);background:var(--bluebg)}
+.opts button.right span{background:var(--blue);color:#fff}
+.opts button.wrong{border-color:var(--red);background:var(--redbg)}
+.opts button.wrong span{background:var(--red);color:#fff}
+.opts button:disabled{cursor:default;opacity:1}
+.opts button.dim{opacity:.55}
+.fb{min-height:28px;font-weight:600;margin:0 0 10px}
+.fb.r{color:var(--blue)}.fb.w{color:var(--red)}
+.note{font-size:14px;color:var(--soft);background:var(--paper);border-radius:10px;padding:8px 12px;margin:0 0 12px}
+.score{display:flex;align-items:baseline;gap:10px;margin:14px 0 4px}
+.score b{font-size:64px;line-height:1;font-weight:800}
+.score span{font-size:22px;color:var(--soft)}
+.wl{list-style:none;padding:0;margin:0}
+.wl li{border-top:1px solid var(--line);padding:12px 0}
+.wl .w{font-weight:800;font-size:19px}
+.wl .w small{font-weight:400;font-size:13px;color:var(--soft);margin-left:6px}
+.wl .mine{color:var(--red);text-decoration:line-through}
+.wl .ans{color:var(--blue);font-weight:600}
+.wl .all{font-size:14px;color:var(--soft)}
+.toggle{display:flex;align-items:center;gap:10px;font-size:15px;margin:8px 0}
+.toggle input{width:22px;height:22px}
+.small{font-size:13px;color:var(--soft)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top button{min-height:44px;font-size:14px;padding:6px 12px}
+h2{scroll-margin-top:12px}
+.mean{list-style:none;padding:0;margin:0 0 8px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mean li{padding:10px 14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.mean li:first-child{border-top:0;background:var(--paper)}
+.mean li span{flex:none;width:24px;font-weight:700;color:var(--soft)}
+.mean li b{font-weight:700}
+.mean li em{font-style:normal;color:var(--soft);flex:1 1 180px}
+.mean li.right{background:var(--bluebg)}.mean li.right b,.mean li.right span{color:var(--blue)}
+.mean li.wrong{background:var(--redbg)}.mean li.wrong b,.mean li.wrong span{color:var(--red)}
+details{margin-top:6px}summary{cursor:pointer;font-size:14px;color:var(--soft);min-height:32px;padding:4px 0}
+details .mean{margin-top:6px}
+.opts button .ot{display:flex;flex-direction:column;gap:2px}
+.opts button .ot small{font-size:14px;color:var(--soft);line-height:1.35}
+.opts button.right .ot small,.opts button.wrong .ot small{color:var(--ink)}
+.wm{color:var(--ink);font-weight:600}
+.fb .nt{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.rm{font-style:normal;font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div><b>V301 어휘 퀴즈</b><nav><a href="#ant" id="mAnt">반의어</a><a href="#syn" id="mSyn">동의어</a></nav></div></header>
+<main id="app"><p class="sub">불러오는 중…</p></main>
+<script>
+function runAnt(D,M,SELF){
+const app=document.getElementById('app');
+
+const L='ABCDE';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const NOTES={'8-5':'교재에서 blink는 "못 본 체하다"라는 뜻이라 glimpse(잠깐 보다)의 반대말로 쓰였어요.'};
+const mean=w=>{const k=String(w).toLowerCase();return M[k]?{t:M[k],s:SELF.has(k)}:null};
+const mline=(w,cls,lab)=>{const m=mean(w);return `<li class="${cls}">${lab?`<span>${lab}</span>`:''}<b>${esc(w)}</b> <em>${m?esc(m.t)+(m.s?' *':''):'뜻 없음'}</em></li>`};
+const mblock=(x,ord,p)=>`<ul class="mean">${mline(x.word,'q','')}${ord.map((o,k)=>mline(x.opts[o],o===x.ans?'right':(o===p?'wrong':''),L[k])).join('')}</ul>${[x.word,...x.opts].some(w=>mean(w)?.s)?'<p class="small">* 표시는 교재에 뜻이 없어서 제가 적은 뜻이에요.</p>':''}`;
+const mt=w=>{const m=mean(w);return m?esc(m.t)+(m.s?' *':''):''};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let bank=store.get('v301q-ant-bank',{});   // "ch-n": true  (누적 오답)
+let best=store.get('v301q-ant-best',{});   // ch: {s,t}
+let st={view:'home',shuffle:false};
+const q=id=>{const [c,n]=id.split('-').map(Number);const x=D[c-1].q[n-1];return {id,ch:c,n,word:x[0],opts:x[1],ans:x[2]}};
+const ids=c=>D[c-1].q.map((_,i)=>c+'-'+(i+1));
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(list,label,ch){
+  st={view:'quiz',shuffle:st.shuffle,label,ch:ch||0,list,order:list.map(id=>st.shuffle?mix([0,1,2,3,4]):[0,1,2,3,4]),i:0,pick:list.map(()=>-1)};
+  render();
+}
+function home(){
+  const nb=Object.keys(bank).length;
+  app.innerHTML=`<h1>반의어 퀴즈</h1><p class="sub">장을 고르면 20문제가 나와요. 보기를 누르면 바로 채점되고 각 보기 자리에 뜻이 떠요. 다 풀면 틀린 문제를 모아 볼 수 있어요.</p><p class="small">뜻 뒤에 * 표시가 있으면 교재에 없어서 제가 적은 뜻이에요.</p>
+  ${nb?`<div class="bank"><p><b>오답노트 ${nb}문제</b><br><span class="small">지금까지 틀린 문제가 모여 있어요. 다시 풀어서 맞히면 빠져요.</span></p><button class="primary big" id="bankgo">오답노트 풀기</button></div>`:''}
+  <div class="row"><button class="primary" id="rand">전체에서 20문제 랜덤</button></div>
+  <label class="toggle"><input type="checkbox" id="shuf" ${st.shuffle?'checked':''}> 보기 순서 섞기</label>
+  <h2>장 고르기</h2>
+  <div class="grid">${D.map(d=>{const b=best[d.ch];return `<button data-ch="${d.ch}"><b>${d.ch}장</b><small>${esc(d.r)}</small>${b?`<i class="${b.s===b.t?'ok':''}">${b.s}/${b.t}</i>`:''}</button>`}).join('')}</div>
+  <p class="small" style="margin-top:18px">기록과 오답노트는 이 기기의 브라우저에만 저장돼요.</p>`;
+  app.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const c=+b.dataset.ch;start(ids(c),c+'장',c)});
+  document.getElementById('rand').onclick=()=>{const all=D.flatMap(d=>ids(d.ch));start(mix(all).slice(0,20),'랜덤 20문제')};
+  document.getElementById('shuf').onchange=e=>{st.shuffle=e.target.checked};
+  const bg=document.getElementById('bankgo');if(bg)bg.onclick=()=>start(mix(Object.keys(bank)),'오답노트');
+}
+function quiz(){
+  const id=st.list[st.i],x=q(id),ord=st.order[st.i],p=st.pick[st.i],done=p>=0,tot=st.list.length;
+  const correct=st.pick.filter((v,i)=>v>=0&&v===q(st.list[i]).ans).length;
+  app.innerHTML=`<div class="top"><span class="small">${esc(st.label)}${st.ch?'':` · ${x.ch}장 ${x.n}번`}</span><button id="quit">그만 풀기</button></div>
+  <div class="bar"><div style="width:${(st.i+(done?1:0))/tot*100}%"></div></div>
+  <div class="meta"><span>${st.i+1} / ${tot}</span><span>맞힌 문제 ${correct}</span></div>
+  <div class="word">${esc(x.word)}</div><p class="sub">${done?`<b class="wm">${mt(x.word)}</b>`:'반의어를 고르세요'}</p>
+  <div class="opts">${ord.map((o,k)=>{let c='';if(done){if(o===x.ans)c='right';else if(o===p)c='wrong';else c='dim'}return `<button data-o="${o}" class="${c}" ${done?'disabled':''}><span>${L[k]}</span><div class="ot">${esc(x.opts[o])}${done?`<small>${mt(x.opts[o])}</small>`:''}</div></button>`}).join('')}</div>
+  <p class="fb ${done?(p===x.ans?'r':'w'):''}">${done?(p===x.ans?'정답이에요':'정답은 '+esc(x.opts[x.ans]))+(NOTES[id]?` <small class="nt">${esc(NOTES[id])}</small>`:''):''}</p>
+  ${done?`<button class="primary big" id="next">${st.i+1<tot?'다음 문제':'결과 보기'}</button>`:''}`;
+
+  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>choose(+b.dataset.o));
+  const nx=document.getElementById('next');if(nx){nx.onclick=next;nx.focus({preventScroll:true})}
+  document.getElementById('quit').onclick=()=>{st.view='result';render()};
+}
+function choose(o){
+  if(st.pick[st.i]>=0)return;
+  st.pick[st.i]=o;const id=st.list[st.i],x=q(id);
+  if(o===x.ans)delete bank[id];else bank[id]=true;
+  store.set('v301q-ant-bank',bank);render();
+}
+function next(){if(st.i+1<st.list.length){st.i++;render()}else{st.view='result';render()}}
+function result(){
+  const ans=st.list.map((id,i)=>({x:q(id),p:st.pick[i],o:st.order[i]})).filter(r=>r.p>=0);
+  const wrong=ans.filter(r=>r.p!==r.x.ans),s=ans.length-wrong.length;
+  if(st.ch&&ans.length===st.list.length&&!st.saved){const b=best[st.ch];if(!b||s>b.s)best[st.ch]={s,t:ans.length};store.set('v301q-ant-best',best);st.saved=1}
+  app.innerHTML=`<p class="sub">${esc(st.label)} 결과</p>
+  <div class="score"><b>${s}</b><span>/ ${ans.length}${ans.length<st.list.length?` (전체 ${st.list.length}문제 중 푼 문제)`:''}</span></div>
+  <p>${wrong.length?`틀린 문제 ${wrong.length}개를 아래에 모았어요.`:(ans.length?'모두 맞혔어요.':'아직 푼 문제가 없어요.')}</p>
+  <div class="row">${wrong.length?'<button class="primary" id="redo">틀린 문제만 다시 풀기</button>':''}${st.ch?'<button id="again">이 장 처음부터</button>':''}<button id="home">장 고르기로</button></div>
+  ${wrong.length?`<h2>오답 모아보기</h2><ul class="wl">${wrong.map(r=>`<li><div class="w">${esc(r.x.word)} <em class="rm">${mt(r.x.word)}</em><small>${r.x.ch}장 ${r.x.n}번</small></div>
+  <div>내 답 <span class="mine">${esc(r.x.opts[r.p])}</span> <em class="rm">${mt(r.x.opts[r.p])}</em> → 정답 <span class="ans">${esc(r.x.opts[r.x.ans])}</span> <em class="rm">${mt(r.x.opts[r.x.ans])}</em></div>
+  ${NOTES[r.x.id]?`<div class="all">${esc(NOTES[r.x.id])}</div>`:''}</li>`).join('')}</ul>`:''}`;
+  const rd=document.getElementById('redo');if(rd)rd.onclick=()=>start(wrong.map(r=>r.x.id),'틀린 문제 다시');
+  const ag=document.getElementById('again');if(ag)ag.onclick=()=>start(ids(st.ch),st.ch+'장',st.ch);
+  document.getElementById('home').onclick=()=>{st={view:'home',shuffle:st.shuffle};render()};
+}
+function render(){({home,quiz,result})[st.view]();window.scrollTo(0,0)}
+document.addEventListener('keydown',e=>{
+  if(st.view!=='quiz'||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key.toUpperCase();let i='12345'.indexOf(k);if(i<0)i=L.indexOf(k);
+  if(i>=0&&k.length===1&&st.pick[st.i]<0){choose(st.order[st.i][i]);e.preventDefault()}
+  else if(e.key==='Enter'&&st.pick[st.i]>=0&&document.activeElement?.id!=='next'){next();e.preventDefault()}
+});
+render();
+
+}
+function runSyn(D,M,SELF){
+const app=document.getElementById('app');
+
+const L='ABCDE';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const NOTES={};
+const mean=w=>{const k=String(w).toLowerCase();return M[k]?{t:M[k],s:SELF.has(k)}:null};
+const mline=(w,cls,lab)=>{const m=mean(w);return `<li class="${cls}">${lab?`<span>${lab}</span>`:''}<b>${esc(w)}</b> <em>${m?esc(m.t)+(m.s?' *':''):'뜻 없음'}</em></li>`};
+const mblock=(x,ord,p)=>`<ul class="mean">${mline(x.word,'q','')}${ord.map((o,k)=>mline(x.opts[o],o===x.ans?'right':(o===p?'wrong':''),L[k])).join('')}</ul>${[x.word,...x.opts].some(w=>mean(w)?.s)?'<p class="small">* 표시는 교재에 뜻이 없어서 제가 적은 뜻이에요.</p>':''}`;
+const mt=w=>{const m=mean(w);return m?esc(m.t)+(m.s?' *':''):''};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let bank=store.get('v301q-syn-bank',{});   // "ch-n": true  (누적 오답)
+let best=store.get('v301q-syn-best',{});   // ch: {s,t}
+let st={view:'home',shuffle:false};
+const q=id=>{const [c,n]=id.split('-').map(Number);const x=D[c-1].q[n-1];return {id,ch:c,n,word:x[0],opts:x[1],ans:x[2],h:x[3]}};
+const ids=c=>D[c-1].q.map((_,i)=>c+'-'+(i+1));
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function start(list,label,ch){
+  st={view:'quiz',shuffle:st.shuffle,label,ch:ch||0,list,order:list.map(id=>st.shuffle?mix([0,1,2,3,4]):[0,1,2,3,4]),i:0,pick:list.map(()=>-1)};
+  render();
+}
+function home(){
+  const nb=Object.keys(bank).length;
+  app.innerHTML=`<h1>동의어 퀴즈</h1><p class="sub">교재 V301에서 같은 뜻으로 묶인 단어로 만든 문항이에요. 교재나 시험지에 있는 문제는 아니에요. 장을 고르면 20문제가 나와요. 보기를 누르면 바로 채점되고 각 보기 자리에 뜻이 떠요. 다 풀면 틀린 문제를 모아 볼 수 있어요.</p>
+  ${nb?`<div class="bank"><p><b>오답노트 ${nb}문제</b><br><span class="small">지금까지 틀린 문제가 모여 있어요. 다시 풀어서 맞히면 빠져요.</span></p><button class="primary big" id="bankgo">오답노트 풀기</button></div>`:''}
+  <div class="row"><button class="primary" id="rand">전체에서 20문제 랜덤</button></div>
+  <label class="toggle"><input type="checkbox" id="shuf" ${st.shuffle?'checked':''}> 보기 순서 섞기</label>
+  <h2>장 고르기</h2>
+  <div class="grid">${D.map(d=>{const b=best[d.ch];return `<button data-ch="${d.ch}"><b>${d.ch}장</b><small>${esc(d.r)}</small>${b?`<i class="${b.s===b.t?'ok':''}">${b.s}/${b.t}</i>`:''}</button>`}).join('')}</div>
+  <p class="small" style="margin-top:18px">기록과 오답노트는 이 기기의 브라우저에만 저장돼요.</p>`;
+  app.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const c=+b.dataset.ch;start(ids(c),c+'장',c)});
+  document.getElementById('rand').onclick=()=>{const all=D.flatMap(d=>ids(d.ch));start(mix(all).slice(0,20),'랜덤 20문제')};
+  document.getElementById('shuf').onchange=e=>{st.shuffle=e.target.checked};
+  const bg=document.getElementById('bankgo');if(bg)bg.onclick=()=>start(mix(Object.keys(bank)),'오답노트');
+}
+function quiz(){
+  const id=st.list[st.i],x=q(id),ord=st.order[st.i],p=st.pick[st.i],done=p>=0,tot=st.list.length;
+  const correct=st.pick.filter((v,i)=>v>=0&&v===q(st.list[i]).ans).length;
+  app.innerHTML=`<div class="top"><span class="small">${esc(st.label)}${st.ch?'':` · ${x.ch}장 ${x.n}번`}</span><button id="quit">그만 풀기</button></div>
+  <div class="bar"><div style="width:${(st.i+(done?1:0))/tot*100}%"></div></div>
+  <div class="meta"><span>${st.i+1} / ${tot}</span><span>맞힌 문제 ${correct}</span></div>
+  <div class="word">${esc(x.word)}</div><p class="sub">${done?`<b class="wm">${mt(x.word)}</b>` + ` · 교재 묶음: ${esc(x.h)}`:'같은 뜻의 단어를 고르세요'}</p>
+  <div class="opts">${ord.map((o,k)=>{let c='';if(done){if(o===x.ans)c='right';else if(o===p)c='wrong';else c='dim'}return `<button data-o="${o}" class="${c}" ${done?'disabled':''}><span>${L[k]}</span><div class="ot">${esc(x.opts[o])}${done?`<small>${mt(x.opts[o])}</small>`:''}</div></button>`}).join('')}</div>
+  <p class="fb ${done?(p===x.ans?'r':'w'):''}">${done?(p===x.ans?'정답이에요':'정답은 '+esc(x.opts[x.ans]))+(NOTES[id]?` <small class="nt">${esc(NOTES[id])}</small>`:''):''}</p>
+  ${done?`<button class="primary big" id="next">${st.i+1<tot?'다음 문제':'결과 보기'}</button>`:''}`;
+
+  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>choose(+b.dataset.o));
+  const nx=document.getElementById('next');if(nx){nx.onclick=next;nx.focus({preventScroll:true})}
+  document.getElementById('quit').onclick=()=>{st.view='result';render()};
+}
+function choose(o){
+  if(st.pick[st.i]>=0)return;
+  st.pick[st.i]=o;const id=st.list[st.i],x=q(id);
+  if(o===x.ans)delete bank[id];else bank[id]=true;
+  store.set('v301q-syn-bank',bank);render();
+}
+function next(){if(st.i+1<st.list.length){st.i++;render()}else{st.view='result';render()}}
+function result(){
+  const ans=st.list.map((id,i)=>({x:q(id),p:st.pick[i],o:st.order[i]})).filter(r=>r.p>=0);
+  const wrong=ans.filter(r=>r.p!==r.x.ans),s=ans.length-wrong.length;
+  if(st.ch&&ans.length===st.list.length&&!st.saved){const b=best[st.ch];if(!b||s>b.s)best[st.ch]={s,t:ans.length};store.set('v301q-syn-best',best);st.saved=1}
+  app.innerHTML=`<p class="sub">${esc(st.label)} 결과</p>
+  <div class="score"><b>${s}</b><span>/ ${ans.length}${ans.length<st.list.length?` (전체 ${st.list.length}문제 중 푼 문제)`:''}</span></div>
+  <p>${wrong.length?`틀린 문제 ${wrong.length}개를 아래에 모았어요.`:(ans.length?'모두 맞혔어요.':'아직 푼 문제가 없어요.')}</p>
+  <div class="row">${wrong.length?'<button class="primary" id="redo">틀린 문제만 다시 풀기</button>':''}${st.ch?'<button id="again">이 장 처음부터</button>':''}<button id="home">장 고르기로</button></div>
+  ${wrong.length?`<h2>오답 모아보기</h2><ul class="wl">${wrong.map(r=>`<li><div class="w">${esc(r.x.word)} <em class="rm">${mt(r.x.word)}</em><small>${r.x.ch}장 ${r.x.n}번</small></div>
+  <div>내 답 <span class="mine">${esc(r.x.opts[r.p])}</span> <em class="rm">${mt(r.x.opts[r.p])}</em> → 정답 <span class="ans">${esc(r.x.opts[r.x.ans])}</span> <em class="rm">${mt(r.x.opts[r.x.ans])}</em></div>
+  <div class="all">교재 묶음: ${esc(r.x.h)}</div>${NOTES[r.x.id]?`<div class="all">${esc(NOTES[r.x.id])}</div>`:''}</li>`).join('')}</ul>`:''}`;
+  const rd=document.getElementById('redo');if(rd)rd.onclick=()=>start(wrong.map(r=>r.x.id),'틀린 문제 다시');
+  const ag=document.getElementById('again');if(ag)ag.onclick=()=>start(ids(st.ch),st.ch+'장',st.ch);
+  document.getElementById('home').onclick=()=>{st={view:'home',shuffle:st.shuffle};render()};
+}
+function render(){({home,quiz,result})[st.view]();window.scrollTo(0,0)}
+document.addEventListener('keydown',e=>{
+  if(st.view!=='quiz'||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key.toUpperCase();let i='12345'.indexOf(k);if(i<0)i=L.indexOf(k);
+  if(i>=0&&k.length===1&&st.pick[st.i]<0){choose(st.order[st.i][i]);e.preventDefault()}
+  else if(e.key==='Enter'&&st.pick[st.i]>=0&&document.activeElement?.id!=='next'){next();e.preventDefault()}
+});
+render();
+
+}
+// 교재(LOGIC TREE V301) 문항·뜻은 공개 저장소에 두지 않음. 기기마다 파일(31_V301_반의어동의어퀴즈.json)을 한 번 불러오면 IndexedDB에 저장
+const QDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('yp-v301q',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const qReq=(mode,f)=>QDB().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>{db.close();res(q&&q.result)};t.onerror=t.onabort=()=>{db.close();rej(t.error)}}));
+const qOK=d=>!!(d&&d.kind==='v301-quiz'&&d.ant&&Array.isArray(d.ant.D)&&d.syn&&Array.isArray(d.syn.D));
+function qPick(){
+  const f=document.createElement('input');f.type='file';f.accept='.json,application/json';
+  f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;let d;try{d=JSON.parse(await file.text())}catch(x){}
+    const msg=document.getElementById('qmsg');
+    if(!qOK(d)){if(msg)msg.textContent='퀴즈 파일이 아니에요. 31_V301_반의어동의어퀴즈.json 을 골라 주세요.';return}
+    try{await qReq('readwrite',st=>st.put(d,'data'))}catch(x){if(msg)msg.textContent='이 기기에 저장하지 못했어요.';return}
+    location.reload()};
+  f.click();
+}
+function qEmpty(){
+  document.getElementById('app').innerHTML=`<h1>V301 어휘 퀴즈</h1>
+  <p class="sub">교재 문항이라 앱에는 들어 있지 않아요. 퀴즈 파일을 이 기기에서 한 번만 불러오면 그다음부터 바로 풀 수 있어요.</p>
+  <button class="primary big" id="qload">📂 퀴즈 파일 불러오기</button>
+  <p class="small" style="margin-top:10px">파일 이름: 31_V301_반의어동의어퀴즈.json</p><p class="fb w" id="qmsg"></p>`;
+  document.getElementById('qload').onclick=qPick;
+}
+(async()=>{
+  const mode=location.hash==='#syn'?'syn':'ant';
+  document.getElementById(mode==='syn'?'mSyn':'mAnt').classList.add('on');
+  addEventListener('hashchange',()=>location.reload());
+  let d=null;try{d=await qReq('readonly',st=>st.get('data'))}catch(x){}
+  if(!qOK(d)){qEmpty();return}
+  if(mode==='syn')runSyn(d.syn.D,d.syn.M,new Set());else runAnt(d.ant.D,d.ant.M,new Set(d.ant.S||[]));
+  const foot=document.createElement('p');foot.className='small';foot.style.cssText='max-width:720px;margin:0 auto;padding:0 16px 32px';
+  foot.innerHTML='<button id="qdrop" style="min-height:40px;font-size:13px">불러온 퀴즈 파일 이 기기에서 지우기</button>';
+  document.body.appendChild(foot);
+  document.getElementById('qdrop').onclick=async()=>{if(!confirm('불러온 퀴즈 파일을 이 기기에서 지울까요? (푼 기록은 남아요)'))return;try{await qReq('readwrite',st=>st.delete('data'))}catch(x){}location.reload()};
+})();
+</script>
+</body></html>
