@@ -2,7 +2,7 @@
 //  13A 할 일 탭 위쪽: 숫자 3칸 + 과목 칩 두 줄 → 한 줄 칩 '남은 N개 · 열품타 N · 7일 N% · 과목 ▾'
 //  18  영어 학습기 목차에서 아직 안 푼 칸 '0%' → '시작 전'
 //  19B 학습 › 영어 맨 위 '🪤 자주 걸리는 함정 (2번 이상)' 카드: 함정별 틀린 수·단원, 누르면 그 함정 문제만 풂
-//  21  오늘 영어 카드에 '12월 목표: 김영 문법 이론 U0~U20 1회독' 진행 줄(통과 단원 수·하루 몇 단원)
+//  21  오늘 영어 카드에 '12월 목표(남으면 1월 목표): 김영 문법 이론 U0~U20 1회독' 진행 줄(통과 단원 수·하루 몇 단원)
 //  25  오늘 영어를 끝낸 날 기록(yp-ten-log) → 달력에 🇬🇧, 오늘 영어 카드에 연속 기록
 function p21Read(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }
 
@@ -106,7 +106,7 @@ function p21TrapCard() {
   });
 }
 
-// ---------- 25 오늘 영어 끝낸 날 · 연속 기록 / 21 12월 문법 이론 1회독
+// ---------- 25 오늘 영어 끝낸 날 · 연속 기록 / 21 문법 이론 1회독(12월 → 1월)
 function p21TenLog() { return p21Read('yp-ten-log', []) || []; }
 function p21TenStreak(today) {
   const L = new Set(p21TenLog()); let day = L.has(today) ? today : addDays(today, -1), n = 0;
@@ -115,12 +115,13 @@ function p21TenStreak(today) {
 }
 const P21_GRAM = Array.from({ length: 21 }, (_, i) => 'U' + i);   // 김영편입 문법 이론 U0~U20
 function p21GramLine(today) {
-  if (today > '2026-12-31') return '';
+  if (today > '2027-01-31') return '';
+  const jan = today > '2026-12-31';   // 12월에 못 끝낸 만큼 1월 목표로 이어 감
   const prog = (p21Read('gq2-state', {}) || {}).progress || {};
   const done = P21_GRAM.filter(u => prog[u] && prog[u].passed).length, left = P21_GRAM.length - done;
-  const days = Math.max(1, Math.round((Date.parse('2026-12-31') - Date.parse(today)) / 864e5) + 1);
-  const per = Math.min(left, Math.max(2, Math.ceil(left / days)));   // (다음 제안 10) 12월은 하루 2단원 이상
-  return `<div class="p21-goal"><b>🎯 12월 목표</b> 김영 문법 이론 U0~U20 1회독 <b>${done}/21</b>${left ? ` · 남은 ${days}일 · 하루 <b>${per}단원</b>` : ' · 다 했어요 🎉'}<span class="p21-gb"><i style="width:${Math.round(done / 21 * 100)}%"></i></span>${p21UnitTrapBtn()}</div>`;
+  const days = Math.max(1, Math.round((Date.parse(jan ? '2027-01-31' : '2026-12-31') - Date.parse(today)) / 864e5) + 1);
+  const per = Math.min(left, Math.max(jan ? 1 : 2, Math.ceil(left / days)));   // (다음 제안 10) 12월은 하루 2단원 이상
+  return `<div class="p21-goal"><b>🎯 ${jan ? 1 : 12}월 목표</b> 김영 문법 이론 U0~U20 1회독 <b>${done}/21</b>${left ? ` · 남은 ${days}일 · 하루 <b>${per}단원</b>` : ' · 다 했어요 🎉'}<span class="p21-gb"><i style="width:${Math.round(done / 21 * 100)}%"></i></span>${p21UnitTrapBtn()}</div>`;
 }
 // (다음 제안 10) 오늘 단원(학습기 다음 단원, 없으면 마지막으로 통과한 단원)의 함정 모아 5분
 function p21UnitTraps() {
