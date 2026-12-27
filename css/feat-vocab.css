@@ -54,7 +54,6 @@ html.vp-lock, html.vp-lock body { overflow: hidden; }
 .vc-ch i, .vc-ch u { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--good); }
 .vc-ch u { background: var(--warn); }
 .vc-dragging { user-select: none; -webkit-user-select: none; }
-.vc .vc-del { display: block; width: 100%; min-height: 34px; border: 0; background: none; color: var(--mute); font-size: 12px; margin-top: 4px; }
 .vc-modes { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 7px; margin-top: 6px; }
 #vcPick .vc-modes button { min-height: 44px; border: 1px solid var(--line); border-radius: 13px; background: none; font-size: 14px; font-weight: 700; padding: 0 4px; }
 #vcPick .vc-modes button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
