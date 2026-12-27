@@ -8,11 +8,12 @@
 .pb-paint.on { background: var(--blue); color: #fff; }
 /* 홈 띠: 실제는 단색(진하게), 열면 연한 계획이 바닥에 */
 #strip { height: 28px; }
-#strip:not(.pb-multi) > i:not(.pbp) { background: var(--actual, #3b4a6b) !important; }
-[data-theme=dark] #strip:not(.pb-multi) > i:not(.pbp), :root:not([data-theme=light]) #strip:not(.pb-multi) > i:not(.pbp) { background: var(--actual, #dbe4f5) !important; }
+#strip:not(.pb-multi) > i:not(.pbp) { background: #1F4FA8 !important; }
+[data-theme=dark] #strip:not(.pb-multi) > i:not(.pbp), :root:not([data-theme=light]) #strip:not(.pb-multi) > i:not(.pbp) { background: #1F4FA8 !important; }
 #strip > i.pbp { opacity: var(--pbop, .4); border-radius: 0; }
-#strip:not(.pb-pmulti) > i.pbp { background: #f2a600 !important; }  /* 계획 단색: 연한 앰버 */
-#strip.pb-open > i:not(.pbp) { opacity: .82; }  /* 실제도 살짝 투명해서 계획과 겹친 곳이 색으로 보임 */
+#strip:not(.pb-pmulti) > i.pbp { background: #B7D0F7 !important; }  /* 계획 단색: 연한 블루 */
+#strip.pb-open > i:not(.pbp) { opacity: .9; }
+[data-theme=dark] #strip > i:not(.pbp), :root:not([data-theme=light]) #strip > i:not(.pbp) { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }  /* 실제도 살짝 투명해서 계획과 겹친 곳이 색으로 보임 */
 #strip.paint { height: 40px; outline: 2px dashed var(--blue); outline-offset: 2px; touch-action: none; cursor: crosshair; }
 .pb-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; text-decoration: none; z-index: 2; }
 .pb-sum { margin: 6px 0 2px; font-size: 12.5px; }
