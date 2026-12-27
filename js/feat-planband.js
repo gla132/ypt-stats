@@ -3,91 +3,64 @@
 // - 10분 칸을 눌러/쓸어 칠하면 시간표 칸(s,e,sub)으로 합쳐져 saveTt 로 저장 → 시간표 화면·실행률도 바로 같이 바뀜
 // - 실제는 기존 기록(d.habits.blocksByDay). 지난 날 계획도 보존(timetable.js saveTt 보관 400일)
 (function pbSetup() {
-  const hv = document.getElementById('hourView'), btn = document.getElementById('hvBtn');
-  if (!hv || !btn) return;
+  const hv = document.getElementById('hourView'), btn = document.getElementById('hvBtn'), strip = document.getElementById('strip');
+  if (!hv || !btn || !strip) return;
+  // 한 띠로 합침: 기존 실제 띠(#strip) 바로 위에 계획 줄만 얹음. 큰 격자 없음
+  strip.insertAdjacentHTML('beforebegin', '<div class="pb-lbl"><span>계획</span><span>실제</span></div><div class="pb-plan" id="pbPlan"></div>');
   hv.insertAdjacentHTML('beforebegin', '<div id="pbBox" class="pb" hidden></div>');
-  const box = document.getElementById('pbBox');
-  let last = null, off = 0, paint = false, tool = null, cells = null, dayKey = '';
+  const box = document.getElementById('pbBox'), plan = document.getElementById('pbPlan');
+  let last = null, paint = false, tool = null, cells = null;
   const CELL = 10, N = 144;
-
-  const dayOf = d => addDays(d.period.end, off);
   const planRows = day => (ttSaved()[day] || []).slice().sort((a, b) => a.s - b.s);
-  const actBlocks = (d, day) => (d.habits && d.habits.blocksByDay[day]) || [];
   const rowsToCells = rows => { const c = Array(N).fill(null); rows.forEach(r => { for (let i = Math.max(0, Math.floor(r.s / CELL)); i < Math.min(N, Math.ceil(r.e / CELL)); i++) { const a = i * CELL, ov = Math.min(r.e, a + CELL) - Math.max(r.s, a); if (ov >= 5) c[i] = r.sub; } }); return c; };
   const cellsToRows = c => { const out = []; let cur = null; c.forEach((s, i) => { if (s && cur && cur.sub === s && cur.e === i * CELL) cur.e += CELL; else { cur = s ? { s: i * CELL, e: i * CELL + CELL, sub: s } : null; if (cur) out.push(cur); } }); return out; };
-  const actCells = blocks => Array.from({ length: N }, (_, i) => { const a = i * CELL, b = a + CELL; return blocks.some(x => Math.min(b, x.e) - Math.max(a, x.s) >= 5); });
   const pct = x => (x / 1440 * 100).toFixed(2) + '%';
+  const actBlocks = (d, day) => (d.habits && d.habits.blocksByDay[day]) || [];
 
-  function bars(rows, blocks, now) {
-    const seg = (list, sub) => list.map(b => `<i style="left:${pct(b.s)};width:${pct(Math.max(3, b.e - b.s))};background:${subjectColor(sub(b))}"></i>`).join('');
-    const nowI = now != null ? `<u class="pb-now" style="left:${pct(now)}"></u>` : '';
-    return `<div class="pb-bar"><span>계획</span><div class="pb-track${rows.length ? '' : ' empty'}">${seg(rows, b => b.sub)}${nowI}${rows.length ? '' : '<em>비어 있어요</em>'}</div></div>
-      <div class="pb-bar"><span>실제</span><div class="pb-track">${seg(blocks, b => b.subject)}${nowI}</div></div>
-      <div class="pb-axis"><span>5AM</span><span>11AM</span><span>5PM</span><span>11PM</span><span>5AM</span></div>`;
-  }
-  function grid(d, day, rows, blocks) {
-    const c = cells || rowsToCells(rows), a = actCells(blocks);
-    const used = [...c.keys(), ...a.keys()].filter(i => c[i] || a[i]).map(i => Math.floor(i / 6));
-    const lo = Math.min(2, ...(used.length ? used : [2])), hi = Math.max(18, ...(used.length ? used : [18]));
-    const subs = subjList(d);
-    let h = `<div class="pb-chips" role="radiogroup" aria-label="칠할 과목">${subs.map(k => `<button type="button" role="radio" aria-checked="${tool === k}" class="pb-chip${tool === k ? ' on' : ''}" data-tool="${esc(k)}"><i style="background:${subjectColor(k)}"></i>${esc(k)}</button>`).join('')}<button type="button" role="radio" aria-checked="${tool === '' }" class="pb-chip${tool === '' ? ' on' : ''}" data-tool="">✕ 지우개</button></div>
-      <div class="pb-grid" id="pbGrid"><b></b>${[0, 1, 2, 3, 4, 5].map(m => `<b>:${m}0</b>`).join('')}`;
-    for (let r = lo; r <= hi; r++) {
-      h += `<b>${ampm((r + DAY_START) % 24)}</b>`;
-      for (let m = 0; m < 6; m++) { const i = r * 6 + m; h += `<u data-i="${i}" class="${a[i] ? 'a' : ''}"${c[i] ? ` style="background:${subjectColor(c[i])}"` : ''}></u>`; }
-    }
-    return h + '</div><p class="mute pb-note">칸을 누르거나 쓸어서 칠해요. 이미 칠한 과목 위를 누르면 지워져요. 아래 초록 줄 = 실제 공부.</p>';
-  }
-  function bindGrid(d, day) {
-    const g = document.getElementById('pbGrid'); if (!g) return;
-    let mode = null, dirty = false;
-    const apply = el => {
-      const u = el && el.closest && el.closest('u[data-i]'); if (!u || !g.contains(u)) return;
-      const i = +u.dataset.i, want = mode === 'erase' ? null : tool;
-      if (cells[i] === want) return;
-      cells[i] = want; dirty = true; u.style.background = want ? subjectColor(want) : '';
-    };
-    g.addEventListener('pointerdown', e => {
-      if (tool == null) { pbSay('위에서 칠할 과목이나 지우개를 먼저 골라요'); return; }
-      const u = e.target.closest('u[data-i]'); if (!u) return;
-      mode = (tool === '' || cells[+u.dataset.i] === tool) ? 'erase' : 'paint';
-      g.setPointerCapture(e.pointerId); apply(u); e.preventDefault();
-    });
-    g.addEventListener('pointermove', e => { if (mode) apply(document.elementFromPoint(e.clientX, e.clientY)); });
-    const end = () => { if (!mode) return; mode = null; if (dirty) { dirty = false; commit(d, day); } };
-    g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
-  }
-  function pbSay(t) { const m = box.querySelector('.pb-msg'); if (m) m.textContent = t; }
-  function commit(d, day) {
-    saveTt(day, cellsToRows(cells));
-    cells = null;
-    try { if (typeof renderMyTt === 'function') { renderMyTt(d); renderTimetable(d); renderExec(d); } } catch (e) { console.warn(e); }
-    draw(); pbStatsDraw();
-  }
-  function draw() {
+  function drawPlan() {
     if (!last) return;
-    const d = last, day = dayOf(d), rows = planRows(day), blocks = actBlocks(d, day);
-    if (dayKey !== day) { cells = null; dayKey = day; }
-    const E = rows.length ? execFor(d, day) : null, isToday = off === 0;
-    const md = `${+day.slice(5, 7)}/${+day.slice(8)} (${wdOf(day)})`;
-    const sum = E ? `계획 ${hm(E.total)} · 실제 ${hm(E.done)} · 실행률 <b class="${E.rate >= .8 ? 'up' : E.rate < .5 ? 'down' : ''}">${Math.round(E.rate * 100)}%</b> · 시간 지킴 ${Math.round(E.onTime * 100)}%` : '계획이 없어요. ✏️ 칠하기로 계획을 세워 보세요';
-    box.innerHTML = `<div class="pb-head"><button type="button" class="pb-nav" data-nav="-1" aria-label="전날">‹</button><b>${isToday ? '오늘' : md}</b>${isToday ? '' : ''}<button type="button" class="pb-nav" data-nav="1" aria-label="다음날"${off >= 1 ? ' disabled' : ''}>›</button>
-        <button type="button" class="pb-paint${paint ? ' on' : ''}" data-paint>${paint ? '✓ 완료' : '✏️ 계획 칠하기'}</button></div>
-      ${bars(rows, blocks, isToday ? nowMin5() : null)}
-      <p class="pb-sum">${sum}</p><p class="pb-msg mute" role="status"></p>${paint ? grid(d, day, rows, blocks) : ''}`;
-    if (paint) bindGrid(d, day);
-    if (paint && !cells) cells = rowsToCells(rows);
+    const day = last.period.end, rows = cells ? cellsToRows(cells) : planRows(day), now = nowMin5();
+    plan.classList.toggle('paint', paint);
+    plan.innerHTML = rows.map(r => `<i style="left:${pct(r.s)};width:${pct(r.e - r.s)};background:${subjectColor(r.sub)}"></i>`).join('') + `<u class="pb-now" style="left:${pct(now)}"></u>` + (rows.length ? '' : '<em>계획 없음 · 열어서 칠하기</em>');
+  }
+  function drawBox() {
+    if (!last) return;
+    const d = last, day = d.period.end, rows = planRows(day), E = rows.length ? execFor(d, day) : null;
+    const sum = E ? `계획 ${hm(E.total)} · 실제 ${hm(E.done)} · 실행률 <b class="${E.rate >= .8 ? 'up' : E.rate < .5 ? 'down' : ''}">${Math.round(E.rate * 100)}%</b> · 시간 지킴 ${Math.round(E.onTime * 100)}%` : '계획 줄을 칠해 오늘 계획을 세워 보세요';
+    const subs = subjList(d);
+    box.innerHTML = `<div class="pb-head"><b>오늘 계획 대비</b><button type="button" class="pb-paint${paint ? ' on' : ''}" data-paint>${paint ? '✓ 완료' : '✏️ 계획 칠하기'}</button></div><p class="pb-sum">${sum}</p>
+      ${paint ? `<div class="pb-chips" role="radiogroup" aria-label="칠할 과목">${subs.map(k => `<button type="button" role="radio" aria-checked="${tool === k}" class="pb-chip${tool === k ? ' on' : ''}" data-tool="${esc(k)}"><i style="background:${subjectColor(k)}"></i>${esc(k)}</button>`).join('')}<button type="button" role="radio" aria-checked="${tool === ''}" class="pb-chip${tool === '' ? ' on' : ''}" data-tool="">✕ 지우개</button></div><p class="mute pb-note">과목을 고르고 위 '계획' 줄을 누르거나 쓸어요(10분 단위). 칠한 과목 위를 다시 누르면 지워져요.</p>` : ''}`;
+  }
+  // 계획 줄 칠하기: 줄 위에서 누르고 쓸면 10분 칸이 채워짐
+  let mode = null, dirty = false;
+  const cellAt = e => { const r = plan.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.floor((e.clientX - r.left) / r.width * N))); };
+  const put = i => { const want = mode === 'erase' ? null : tool; if (cells[i] !== want) { cells[i] = want; dirty = true; } };
+  plan.addEventListener('pointerdown', e => {
+    if (!paint) return;
+    if (tool == null) { const m = box.querySelector('.pb-note'); if (m) m.textContent = '먼저 위에서 칠할 과목이나 지우개를 골라요'; return; }
+    cells = cells || rowsToCells(planRows(last.period.end));
+    const i = cellAt(e); mode = (tool === '' || cells[i] === tool) ? 'erase' : 'paint';
+    plan.setPointerCapture(e.pointerId); put(i); drawPlan(); e.preventDefault(); e.stopPropagation();
+  });
+  plan.addEventListener('pointermove', e => { if (mode) { put(cellAt(e)); drawPlan(); } });
+  const end = () => { if (!mode) return; mode = null; if (dirty) { dirty = false; commit(); } };
+  plan.addEventListener('pointerup', end); plan.addEventListener('pointercancel', end);
+  plan.addEventListener('click', e => { if (paint) e.stopPropagation(); }, true);
+  function commit() {
+    const d = last; saveTt(d.period.end, cellsToRows(cells)); cells = null;
+    try { if (typeof renderMyTt === 'function') { renderMyTt(d); renderTimetable(d); renderExec(d); } } catch (e) { console.warn(e); }
+    drawPlan(); drawBox(); pbStatsDraw();
   }
   box.addEventListener('click', e => {
-    const n = e.target.closest('[data-nav]'); if (n) { off = Math.min(1, off + +n.dataset.nav); cells = null; return draw(); }
-    if (e.target.closest('[data-paint]')) { paint = !paint; cells = null; return draw(); }
-    const t = e.target.closest('[data-tool]'); if (t) { tool = t.dataset.tool; box.querySelectorAll('.pb-chip').forEach(b => { const on = b.dataset.tool === tool; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
+    if (e.target.closest('[data-paint]')) { paint = !paint; cells = null; drawPlan(); return drawBox(); }
+    const t = e.target.closest('[data-tool]'); if (t) { tool = t.dataset.tool; drawBox(); }
   });
-  new MutationObserver(() => { box.hidden = hv.hidden; if (!hv.hidden) draw(); }).observe(hv, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { box.hidden = hv.hidden; if (hv.hidden) { paint = false; cells = null; drawPlan(); } else drawBox(); }).observe(hv, { attributes: true, attributeFilter: ['hidden'] });
 
   // ---------- 기록 › 통계: 계획 실행률 · 어떤 날이 잘 되는지 ----------
   document.body.insertAdjacentHTML('beforeend', `<section data-page="stats" data-ord="0.7" class="card" id="secPlanRate" data-hk="계획 실행률"><h2>📅 계획 실행률</h2><div id="prBody"></div></section>`);
-  const prBox = document.getElementById('prBody');
+  const prBox = document.getElementById('prBody'); let prTab = 'wd';
+  prBox.addEventListener('click', e => { const t = e.target.closest('[data-prt]'); if (t) { prTab = t.dataset.prt; pbStatsDraw(); } });
   const pctS = v => Math.round(v * 100);
   function pbStatsDraw() {
     const d = last || (typeof data !== 'undefined' ? data : null); if (!d || !d.habits) return;
@@ -116,14 +89,16 @@
     if (tm < rate - .15) tips.push('시간을 정한 때보다 다른 때 하는 경우가 많아요. 칸을 실제 하는 시각 쪽으로 옮겨 보세요.');
     if (subjL.length > 1) tips.push(`계획대로 잘 되는 과목은 <b>${esc(subjL[0].k)}</b>(${pctS(subjL[0].r)}%), 밀리는 과목은 <b>${esc(subjL[subjL.length - 1].k)}</b>(${pctS(subjL[subjL.length - 1].r)}%)예요.`);
     if (tbL.length > 1) { const bt = tbL.reduce((a, b) => b.r > a.r ? b : a); tips.push(`<b>${bt.k}</b>에 잡은 계획이 가장 잘 지켜져요(${pctS(bt.r)}%).`); }
-    prBox.innerHTML = `<div class="pr-top"><div><small>평균 실행률</small><b class="${rate >= .8 ? 'up' : rate < .5 ? 'down' : ''}">${pctS(rate)}%</b></div><div><small>시간 지킴</small><b>${pctS(tm)}%</b></div><div><small>80%↑ 날</small><b>${hit}/${days.length}</b></div>${trend != null ? `<div><small>지난주 대비</small><b class="${trend >= 0 ? 'up' : 'down'}">${trend >= 0 ? '+' : ''}${Math.round(trend * 100)}p</b></div>` : ''}</div>
-      <div class="subhead">요일별 <small>계획 칠한 ${days.length}일 기준</small></div>${wd.map(x => barRow(x.w, x.r, x.n, best && x.w === best.w ? 'best' : worst && x.w === worst.w ? 'worst' : '')).join('')}
-      ${tbL.length ? `<div class="subhead">시간대별 <small>그 시간대에 잡은 계획을 지킨 비율</small></div>${tbL.map(x => barRow(x.k, x.r)).join('')}` : ''}
-      ${subjL.length ? `<div class="subhead">과목별</div>${subjL.map(x => barRow(`<i class="dot" style="background:${subjectColor(x.k)}"></i>${esc(x.k)}`, x.r)).join('')}` : ''}
-      ${tips.length ? `<div class="pr-tips">${tips.map(t => `<p>💡 ${t}</p>`).join('')}</div>` : ''}`;
+    const TABS = [['wd', '요일별'], ['sj', '과목별'], ['tm', '시간대별']];
+    const body = prTab === 'sj' ? (subjL.length ? subjL.map(x => barRow(`<i class="dot" style="background:${subjectColor(x.k)}"></i>${esc(x.k)}`, x.r)).join('') : '<p class="mute">과목별로 볼 만큼 모이면 보여요</p>')
+      : prTab === 'tm' ? (tbL.length ? tbL.map(x => barRow(x.k, x.r)).join('') + '<p class="mute pr-cap">그 시간대에 잡은 계획을 지킨 비율</p>' : '<p class="mute">시간대별로 볼 만큼 모이면 보여요</p>')
+      : wd.map(x => barRow(x.w, x.r, x.n, best && x.w === best.w ? 'best' : worst && x.w === worst.w ? 'worst' : '')).join('') + `<p class="mute pr-cap">계획 칠한 ${days.length}일 기준</p>`;
+    prBox.innerHTML = `<div class="pr-top"><div><small>평균 실행률</small><b class="${rate >= .8 ? 'up' : rate < .5 ? 'down' : ''}">${pctS(rate)}%</b></div><div><small>시간 지킴</small><b>${pctS(tm)}%</b></div><div><small>80%↑ 날</small><b>${hit}/${days.length}</b></div></div>
+      <div class="pr-tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${prTab === k}" class="${prTab === k ? 'on' : ''}" data-prt="${k}">${n}</button>`).join('')}</div>${body}
+      ${tips.length ? `<p class="pr-tip">💡 ${tips[0]}</p>` : ''}`;
   }
   if (typeof render === 'function') {
     const _pbRender = render;
-    render = function (d) { const r = _pbRender.apply(this, arguments); try { last = d; if (!hv.hidden) draw(); pbStatsDraw(); } catch (e) { console.warn(e); } return r; };
+    render = function (d) { const r = _pbRender.apply(this, arguments); try { last = d; drawPlan(); if (!hv.hidden) drawBox(); pbStatsDraw(); } catch (e) { console.warn(e); } return r; };
   }
 })();

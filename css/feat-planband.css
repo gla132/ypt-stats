@@ -6,12 +6,13 @@
 .pb-nav:disabled { opacity: .35; }
 .pb-paint { margin-left: auto; min-height: 36px; padding: 0 12px; background: var(--track); border: 0; border-radius: 18px; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
 .pb-paint.on { background: var(--blue); color: #fff; }
-.pb-bar { display: grid; grid-template-columns: 30px 1fr; gap: 6px; align-items: center; margin: 4px 0; color: var(--mute); }
-.pb-track { position: relative; height: 20px; background: var(--track); border-radius: 5px; overflow: hidden; }
-.pb-track i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
-.pb-track em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; }
-.pb-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; }
-.pb-axis { display: flex; justify-content: space-between; margin-left: 36px; color: var(--mute); font-size: 10px; }
+.pb-lbl { display: flex; justify-content: space-between; margin: 12px 0 -10px; color: var(--mute); font-size: 10px; position: relative; z-index: 1; padding: 0 2px; pointer-events: none; }
+.pb-plan { position: relative; height: 14px; margin: 12px 0 3px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.pb-plan.paint { height: 28px; outline: 2px dashed var(--blue); outline-offset: 1px; touch-action: none; cursor: crosshair; }
+.pb-plan i { position: absolute; top: 0; bottom: 0; opacity: .75; }
+.pb-plan em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; color: var(--mute); }
+.pb-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; text-decoration: none; }
+.pb-plan + .strip { margin-top: 0; }
 .pb-sum { margin: 6px 0 2px; font-size: 12.5px; }
 .pb-msg { min-height: 0; margin: 0; font-size: 11px; }
 .pb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
@@ -35,3 +36,7 @@
 .pr-track i { display: block; height: 100%; background: var(--blue); border-radius: 5px; }
 .pr-row.best .pr-track i { background: #2fb36a; } .pr-row.worst .pr-track i { background: #e8893a; }
 .pr-tips p { margin: 6px 0; font-size: 12.5px; line-height: 1.5; }
+.pr-tabs { display: flex; gap: 6px; margin: 4px 0 8px; }
+.pr-tabs button { flex: 1; min-height: 36px; border: 0; border-radius: 18px; background: var(--track); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.pr-tabs button.on { background: var(--blue); color: #fff; }
+.pr-cap { font-size: 11px; margin: 4px 0 0; } .pr-tip { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; }
