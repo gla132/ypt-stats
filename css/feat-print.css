@@ -1,0 +1,38 @@
+/* 🖨️ 진도표 A4 인쇄 (js/feat-print.js) — 종이용: 흰 바탕·검은 글씨, 앱 테마와 상관없음 */
+.pr-btn { float: right; margin-top: -3px; padding: 3px 8px; font-size: 12px; white-space: nowrap; flex: none; }
+#prtSheet { display: none; }
+#prtSheet.pr-measure { display: block; position: absolute; left: -10000px; top: 0; visibility: hidden; }
+#prtSheet { width: 718px; box-sizing: border-box; background: #fff; color: #111; font-family: 'Pretendard Variable', Pretendard, -apple-system, sans-serif; font-size: 11px; line-height: 1.35; }
+#prtSheet .pr-top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
+#prtSheet h1 { font-size: 20px; margin: 0 0 2px; letter-spacing: -.3px; }
+#prtSheet .pr-top span { color: #555; font-size: 11px; }
+#prtSheet .pr-dd { text-align: right; font-size: 11px; color: #444; } #prtSheet .pr-dd b { display: block; font-size: 20px; color: #111; }
+#prtSheet .pr-t { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 12px; }
+#prtSheet .pr-t th, #prtSheet .pr-t td { border: 1px solid #bbb; padding: 4px 4px; vertical-align: top; word-break: keep-all; overflow-wrap: anywhere; }
+#prtSheet .pr-t th { background: #f0f2f5; font-size: 11px; text-align: center; font-weight: 700; }
+#prtSheet .pr-t th small { display: block; font-weight: 400; color: #666; font-size: 9.5px; }
+#prtSheet .pr-t th.pr-name { width: 168px; text-align: left; font-size: 12px; }
+#prtSheet .pr-t .pr-prog { width: 58px; text-align: center; font-size: 10.5px; }
+#prtSheet .pr-t td.pr-name b { font-size: 11.5px; }
+#prtSheet .pr-t td.pr-name small { display: block; color: #555; font-size: 9.5px; margin-top: 1px; }
+#prtSheet .pr-t td.pr-name small.pr-next { color: #222; }
+#prtSheet .pr-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#prtSheet .pr-bar { display: block; height: 5px; background: #e3e6ea; border-radius: 3px; margin: 3px 0 2px; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#prtSheet .pr-bar i { display: block; height: 100%; background: #3a78d8; }
+#prtSheet .pr-t td { font-size: 10.5px; text-align: left; }
+#prtSheet .pr-t td small { display: block; color: #777; font-size: 9px; padding-left: 14px; }
+#prtSheet .pr-box { display: inline-block; width: 9px; height: 9px; border: 1.3px solid #333; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+#prtSheet .pr-t td.pr-rest { background: #f4f4f4; color: #999; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#prtSheet .pr-ok { color: #2a7a3a; }
+#prtSheet .pr-foot { font-size: 10px; color: #444; display: grid; gap: 2px; margin-bottom: 8px; }
+#prtSheet .pr-empty { color: #666; }
+#prtSheet .pr-memo { border: 1px solid #bbb; border-radius: 4px; padding: 4px 6px; font-size: 10.5px; min-height: 40px; box-sizing: border-box;
+  background-image: repeating-linear-gradient(transparent 0 21px, #ddd 21px 22px); background-position: 0 18px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  html.pr-on, html.pr-on body { background: #fff !important; }
+  html.pr-on body > *:not(#prtSheet) { display: none !important; }
+  html.pr-on #prtSheet { display: block !important; position: static; visibility: visible; margin: 0; }
+  html.pr-on #prtSheet .pr-t tr { break-inside: avoid; }
+}

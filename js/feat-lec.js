@@ -165,6 +165,13 @@
   // ---- 강의 진도 카드 (할 일 페이지, 교재 진도표 아래)
   let open = null, addOpen = false;
   const endDay = (k, S, end) => { const c = C[k], per = S.per[k] || 1; let left = Math.ceil((c.rows.length - (S.done[k] || 0)) / per), x = end; if (left <= 0) return null; if (todayN(S, k, end) >= per) x = addDays(x, 1); let g = 0; while (left > 0 && g++ < 800) { if (!isRest(x)) left--; if (left > 0) x = addDays(x, 1); } return x; };
+  // A4 인쇄용(feat-print.js): 켜 둔 강좌의 진도·다음 강 목록
+  window.lecSheet = d => {
+    const S = ST(), end = d.period.end;
+    return S.on.filter(k => C[k]).map(k => { const c = C[k], done = S.done[k] || 0;
+      return { k, name: short(c), acad: c.acad, sub: c.sub, book: c.book, done, total: c.rows.length, per: S.per[k] || 1, tn: todayN(S, k, end),
+        end: fin(S, k) ? null : endDay(k, S, end), rows: c.rows.map(r => [r[0], clean(r[1]), r[2] || 40]) }; });
+  };
   window.renderLec = d => {
     const box = $('lecBody'); if (!box) return;
     advance();
