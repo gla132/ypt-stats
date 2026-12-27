@@ -25,9 +25,8 @@ function quizSummary() {
   // 1) 퀴즈 페이지: 아티팩트를 그대로 띄우는 틀
   const page = document.createElement('section');
   page.dataset.page = 'quiz'; page.dataset.ord = '0'; page.className = 'quiz-wrap'; page.id = 'secQuiz';
-  page.innerHTML = `<div id="r9Bar"></div><iframe id="quizFrame" title="문법 단계 퀴즈" loading="lazy"></iframe>`;
+  page.innerHTML = `<iframe id="quizFrame" title="문법 단계 퀴즈" loading="lazy"></iframe>`;
   holder.appendChild(page);
-  r9Draw();
   page.querySelector('iframe').addEventListener('load', () => { quizTheme(); quizWatch(); });   // iframe이 다시 읽혀도 앱 스타일(appStyle)이 빠지지 않게 로드마다 붙임
 
   // 2) 할 일 페이지 요약 카드
@@ -43,11 +42,6 @@ function quizSummary() {
 function quizSumText(s) {
   if (!s.tried) return '아직 안 풀었어요';
   return `통과 ${s.passed}단원 · 오늘 ${s.today}번${s.wrong ? ` · 오답 ${s.wrong}` : ''}`;
-}
-// 선행반 독해 교재(R9)는 학원 교재 본문이라 공개 앱에 없고, 나만 볼 수 있는 영어 학습기(아티팩트)에서 바로 풀어요. 여기엔 여는 링크만 둠
-function r9Draw() {
-  const box = document.getElementById('r9Bar'); if (!box) return;
-  box.innerHTML = '<div class="quiz-sub" style="padding:6px 12px;font-size:12.5px">📚 선행반 독해 교재 문항(독해 › R9)은 <a href="https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL" target="_blank" rel="noopener">영어 학습기에서 열기</a></div>';
 }
 function quizRenderSum() {
   const s = quizSummary(), box = document.getElementById('quizSumBody');
