@@ -78,6 +78,8 @@ def main() -> int:
             # 기간 바꾸기 · 회고 탭도 한 번씩 눌러 봄
             page.evaluate("location.hash = 'stats'")
             page.wait_for_timeout(500)
+            page.evaluate("document.querySelector('.t5-cat button[data-cat=\"sum\"]').click()")   # 통계 카테고리: 이번 주 한 장·기간 버튼은 '한눈에'에 있음
+            page.wait_for_timeout(300)
             for dd in ["1", "14", "30", "7"]:
                 page.evaluate(f"document.querySelector('#seg button[data-d=\"{dd}\"]').click()")
                 page.wait_for_timeout(300)

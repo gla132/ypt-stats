@@ -7,15 +7,15 @@
 // - 학습 맨 위 🇬🇧 영어 · ➗ 수학 카드(A안) + ✏️ 학습 탭을 길게 누르면 '바로 풀기' 판(C안)
 // - 저장: yp-t5 {sub:{페이지:토글}, patMore, homeBooks, sched(편입 일정 표시), toeic(토익 일정)}
 const T5_ALIAS = {
-  timetable: ['todo', 'tt'], pattern: ['stats', 'pat'], calendar: ['stats', 'cal'], rank: ['stats', 'rank'],
+  timetable: ['todo', 'tt'], pattern: ['stats', 'st', 't5Cat:time'], calendar: ['stats', 'cal'], rank: ['stats', 'rank'],
   cheer: ['stats', 'st', 't5Cheer'], quiz: ['study', 'en'], mathq: ['study', 'math'], books: ['todo', 'bk'],
 };
 const T5_SUBS = {
   todo: [['plan', '📝 할 일'], ['bk', '📚 교재·강의'], ['tt', '🗓️ 시간표']],
   study: [['en', '🇬🇧 영어'], ['math', '➗ 수학'], ['past', '📄 기출']],
-  stats: [['st', '통계'], ['pat', '패턴'], ['cal', '달력'], ['rank', '순위'], ['learn', '📒 공부']],
+  stats: [['st', '통계'], ['cal', '달력'], ['rank', '순위']],   // 12-27 패턴·공부는 통계 안 카테고리 버튼으로 합침 (카드의 data-sub pat·learn은 t5Grp가 st로 봄)
 };
-const T5_NOSEG = { stats: ['cal', 'rank', 'learn'] };   // 기간(오늘·7일…) 고르기가 필요 없는 토글
+const T5_NOSEG = { stats: ['cal', 'rank'] };   // 기간(오늘·7일…) 고르기가 필요 없는 토글
 function t5Get() { try { return JSON.parse(localStorage.getItem('yp-t5')) || {}; } catch { return {}; } }
 function t5Save(o) { localStorage.setItem('yp-t5', JSON.stringify(Object.assign(t5Get(), o))); }
 const t5Tmp = {};   // 예전 주소로 들어온 토글은 그 페이지에 있는 동안만 (저장 안 함)
@@ -76,10 +76,13 @@ function t5Alias() {
   if (location.hash.slice(1) === 'goals') { location.replace('#'); setTimeout(() => { if (typeof pgShowPlan === 'function') pgShowPlan(); }, 200); return true; }   // 옛 #goals(편입) → 홈 진도 카드의 디데이 계획
   const A = T5_ALIAS[location.hash.slice(1)]; if (!A) return false;
   t5Tmp[A[0]] = A[1]; t5Focus = A[2] || '';
+  if (t5Focus.startsWith('t5Cat:')) { t5Save({ cat: t5Focus.slice(6) }); t5Focus = ''; }
   location.replace('#' + A[0]);
   return true;
 }
 
+// 통계 페이지: 예전 패턴(pat)·공부(learn) 카드는 통계(st) 토글 안에 들어감
+function t5Grp(page, sub) { return page === 'stats' && (sub === 'pat' || sub === 'learn') ? 'st' : sub; }
 // ---- 토글 줄
 function t5Bar(page) {
   const pg = document.getElementById('page-' + page); if (!pg) return null;
@@ -100,13 +103,13 @@ function t5Apply(page, user) {
   const pg = document.getElementById('page-' + page); if (!pg || !T5_SUBS[page]) return;
   const sub = t5Sub(page), bar = t5Bar(page), S = t5Get();
   bar.querySelectorAll('button').forEach(b => { const on = b.dataset.sub === sub; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  pg.querySelectorAll(':scope > [data-sub]').forEach(el => el.classList.toggle('t5-off', el.dataset.sub !== sub));
+  pg.querySelectorAll(':scope > [data-sub]').forEach(el => el.classList.toggle('t5-off', t5Grp(page, el.dataset.sub) !== sub));
   pg.querySelectorAll(':scope > .t5-more').forEach(el => el.classList.toggle('t5-shut', !S.patMore));
   const seg = document.getElementById('seg');
   if (seg) seg.classList.toggle('t5-off', location.hash.slice(1) === page && (T5_NOSEG[page] || []).includes(sub));
   if (page === 'study' && sub === 'en') t5QuizLoad();
   if (page === 'stats' && sub === 'cal' && typeof renderYear === 'function' && typeof data !== 'undefined' && data) { try { renderYear(data); } catch (e) { console.error(e); } }
-  if (page === 'stats' && sub === 'learn') t5LearnWait();
+  if (page === 'stats' && sub === 'st') t5LearnWait();
   if (user) {
     window.scrollTo(0, 0);
     if (typeof data !== 'undefined' && data && typeof render === 'function') { try { render(data); } catch (e) { console.error(e); } }   // 숨어 있던 그래프 크기 다시 맞춤
@@ -447,3 +450,36 @@ if (typeof drawCal === 'function') {
   const t5Cal0 = drawCal;
   drawCal = function (d, ym, map, pending) { const r = t5Cal0.apply(this, arguments); try { t5SchedInit(); t5CalDecorate(d, ym, map, pending); } catch (e) { console.error(e); } return r; };
 }
+
+// ---- 12-27 📊 기록 › 통계: 패턴·공부까지 한 파트로 합치고, 길게 내리지 않게 카테고리 버튼으로 나눔 (새 창 없이 같은 화면에서 전환)
+const T5_CATS = [['sum', '📊 한눈에'], ['subj', '📚 과목별'], ['where', '⏱ 어디서'], ['time', '🕒 패턴'], ['study', '📒 공부'], ['grow', '🌱 성장 기록']];
+function t5CatOf(el) {
+  const id = el.id || '', sub = el.dataset.sub;
+  if (sub === 'pat') return 'time';
+  if (sub === 'learn') return 'study';
+  if (id === 'lsSubj') return 'subj';
+  if (id === 'secAtSrc' || id === 'secTmEdit') return 'where';
+  if (id === 't5Cheer' || id === 't5Grow') return 'grow';
+  return 'sum';   // lsStat·이번 주 한 장·이번 달 결산·일별 공부시간 + 새로 생긴 카드
+}
+function t5CatApply() {
+  const pg = document.getElementById('page-stats'); if (!pg) return;
+  let bar = pg.querySelector(':scope > .t5-cat');
+  if (!bar) {
+    bar = document.createElement('div'); bar.className = 't5-cat'; bar.setAttribute('role', 'tablist');
+    bar.innerHTML = T5_CATS.map(([id, nm]) => `<button data-cat="${id}" role="tab">${nm}</button>`).join('');
+    bar.querySelectorAll('button').forEach(b => b.onclick = () => { t5Save({ cat: b.dataset.cat }); t5CatApply(); window.scrollTo(0, 0); if (typeof data !== 'undefined' && data && typeof render === 'function') { try { render(data); } catch (e) { console.error(e); } } });
+  }
+  const seg = pg.querySelector(':scope > .t5-seg');
+  if (seg && seg.nextElementSibling !== bar) seg.after(bar);
+  const on = t5Sub('stats') === 'st', S = t5Get();
+  const cur = T5_CATS.some(c => c[0] === S.cat) ? S.cat : 'sum';
+  bar.classList.toggle('t5-off', !on);
+  bar.querySelectorAll('button').forEach(b => { const o = b.dataset.cat === cur; b.classList.toggle('on', o); b.setAttribute('aria-selected', o); });
+  pg.querySelectorAll(':scope > [data-sub]').forEach(el => el.classList.toggle('t5-catoff', on && t5CatOf(el) !== cur));
+  const gseg = document.getElementById('seg');   // 기간 고르기: 📒 공부·🌱 성장 기록엔 필요 없음
+  if (gseg && location.hash.slice(1) === 'stats' && on) gseg.classList.toggle('t5-off', cur === 'study' || cur === 'grow');
+}
+window.addEventListener('tabsub', e => { if (e.detail.page === 'stats') t5CatApply(); });
+window.addEventListener('hashchange', () => setTimeout(t5CatApply, 0));
+window.addEventListener('load', () => setTimeout(t5CatApply, 400));

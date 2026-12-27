@@ -27,7 +27,7 @@ function rsPut(part, nodes) {   // part 칸 안을 nodes로 바꿈
   if (e) e.hidden = [...document.querySelectorAll('#secRecStudy .rs-part')].some(x => !x.hidden);
 }
 function rsLink(txt) { return `<button class="rs-go" data-rsgo="1">${txt ? `<span>${txt}</span>` : ''}<b>📊 기록에서 보기 ›</b></button>`; }
-function rsGo() { if (typeof t5SetSub === 'function') t5SetSub('stats', 'learn'); if (location.hash === '#stats') { location.hash = ''; } location.hash = '#stats'; window.scrollTo(0, 0); }
+function rsGo() { if (typeof t5SetSub === 'function') { t5SetSub('stats', 'st'); t5Save({ cat: 'study' }); } if (location.hash === '#stats') { location.hash = ''; } location.hash = '#stats'; window.scrollTo(0, 0); }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-rsgo]')) { e.preventDefault(); rsGo(); } });
 const rsPlain = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
