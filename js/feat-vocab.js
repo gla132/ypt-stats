@@ -1,7 +1,7 @@
 // 📚 어휘 학습: 검수한 단어장이 앱에 들어 있음(vocab/words.json). 학습 › 영어 맨 위 카드 + 스와이프 낱말카드
 // - vocab/words.json {sets:[{id,name,ch:[{n,t?,w:[[단어,뜻]]}]}], read:[{name,s:[[단어,뜻,예문,해석]]}]} — 원본 md(프로젝트 english-learner/원본/14~20)를 검수해 만든 파일
-// - 저장: yp-voc-st {세트id:{'단어|뜻':'k'|'l'}} (k 알아요, l 학습 중) · yp-voc-sets 에는 '독해 담은 단어' 단어장만 · yp-voc-read-pos {f:분야,p:{분야:쪽}}
-//         yp-voc-opt {shuffle,unknownOnly,sorting,back,tab,sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기)
+// - 저장: yp-voc-st {세트id:{'단어|뜻':'k'|'l'}} (k 아는 단어, l 모르는 단어) · yp-voc-star {세트id:{'단어|뜻':1}} 별표 · yp-voc-sets 에는 '독해 담은 단어' 단어장만 · yp-voc-read-pos {f:분야,p:{분야:쪽}}
+//         yp-voc-opt {shuffle,unknownOnly,back,tab,sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기)
 // - 기존 학습기 어휘(V1~V8)는 합치지 않고, 겹치는 표제어 옆에 '○○ 출제' 표시만 (vcMarkQuiz)
 
 const vcGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -10,12 +10,17 @@ const vcEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 let vcBase = null, vcBaseRead = [], vcLoadFail = false;   // 앱에 든 단어장·예문 (vcLoad)
 const vcStored = () => vcGet('yp-voc-sets', []);
 const vcSets = () => [...(vcBase || []), ...vcStored().filter(s => s.id === VC_MINE)];
-const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, sorting: true, back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
+const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
 const vcSetOpt = o => vcPut('yp-voc-opt', Object.assign(vcOpt(), o));
 let vcSt = vcGet('yp-voc-st', {});
 const vcKey = w => w[0] + '|' + w[1];
 const vcStatus = c => (vcSt[c.s] || {})[c.k];
 function vcMark(c, v) { const m = vcSt[c.s] = vcSt[c.s] || {}; if (v) m[c.k] = v; else delete m[c.k]; vcPut('yp-voc-st', vcSt); }
+
+let vcStars = vcGet('yp-voc-star', {});
+const vcStarred = c => !!(vcStars[c.s] || {})[c.k];
+function vcStar(c) { const m = vcStars[c.s] = vcStars[c.s] || {}; if (m[c.k]) delete m[c.k]; else m[c.k] = 1; vcPut('yp-voc-star', vcStars); }
+if (typeof BK_NAMES === 'object') BK_NAMES['yp-voc-star'] = '어휘 학습';
 
 const vcCount = s => s.ch.reduce((a, c) => a + c.w.length, 0);
 
@@ -23,7 +28,7 @@ async function vcLoad() {
   try {
     const r = await fetch('vocab/words.json'); if (!r.ok) throw new Error(r.status);
     const d = await r.json(); vcBase = d.sets; vcBaseRead = d.read; vcLoadFail = false;
-    // 예전에 직접 넣은 md는 지워 저장 공간을 비움 (알아요·학습 중 기록 yp-voc-st 는 그대로 이어짐)
+    // 예전에 직접 넣은 md는 지워 저장 공간을 비움 (아는·모르는 단어 기록 yp-voc-st 는 그대로 이어짐)
     const mine = vcStored().filter(s => s.id === VC_MINE);
     if (mine.length !== vcStored().length) vcPut('yp-voc-sets', mine);
     localStorage.removeItem('yp-voc-read');
@@ -69,7 +74,7 @@ function vcRender() {
     <div class="vc-row"><span class="vc-hint">눌러서 고르기 · 누른 채 끌면 여러 개</span><button class="vc-all" data-v="all">${sel.length === nums.length ? '선택 모두 풀기' : `전체 ${nums.length}챕터 선택`}</button></div>
     <div class="vc-grid${named ? ' named' : ''}">${shown.map(x => {
       const c = vcCards(tab, [x]), k = c.filter(w => vcStatus(w) === 'k').length;
-      return `<button class="vc-ch" data-n="${x}" aria-pressed="${sel.includes(x)}" aria-label="${vcEsc(vcChName(tab, x) || '챕터 ' + x)}, ${c.length}단어 중 ${k}개 알아요">${vcEsc(vcChName(tab, x) || x)}<i style="width:${c.length ? k / c.length * 100 : 0}%"></i></button>`;
+      return `<button class="vc-ch" data-n="${x}" aria-pressed="${sel.includes(x)}" aria-label="${vcEsc(vcChName(tab, x) || '챕터 ' + x)}, ${c.length}단어 중 아는 단어 ${k}개">${vcEsc(vcChName(tab, x) || x)}<i style="width:${c.length ? k / c.length * 100 : 0}%"></i></button>`;
     }).join('')}</div>
     ${!named && nums.length > 15 ? `<button class="vc-more" data-v="more">${vcOpen ? '접기 ▴' : `${nums[15]}~${nums[nums.length - 1]}챕터 펼치기 ▾${hidden ? ` (${hidden}개 선택됨)` : ''}`}</button>` : ''}
     <div class="vc-modes">
@@ -190,7 +195,7 @@ function vcDrag(body) {
   body.addEventListener('touchstart', e => { if (e.target.closest('.vc-grid')) e.stopPropagation(); }, { passive: true });
 }
 
-// ---- 학습 화면 (B안: 카드 하나 + 밀기)
+// ---- 학습 화면 (퀴즐렛 모양: 카드 하나 + 밀기, 오른쪽 아는 단어 · 왼쪽 모르는 단어)
 let vcS = null, vcBusy = false;
 const vcShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const vcId = c => c.s + '\u0001' + c.k;
@@ -229,6 +234,7 @@ function vcShowStudy() {
   vcDraw();
 }
 function vcClose() {
+  vcStop();
   const el = document.getElementById('vcStudy'); if (!el) return;
   el.remove(); vcS = null; vcBusy = false; vxStop();
   document.documentElement.classList.remove('vc-lock');
@@ -238,27 +244,38 @@ const vcQuit = () => { if (history.state && history.state.vc) history.back(); el
 addEventListener('popstate', () => { vcClose(); vcReadClose(); });
 addEventListener('hashchange', () => { vcClose(); vcReadClose(); });
 
+const vcSvg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const VC_ICON = {
+  close: vcSvg('<path d="M5 5l14 14M19 5L5 19"/>'),
+  gear: vcSvg('<path d="M10.3 3h3.4l.5 2.6 1.7.9 2.5-.9 1.7 3-2 1.7v2l2 1.7-1.7 3-2.5-.9-1.7.9-.5 2.6h-3.4l-.5-2.6-1.7-.9-2.5.9-1.7-3 2-1.7v-2l-2-1.7 1.7-3 2.5.9 1.7-.9z"/><circle cx="12" cy="11.7" r="2.6" fill="currentColor"/>'),
+  say: vcSvg('<path d="M3 9h4l5-4.5v15L7 15H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M16.5 4a9.2 9.2 0 0 1 0 16"/>'),
+  star: vcSvg('<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>'),
+  undo: vcSvg('<path d="M8.5 4L4 8.5 8.5 13M4 8.5h10.5a5.5 5.5 0 0 1 0 11H8"/>'),
+  play: vcSvg('<path d="M6 4l14 8-14 8z" fill="currentColor"/>'),
+  pause: vcSvg('<path d="M7 5v14M17 5v14" stroke-width="4"/>'),
+};
 function vcDraw(enter) {
   const el = document.getElementById('vcStudy'), o = vcOpt(), total = vcS.keys.length;
+  if (vcS.i >= total) { vcStop(); vcResult(el); return; }
   const got = vcS.keys.slice(0, vcS.i).map(k => vcStatus(vcS.m.get(k)));
   const nl = got.filter(x => x === 'l').length, nk = got.filter(x => x === 'k').length;
-  if (vcS.i >= total) { vcResult(el); return; }
-  const c = vcS.m.get(vcS.keys[vcS.i]), front = o.back ? c.d : c.t, back = o.back ? c.t : c.d;
+  const c = vcS.m.get(vcS.keys[vcS.i]), front = o.back ? c.d : c.t, back = o.back ? c.t : c.d, star = vcStarred(c);
+  const word = t => `<span class="vs-word${t.length > 14 ? ' long' : ''}">${vcEsc(t)}</span>`;
   el.innerHTML = `
-    <div class="vs-top"><button data-v="close" aria-label="닫기">✕</button><b>${vcS.i + 1} / ${total}</b>
-      <span><button data-v="shuffle" aria-pressed="${o.shuffle}" aria-label="섞기 ${o.shuffle ? '켜짐' : '꺼짐'}">🔀</button><button data-v="menu" aria-label="옵션" aria-expanded="false">⚙</button></span></div>
-    <div class="vs-menu" hidden><button data-v="sorting" role="switch" aria-checked="${o.sorting}">알아요·학습 중 나누기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button></div>
+    <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.i + 1} / ${total}</b>
+      <button data-v="menu" aria-label="설정" aria-expanded="false">${VC_ICON.gear}</button></div>
+    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button></div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
-    <div class="vs-count">${o.sorting ? `<span class="l">학습 중 ${nl}</span><span class="order">${o.shuffle ? '🔀 섞는 중' : '→ 순서대로'}</span><span class="k">알아요 ${nk}</span>` : '<span></span><span class="order">넘겨 보기</span><span></span>'}</div>
+    <div class="vs-count"><span class="l" aria-label="모르는 단어 수 ${nl}">${nl}</span><span class="k" aria-label="아는 단어 수 ${nk}">${nk}</span></div>
     <div class="vs-stage">
-      <div class="vs-card${enter ? ' in' : ''}" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기">
-        <div class="vs-inner"><div class="vs-face"><em></em><span class="vs-word${front.length > 14 ? ' long' : ''}">${vcEsc(front)}</span><small>눌러서 ${o.back ? '단어' : '뜻'} 보기</small></div>
-        <div class="vs-face vs-back"><em></em><span class="vs-word${back.length > 14 ? ' long' : ''}">${vcEsc(back)}</span><small>${vcEsc(front)}</small></div></div>
+      <div class="vs-card${enter ? ' in' : ''}">
+        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back">${word(back)}</div></div>
+        <button class="vs-say" data-v="say" aria-label="발음 듣기">${VC_ICON.say}</button>
+        <button class="vs-star" data-v="star" aria-label="별표" aria-pressed="${star}">${VC_ICON.star}</button>
       </div>
     </div>
-    <button class="vx-say" data-v="say">🔊 듣기</button>
-    <p class="vs-help">${o.sorting ? '← 학습 중 · 누르면 뒤집기 · 알아요 →' : '← 다음 · 누르면 뒤집기 · 이전 →'}</p>
-    <div class="vs-btns">${o.sorting ? '<button class="l" data-v="left" aria-label="학습 중">✕</button>' : `<button data-v="right" aria-label="이전" ${vcS.i ? '' : 'disabled'}>‹</button>`}<button class="u" data-v="undo" aria-label="되돌리기" ${vcS.hist.length ? '' : 'disabled'} ${o.sorting ? '' : 'hidden'}>↩</button>${o.sorting ? '<button class="k" data-v="right" aria-label="알아요">✓</button>' : '<button data-v="left" aria-label="다음">›</button>'}</div>`;
+    <div class="vs-btns"><button data-v="undo" aria-label="되돌리기" ${vcS.hist.length ? '' : 'disabled'}>${VC_ICON.undo}</button><button data-v="play" aria-label="${vcPlaying ? '자동 넘기기 멈춤' : '자동 넘기기 (넘어간 단어는 모르는 단어로)'}">${vcPlaying ? VC_ICON.pause : VC_ICON.play}</button></div>`;
+  vcTick();
   vxWarm(vcS.keys.slice(vcS.i, vcS.i + 4).map(k => vcS.m.get(k).t)).then(() => { if (o.voice && vcS && vcS.m.get(vcS.keys[vcS.i]) === c) vcSayCard(); });
 }
 function vcSayCard() {   // 지금 보이는 면을 읽음: 단어면 영어, 뜻이면 한국어
@@ -268,20 +285,49 @@ function vcSayCard() {   // 지금 보이는 면을 읽음: 단어면 영어, �
 }
 function vcResult(el) {
   const cards = vcS.keys.map(k => vcS.m.get(k)), l = cards.filter(c => vcStatus(c) === 'l'), k = cards.filter(c => vcStatus(c) === 'k').length;
-  const sorting = vcOpt().sorting;
   el.innerHTML = `
-    <div class="vs-top"><button data-v="close" aria-label="닫기">✕</button><b>${vcS.round}번째 끝</b><span><button data-v="undo" aria-label="마지막 분류 되돌리기" ${vcS.hist.length ? '' : 'disabled'}>↩</button></span></div>
+    <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.round}번째 끝</b><button data-v="undo" aria-label="마지막 분류 되돌리기" ${vcS.hist.length ? '' : 'disabled'}>${VC_ICON.undo}</button></div>
     <div class="vs-result">
-      <div class="vs-sum"><div class="k"><b>${k}</b>알아요</div><div class="l"><b>${l.length}</b>학습 중</div><div><b>${k + l.length ? Math.round(k / (k + l.length) * 100) : 0}%</b>아는 비율</div></div>
-      ${l.length ? `<button class="vc-start" data-v="again">학습 중 ${l.length}단어만 다시</button>` : sorting ? '<p class="vs-done">🎉 다 알아요!</p>' : '<p class="vs-done">끝까지 봤어요.</p>'}
+      <div class="vs-sum"><div class="k"><b>${k}</b>아는 단어</div><div class="l"><b>${l.length}</b>모르는 단어</div><div><b>${k + l.length ? Math.round(k / (k + l.length) * 100) : 0}%</b>아는 비율</div></div>
+      ${l.length ? `<button class="vc-start" data-v="again">모르는 ${l.length}단어만 다시</button>` : '<p class="vs-done">🎉 모르는 단어가 없어요!</p>'}
       <button class="vc-resume" data-v="reset">처음부터 다시</button>
       ${l.length ? `<ul>${l.map(c => `<li><button class="vx-li" data-v="sayw" data-k="${vcS.keys.indexOf(vcId(c))}" aria-label="${vcEsc(c.t)} 듣기">🔊</button><b>${vcEsc(c.t)}</b><span>${vcEsc(c.d)}</span></li>`).join('')}</ul>` : ''}
     </div>`;
 }
-function vcMove(dir) {   // dir 1 = 오른쪽(알아요), -1 = 왼쪽(학습 중)
+// ▶ 자동 넘기기: 앞면 → 뒷면(뜻) → 다음. 저절로 넘어간 단어는 모두 모르는 단어로
+let vcPlaying = false, vcTimer = 0;
+const VC_WAIT = 2000;
+function vcTick(held = 0) {
+  clearTimeout(vcTimer);
+  if (!vcPlaying) return;
+  vcTimer = setTimeout(() => {
+    // 읽는 중이면 다 읽고 넘어감 (최대 8초 더)
+    const talking = vcOpt().voice && (!vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking));
+    if (talking && held < 20) { vcTick(held + 1); return; }
+    const card = document.querySelector('#vcStudy .vs-card'); if (!card) return;
+    if (card.classList.contains('flip')) { vcMove(-1); return; }
+    card.classList.add('flip'); if (vcOpt().voice) vcSayCard(); vcTick();
+  }, held ? 400 : VC_WAIT);
+}
+function vcStop() {
+  clearTimeout(vcTimer);
+  if (!vcPlaying) return;
+  vcPlaying = false;
+  const b = document.querySelector('#vcStudy [data-v="play"]');
+  if (b) { b.innerHTML = VC_ICON.play; b.setAttribute('aria-label', '자동 넘기기 (넘어간 단어는 모르는 단어로)'); }
+}
+function vcPlay() {
+  if (vcPlaying) { vcStop(); return; }
+  vcPlaying = true; vxUnlock();
+  const b = document.querySelector('#vcStudy [data-v="play"]');
+  b.innerHTML = VC_ICON.pause; b.setAttribute('aria-label', '자동 넘기기 멈춤');
+  vcTick();
+}
+addEventListener('visibilitychange', () => { if (document.hidden) vcStop(); });   // 화면을 끄거나 나가면 멈춤
+function vcMove(dir) {   // dir 1 = 오른쪽(아는 단어), -1 = 왼쪽(모르는 단어)
   if (vcBusy || !vcS || vcS.i >= vcS.keys.length) return;
-  const o = vcOpt(), card = document.querySelector('#vcStudy .vs-card');
-  if (!o.sorting && dir === 1 && vcS.i === 0) { vcSpring(card); return; }
+  clearTimeout(vcTimer);
+  const card = document.querySelector('#vcStudy .vs-card');
   vcBusy = true;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   card.style.transition = 'transform .25s ease-in, opacity .25s';
@@ -289,17 +335,16 @@ function vcMove(dir) {   // dir 1 = 오른쪽(알아요), -1 = 왼쪽(학습 중
   if (!still) card.style.transform = `translateX(${dir * 115}%) rotate(${dir * 12}deg)`;
   setTimeout(() => {
     if (!vcS) return;
-    if (o.sorting) {
-      const c = vcS.m.get(vcS.keys[vcS.i]);
-      vcS.hist.push({ k: vcId(c), prev: vcStatus(c) || '', i: vcS.i });
-      vcMark(c, dir === 1 ? 'k' : 'l');
-      vcS.i++;
-    } else vcS.i += dir === 1 ? -1 : 1;
+    const c = vcS.m.get(vcS.keys[vcS.i]);
+    vcS.hist.push({ k: vcId(c), prev: vcStatus(c) || '', i: vcS.i });
+    vcMark(c, dir === 1 ? 'k' : 'l');
+    vcS.i++;
     vcSave(); vcBusy = false; vcDraw(true);
   }, still ? 120 : 230);
 }
 function vcUndo() {
   if (vcBusy) return;
+  vcStop();
   const h = vcS.hist.pop(); if (!h) return;
   vcMark(vcS.m.get(h.k), h.prev); vcS.i = h.i;
   vcSave(); vcDraw(true);
@@ -314,18 +359,18 @@ function vcStudyClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.v;
   if (v === 'close') vcQuit();
-  else if (v === 'left') vcMove(-1);
-  else if (v === 'right') vcMove(1);
+  else if (v === 'play') vcPlay();
+  else if (v === 'star') { const c = vcS.m.get(vcS.keys[vcS.i]); vcStar(c); b.setAttribute('aria-pressed', vcStarred(c)); }
   else if (v === 'undo') vcUndo();
   else if (v === 'shuffle') vcToggleShuffle();
-  else if (v === 'menu') { const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
-  else if (v === 'sorting' || v === 'back' || v === 'voice') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
+  else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
+  else if (v === 'back' || v === 'voice') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
   else if (v === 'say') { vxUnlock(); vcSayCard(); }
   else if (v === 'sayw') vxSay(vcS.m.get(vcS.keys[+b.dataset.k]), 'en');
   else if (v === 'again') { const c = vcS.keys.map(k => vcS.m.get(k)).filter(x => vcStatus(x) === 'l'); vcStart(c, vcS.title, vcS.round + 1, vcS.first); }
   else if (v === 'reset') {
     const all = vcS.first || vcS.base;
-    if (!confirm('이 단어들의 알아요·학습 중 기록을 지우고 처음부터 할까요?')) return;
+    if (!confirm('이 단어들의 아는 단어·모르는 단어 기록을 지우고 처음부터 할까요?')) return;
     const c = all.map(k => vcS.m.get(k)).filter(Boolean);
     c.forEach(x => vcMark(x, ''));
     vcStart(c, vcS.title, 1);
@@ -334,16 +379,16 @@ function vcStudyClick(e) {
 function vcFlip() { const c = document.querySelector('#vcStudy .vs-card'); if (c && !vcBusy) { c.classList.toggle('flip'); if (vcOpt().voice) vcSayCard(); } }
 function vcSpring(card) {
   card.style.transition = 'transform .2s ease-out, opacity .2s'; card.style.transform = ''; card.style.opacity = ''; card.style.boxShadow = '';
-  card.classList.remove('go-k', 'go-l'); card.querySelectorAll('em').forEach(x => x.textContent = '');
 }
 // 밀기: 카드 둘레 어디서 시작해도 됨. 너비의 30% 이상, 또는 빠르게(0.5px/ms) 40px 이상이면 확정, 8px 미만은 누름(뒤집기)
 function vcSwipe(root) {
   let d = null;
   root.addEventListener('pointerdown', e => {
-    if (d || vcBusy || e.button || !e.target.closest('.vs-stage')) return;
+    if (d || vcBusy || e.button || !e.target.closest('.vs-stage') || e.target.closest('button')) return;
     const card = root.querySelector('.vs-card'); if (!card) return;
     d = { id: e.pointerId, card, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, trail: [[e.timeStamp, e.clientX]], onCard: !!e.target.closest('.vs-card') };
     try { root.setPointerCapture(e.pointerId); } catch (x) {}
+    clearTimeout(vcTimer);   // 손가락을 대고 있는 동안은 자동으로 안 넘어감
     card.style.transition = 'none';
   });
   root.addEventListener('pointermove', e => {
@@ -354,19 +399,17 @@ function vcSwipe(root) {
     d.trail.push([e.timeStamp, e.clientX]); if (d.trail.length > 6) d.trail.shift();
     const p = Math.min(1, Math.abs(d.dx) / (d.card.offsetWidth * .3)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     d.card.style.transform = `translateX(${d.dx}px)${still ? '' : ` rotate(${Math.max(-12, Math.min(12, d.dx / 18))}deg)`}`;
-    const o = vcOpt(), right = d.dx > 0;
-    d.card.classList.toggle('go-k', o.sorting && right); d.card.classList.toggle('go-l', o.sorting && !right);
-    d.card.style.boxShadow = o.sorting ? `0 0 0 ${2 + p * 2}px color-mix(in srgb, ${right ? 'var(--good)' : '#ff9a3d'} ${Math.round(p * 100)}%, transparent)` : '';
-    d.card.querySelectorAll('em').forEach(x => { x.textContent = o.sorting ? (right ? '알아요' : '학습 중') : (right ? '이전' : '다음'); x.style.opacity = p; });
+    const right = d.dx > 0;
+    d.card.style.boxShadow = `0 0 0 ${2 + p * 2}px color-mix(in srgb, ${right ? '#3ccf8e' : '#ff9a3d'} ${Math.round(p * 100)}%, transparent)`;
   });
   const up = e => {
     if (!d || e.pointerId !== d.id) return;
     const x = d; d = null;
-    if (e.type === 'pointercancel') { vcSpring(x.card); return; }
-    if (!x.moved) { vcSpring(x.card); if (x.onCard) vcFlip(); return; }
+    if (e.type === 'pointercancel') { vcSpring(x.card); vcTick(); return; }
+    if (!x.moved) { vcSpring(x.card); if (x.onCard) { vcStop(); vcFlip(); } return; }
     const [t0, x0] = x.trail[0], v = (e.clientX - x0) / Math.max(1, e.timeStamp - t0), adx = Math.abs(x.dx);
     if (adx >= x.card.offsetWidth * .3 || (Math.abs(v) >= .5 && adx >= 40 && Math.sign(v) === Math.sign(x.dx))) vcMove(Math.sign(x.dx));
-    else vcSpring(x.card);
+    else { vcSpring(x.card); vcTick(); }
   };
   root.addEventListener('pointerup', up);
   root.addEventListener('pointercancel', up);
@@ -375,9 +418,9 @@ addEventListener('keydown', e => {
   if (!vcS) return;
   const k = e.key;
   if (k === 'Escape') vcQuit();
-  else if (k === ' ' || (k === 'Enter' && e.target.classList.contains('vs-card'))) { if (k === ' ' && e.target.tagName === 'BUTTON') return; vcFlip(); }
-  else if (k === 'ArrowRight') vcMove(vcOpt().sorting ? 1 : -1);   // 넘겨 보기에서는 → 다음, ← 이전
-  else if (k === 'ArrowLeft') vcMove(vcOpt().sorting ? -1 : 1);
+  else if (k === ' ' || (k === 'Enter' && e.target.classList.contains('vs-inner'))) { if (k === ' ' && e.target.tagName === 'BUTTON') return; vcStop(); vcFlip(); }
+  else if (k === 'ArrowRight') vcMove(1);
+  else if (k === 'ArrowLeft') vcMove(-1);
   else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') vcUndo();
   else return;
   e.preventDefault();
@@ -456,7 +499,7 @@ function vcReadSave() {
     let c = m.ch.find(c => c.t === name);
     if (!c) m.ch.push(c = { n: Math.max(0, ...m.ch.map(c => c.n)) + 1, t: name, w: [] });
     const w = [k.w, k.d || `예문: ${k.ko}`];
-    c.w.push(w); vcMark({ s: VC_MINE, k: vcKey(w) }, 'l');   // 담은 단어는 '학습 중'부터
+    c.w.push(w); vcMark({ s: VC_MINE, k: vcKey(w) }, 'l');   // 담은 단어는 '모르는 단어'부터
   }
   m.ch = m.ch.filter(c => c.w.length);
   if (!vcPut('yp-voc-sets', m.ch.length ? sets : sets.filter(s => s !== m))) alert('저장 공간이 모자라 담지 못했어요.');
@@ -521,7 +564,7 @@ function vcMarkQuiz() {
   };
   addEventListener('load', () => { hook(); vcRender(); });
   addEventListener('hashchange', () => setTimeout(() => { if (location.hash === '#study') vcRender(); }, 0));
-  addEventListener('storage', e => { if (e.key && e.key.startsWith('yp-voc-')) { vcSt = vcGet('yp-voc-st', {}); if (!vcS) vcRender(); } });
+  addEventListener('storage', e => { if (e.key && e.key.startsWith('yp-voc-')) { vcSt = vcGet('yp-voc-st', {}); vcStars = vcGet('yp-voc-star', {}); if (!vcS) vcRender(); } });
   vcRender();
   vcLoad();
 })();
