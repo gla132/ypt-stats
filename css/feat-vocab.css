@@ -75,3 +75,34 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-result li { display: flex; gap: 12px; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .vs-result li span { text-align: right; color: var(--ink2); word-break: keep-all; }
 @media (prefers-reduced-motion: reduce) { .vs-inner { transition: none; } .vs-card.in { animation: none; } }
+
+.vc-grid.named { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vc .vc-grid.named .vc-ch { font-size: 13px; padding: 0 2px; word-break: keep-all; line-height: 1.2; }
+
+/* 📖 독해 연습 */
+#vcRead { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); overscroll-behavior: contain;
+  padding: calc(10px + env(safe-area-inset-top)) max(16px, calc((100vw - 640px) / 2)) calc(10px + env(safe-area-inset-bottom)); }
+#vcRead button { font: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#vcRead button:disabled { opacity: .35; cursor: default; }
+#vcRead .vs-top span { align-items: center; color: var(--mute); }
+#vcRead .vs-top > button { min-width: 44px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--card); text-align: center; margin-right: 52px; }
+.vr-fields { display: flex; flex: none; gap: 6px; overflow-x: auto; padding: 8px 0; }
+#vcRead .vr-fields button { flex: none; min-height: 40px; border: 1px solid var(--line); border-radius: 99px; background: none; padding: 0 14px; font-size: 14px; font-weight: 700; }
+#vcRead .vr-fields button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.vr-list { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
+.vr-list li { border-bottom: 1px solid var(--line); padding: 10px 0 4px; }
+.vr-list p { margin: 0; font-size: 18px; line-height: 1.85; }
+.vr-list p small { display: inline-block; min-width: 26px; color: var(--mute); font-size: 12px; }
+.vr-w { cursor: pointer; border-radius: 5px; padding: 3px 0; }
+.vr-w.key { color: var(--blue); font-weight: 700; }
+.vr-w:active { background: color-mix(in srgb, var(--blue) 30%, transparent); }
+#vcRead .vr-ko { display: block; width: 100%; min-height: 36px; border: 0; background: none; text-align: left; padding: 2px 0 2px 26px; font-size: 14px; color: var(--mute); word-break: keep-all; }
+#vcRead .vr-ko[aria-expanded="true"] { color: var(--ink2); }
+.vr-list .vr-nav { display: flex; align-items: center; justify-content: space-between; border: 0; padding: 12px 0; }
+#vcRead .vr-nav button { min-width: 96px; min-height: 44px; border: 1px solid var(--line); border-radius: 13px; background: none; font-weight: 700; }
+.vr-pick { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.vr-pick div { flex: 1; min-width: 0; }
+.vr-pick b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.vr-pick span { font-size: 13px; color: var(--ink2); }
+#vcRead .vr-pick button { flex: none; min-height: 44px; border: 0; border-radius: 13px; background: var(--blue); color: #fff; padding: 0 14px; font-size: 14px; font-weight: 700; }
+#vcRead > .vs-help { margin: 8px 0 0; }
