@@ -41,11 +41,36 @@
       location.reload();
     };
   }
+  // .zip 이면 안의 첫 .json 을 꺼냄(압축 방식 deflate, 크기가 파일 머리에 적힌 일반 zip)
+  async function xfText(file) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    if (!(buf[0] === 0x50 && buf[1] === 0x4b)) return new TextDecoder().decode(buf);
+    const dv = new DataView(buf.buffer), method = dv.getUint16(8, true), csz = dv.getUint32(18, true), nl = dv.getUint16(26, true), xl = dv.getUint16(28, true), at = 30 + nl + xl;
+    const raw = buf.slice(at, at + csz);
+    if (method === 0) return new TextDecoder().decode(raw);
+    const out = new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+    return await out.text();
+  }
+  // 내 교재 묶음(kind ypt-my-books): 개인 단어장만 이 폰(IndexedDB)에 넣음. 다른 기록은 건드리지 않음
+  function xfAskBooks(B) {
+    const sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0);
+    const el = document.createElement('div'); el.id = 'xfAsk';
+    el.innerHTML = `<div class="xf-shade"></div><div class="xf-sheet" role="dialog" aria-modal="true"><h3>교재 묶음을 확인했어요</h3><p class="d">이 폰에만 저장돼요. 학습 기록은 그대로 두고 단어장만 넣어요.</p>
+      <div class="xf-row"><span>개인 단어장</span><span>✓ ${sets.length}권 · ${words.toLocaleString()}단어</span></div>
+      <div class="xf-two"><button class="btn" id="xfNo">취소</button><button class="btn primary" id="xfYes">넣기</button></div></div>`;
+    document.body.appendChild(el);
+    el.querySelector('#xfNo').onclick = el.querySelector('.xf-shade').onclick = () => el.remove();
+    el.querySelector('#xfYes').onclick = async () => {
+      try { await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
+      location.reload();
+    };
+  }
   function xfIn() {
-    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,.zip,application/json,application/zip';
     f.onchange = async () => {
       const file = f.files && f.files[0]; if (!file) return;
-      let B; try { B = JSON.parse(await file.text()); } catch (e) { B = null; }
+      let B; try { B = JSON.parse(await xfText(file)); } catch (e) { console.error('xf', e); B = null; }
+      if (B && B.kind === 'ypt-my-books' && typeof vcPrivOK === 'function' && vcPrivOK(B.vocab)) { xfAskBooks(B); return; }
       if (!B || B.app !== 'ypt-stats' || typeof B.data !== 'object') { toast('이 앱의 백업 파일이 아니에요.'); return; }
       xfAsk(B);
     };
