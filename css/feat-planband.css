@@ -48,3 +48,7 @@
 .pr-more { display: block; width: 100%; min-height: 38px; margin-top: 4px; background: none; border: 0; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
 .pr-cap { font-size: 11px; margin: 4px 0 0; } .pr-tip { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; }
 .pb-col { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; color: var(--mute); } .pb-col button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--track); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; } .pb-col button.on { background: var(--ink); color: var(--card); }
+.pb-color { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--track); background: linear-gradient(90deg, #B7D0F7 50%, #1F4FA8 50%); cursor: pointer; padding: 0; }
+.pb-color.on { background: conic-gradient(#2fb36a 0 25%, #338ced 0 50%, #c46de0 0 75%, #c0602a 0); border-color: var(--ink); }
+.pb-color + .pb-paint { margin-left: 8px; }
+#strip.pb-multi > i.pbp { opacity: calc(var(--pbop, 1) * .4); }
