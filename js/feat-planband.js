@@ -21,7 +21,9 @@
     applyOp(); strip.classList.toggle('pb-open', opened);
     strip.classList.toggle('paint', opened && paint);
     if (!opened || !last) return;
-    const rows = cells ? cellsToRows(cells) : planRows(last.period.end);
+    let rows = cells ? cellsToRows(cells) : planRows(last.period.end);
+    // 시간표에서 만든 계획이 서로 겹쳐 있으면(두 과목이 반투명으로 섞여 보임) 나중 것이 덮어쓴 모습으로 정리해서 그림
+    if (!cells && rows.some((r, i) => i && r.s < rows[i - 1].e)) rows = cellsToRows(rowsToCells(rows));
     // 연한 계획(과목 색)을 바닥에 먼저 칠하고, 진한 실제 기록이 그 위에 겹쳐 보이게 (실제는 띠 안의 앞 순서 i 들)
     strip.insertAdjacentHTML('afterbegin', rows.map(r => `<i class="pbp" style="left:${pct(r.s)};width:${pct(r.e - r.s)};background:${subjectColor(r.sub)}"></i>`).join(''));
     strip.insertAdjacentHTML('beforeend', `<u class="pb-now" style="left:${pct(nowMin5())}"></u>`);
