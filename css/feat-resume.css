@@ -1,0 +1,4 @@
+/* 홈 ▶ 이어 하기 */
+.rs-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; margin-top: 8px; padding: 6px 12px; font: inherit; font-size: 15px; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--blue) 12%, transparent); border: 1px solid color-mix(in srgb, var(--blue) 40%, transparent); border-radius: 12px; cursor: pointer; }
+.rs-btn span { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.rs-btn small { flex: none; font-size: 12px; color: var(--mute); white-space: nowrap; }
