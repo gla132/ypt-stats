@@ -54,7 +54,7 @@ function lsStatRender() {
   const html = `<div class="ls-h">${n === 1 ? '오늘' : `최근 ${n}일`} 총 공부시간</div><div class="ls-card">
     <div class="ls-top"><div><b>${hm(p.total)}</b><small>${diff}</small></div></div>
     <div class="ls-sum">하루 평균 ${hm(p.daily_avg)} · 공부한 날 ${p.days_studied}/${n}일 · 최장 집중 ${hm(p.longest_focus)}</div>
-    <div class="ls-btns"><button class="ls-go" data-week>📝 이번 주 한 장</button><button class="ls-alt" data-range>기간: ${seg ? seg.textContent : n + '일'}</button></div></div>`;
+    <div class="ls-btns"><button class="ls-go" data-week>📝 이번 주 한 장</button></div></div>`;
   if (box.innerHTML !== html) box.innerHTML = html;
 }
 function lsStatClick(e) {

@@ -72,6 +72,12 @@
   document.body.insertAdjacentHTML('beforeend', `<section data-page="stats" data-ord="3" class="card" id="secPlanRate" data-hk="공부 분석"><h2>📊 공부 분석 <small id="prSub"></small></h2><div id="prBody"></div></section>`);
   const prBox = document.getElementById('prBody');
   let prTab = 'dy', prMode = 'time', prOpen = null, prAll = false;
+  // 12-27 Yoon: 기간은 제목 오른쪽 날짜를 눌러 고름 (위 기간 버튼 줄은 화면에서 뺌, 고르면 기존 기간 버튼을 대신 눌러 그대로 동작)
+  document.getElementById('prSub').addEventListener('click', e => {
+    const b = e.target.closest('[data-prper]'); if (!b) return; e.stopPropagation(); e.preventDefault();
+    openSheet('기간', `<div class="ls-sheet">${[...document.querySelectorAll('#seg button')].map(x => `<button type="button" class="ls-row" data-d="${x.dataset.d}"><span><b>${x.textContent}${x.classList.contains('on') ? ' ✓' : ''}</b></span></button>`).join('')}</div>`);
+    document.querySelectorAll('#sheetBody [data-d]').forEach(o => o.onclick = () => { closeSheet(); document.querySelector(`#seg button[data-d="${o.dataset.d}"]`).click(); });
+  });
   prBox.addEventListener('click', e => {
     const t = e.target.closest('[data-prt]'); if (t) { prTab = t.dataset.prt; prOpen = null; return pbStatsDraw(); }
     const m = e.target.closest('[data-prm]'); if (m) { prMode = m.dataset.prm; prOpen = null; return pbStatsDraw(); }
@@ -102,7 +108,7 @@
   const lblDay = x => `${+x.slice(5, 7)}/${+x.slice(8)} ${wdOf(x)}`;
   function pbStatsDraw() {
     const d = last || (typeof data !== 'undefined' ? data : null); if (!d || !d.habits) return;
-    const p = d.period; document.getElementById('prSub').textContent = `${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')}`;
+    const p = d.period; document.getElementById('prSub').innerHTML = `<button type="button" class="pr-per" data-prper aria-label="기간 바꾸기">${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')} ▾</button>`;
     const rate = prMode === 'rate', R = rate ? rateStats(d) : null;
     // 한 줄 행: label, 막대(inner html), 값, 펼침 내용
     const row = (label, track, val, key, open) => `<button type="button" class="pr-r${prOpen === key ? ' open' : ''}" data-pro="${key}"><span>${label}</span><div class="pr-t">${track}</div><b>${val}</b></button>${prOpen === key && open ? `<div class="pr-det">${open}</div>` : ''}`;
