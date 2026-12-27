@@ -1,0 +1,41 @@
+# 자동 빌드: main에 합쳐질 때마다 tools/build.py(index.html ?v= 지문, sw.js HASH·VERSION)를 돌리고,
+# 바뀐 게 있으면 github-actions 이름으로 한 번 더 커밋해요(그 커밋은 이 작업을 다시 깨우지 않음).
+# 학습기 동기화(sync_quiz.py·sync_mathquiz.py)는 아티팩트를 여기서 못 읽어 자동화 안 함.
+name: 앱 자동 빌드
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: build-main
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 빌드 (build.py)
+        run: python tools/build.py
+      - name: sw.js 문법 확인
+        run: node --check sw.js
+      - name: 바뀐 게 있으면 커밋
+        run: |
+          if git diff --quiet; then echo "빌드 결과 그대로 — 커밋 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html sw.js
+          git commit -m "빌드: 파일 지문·sw HASH 자동 갱신"
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main && python tools/build.py && git add index.html sw.js && (git diff --cached --quiet || git commit --amend --no-edit)
+          done
+          exit 1
