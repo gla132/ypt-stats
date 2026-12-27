@@ -140,7 +140,10 @@ function tmFab() {
   tmBuild();
   const f = document.getElementById('tmFab'), st = tmGet();
   const hide = ['quiz', 'mathq', 'settings'].includes(location.hash.slice(1)) && !st;   // 퀴즈 푸는 화면·설정에선 재는 중일 때만
-  f.hidden = hide; document.body.classList.toggle('tm-fab-on', !hide);
+  // 쉬고 있지도 재고 있지도 않을 땐 맨 위 ⚙️ 옆(화면 글자를 안 가림), 재는 중엔 아래에 떠 있음 (Yoon 2026-12-27)
+  const top = !st && document.querySelector('.top-btns'), box = top || document.body;
+  if (f.parentNode !== box) top ? top.insertBefore(f, top.querySelector('.gear')) : box.appendChild(f);
+  f.hidden = hide; document.body.classList.toggle('tm-fab-on', !hide && !top);
   if (!st) { f.className = 'tm-fab'; f.textContent = '▶'; f.style.removeProperty('--tmc'); return; }
   f.className = 'tm-fab tm-pill' + (st.on ? '' : ' tm-rest');
   f.style.setProperty('--tmc', tmColor(st.sub));
