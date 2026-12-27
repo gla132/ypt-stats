@@ -12,15 +12,3 @@
 .hv-row small { grid-column: 2 / -1; color: var(--mute); font-size: 11px; }
 .hv-row.off { color: var(--mute); margin: 2px 0; } .hv-row.off b { font-weight: 400; } .hv-row.off .hv-track { height: 4px; }
 .hv-none { color: var(--mute); font-size: 13px; margin: 4px 0; }
-
-/* 세로 막대(시간대별) */
-.hv-chart { display: flex; align-items: flex-end; gap: 3px; height: 170px; padding: 0 2px; border-bottom: 1px solid var(--track); }
-.hv-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; color: var(--ink); position: relative; }
-.hv-col b { font-size: 10.5px; font-weight: 600; min-height: 14px; font-variant-numeric: tabular-nums; }
-.hv-v { width: 100%; height: 120px; display: flex; flex-direction: column-reverse; justify-content: flex-start; background: var(--track); border-radius: 4px 4px 0 0; overflow: hidden; }
-.hv-v i { display: block; width: 100%; }
-.hv-col em { position: absolute; bottom: -18px; font-style: normal; font-size: 10px; color: var(--mute); white-space: nowrap; }
-.hv-col.on .hv-v { outline: 2px solid var(--blue); } .hv-col.hv-peak b { color: var(--blue); }
-.hv-det { margin: 24px 0 4px; font-size: 12.5px; }
-.hv-col, .hv-col:hover, .hv-col:active { transform: none !important; box-shadow: none !important; filter: none; min-height: 0; }
-.hv-col .hv-v { transition: none; }
