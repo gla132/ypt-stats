@@ -106,3 +106,8 @@ body.t5-nosched .rm-cm, body.t5-nosched #rmCal { display: none !important; }
 .t5-evgo { border: 0; background: none; color: var(--blue); font: inherit; font-size: 13px; font-weight: 600; min-height: 34px; padding: 0 0 0 8px; cursor: pointer; }
 .t5-goal { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin-top: 10px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--c0); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 body.t5-nosched .t5-goal { display: none; }
+/* 12-27 📊 기록 › 통계 카테고리 버튼 */
+.t5-catoff { display: none !important; }
+.t5-cat { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.t5-cat button { flex: 1 1 28%; white-space: nowrap; min-height: 40px; padding: 8px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.t5-cat button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
