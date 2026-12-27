@@ -74,7 +74,7 @@ function quizTheme() {
       + ' .u .tocx{padding:6px 2px;margin-top:0;min-height:28px;box-sizing:border-box;display:inline-flex;align-items:center} .kch{min-height:28px;padding:4px 10px}'
       // 첫 화면(분야 4칸 + 이어서 학습): 안쪽 스크롤 없이 내용만큼만
       + ' body.land{overflow:hidden} body.land .wrap{padding-top:10px;padding-bottom:10px}'
-      + ' .app-print{display:flex;align-items:center;min-height:40px;font-size:12.5px;color:var(--mut)}';
+      + ' .app-print{display:flex;align-items:center;min-height:36px;font-size:12.5px;color:var(--mut)}';
     (doc.head || doc.documentElement).appendChild(st);
   }
 }

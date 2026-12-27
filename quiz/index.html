@@ -71,9 +71,10 @@ td:first-child{font-weight:600;width:38%;color:var(--ink)}
 .qh.k1,.qh.k2,.qh.k3,.qh.k4{background:var(--kb);color:var(--k);border-left:6px solid var(--k)}
 .qh{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);color:var(--mut);padding:10px 16px;font-weight:600;font-size:13.5px}
 .qb{padding:16px}
-.dots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.dots button{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line);background:transparent;cursor:pointer;padding:0}
-.dots button.f{background:var(--omr);border-color:var(--omr)}.dots button.c{outline:2px solid var(--omr);outline-offset:2px}
+.dots{display:flex;gap:0;flex-wrap:wrap;margin:-8px -6px 4px}
+.dots button{width:28px;height:32px;display:grid;place-items:center;border:0;background:transparent;cursor:pointer;padding:0}
+.dots button::before{content:"";box-sizing:border-box;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line)}
+.dots button.f::before{background:var(--omr);border-color:var(--omr)}.dots button.c::before{outline:2px solid var(--omr);outline-offset:2px}
 .qt{font-size:13px;color:var(--mut);margin:0 0 4px}
 .qs{font-size:17px;margin:0 0 16px;line-height:1.75;font-weight:500}
 .qs u{text-decoration-color:var(--mut);text-decoration-thickness:2px;text-underline-offset:4px}
@@ -108,7 +109,7 @@ input,select{min-height:46px;font:inherit;font-size:16px;padding:0 12px;border-r
 .hot li,.sug li{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14.5px}
 .hot li>span:nth-child(2),.sug li>div{flex:1}.sug li b{display:block;font-size:15px}.sug li .s{font-size:12.5px;color:var(--mut)}
 .sug li.sub{border-top:0;padding-bottom:0}
-.mini{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}
+.mini{flex:none;min-height:44px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer}
 .ps{flex:none;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
 .ps-known{background:var(--ok2);color:var(--ok)}.ps-review{background:var(--down2);color:var(--down)}.ps-partial{background:var(--omr2);color:var(--omr)}.ps-unseen{background:transparent;border:1px solid var(--line);color:var(--mut)}
 .coach{font-size:14.5px;line-height:1.7;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink2)}
@@ -117,7 +118,7 @@ input,select{min-height:46px;font:inherit;font-size:16px;padding:0 12px;border-r
 .bk.on{border-color:var(--ink)}.toc{margin:6px 0 0;padding-left:22px}details summary{cursor:pointer;margin-top:8px;min-height:32px}
 body:is([data-v=quiz],[data-v=cards],[data-v=mq]) :is(header .sub,.prog,.book,.save,.nav,.cats){display:none}
 body:is([data-v=quiz],[data-v=cards],[data-v=mq]) header{padding-top:10px}body:is([data-v=quiz],[data-v=cards],[data-v=mq]) h1{font-size:15px;color:var(--mut);font-weight:600}
-.qh .x2{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:4px 10px;border:1px solid var(--line);border-radius:999px;margin-left:8px;color:var(--ink2)}
+.qh .x2{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;vertical-align:middle;margin-block:-8px;font-size:12.5px;font-weight:600;padding:4px 10px;border:1px solid var(--line);border-radius:999px;margin-left:8px;color:var(--ink2)}
 .qs{font-size:18px}
 .edit{all:unset;cursor:pointer;color:var(--omr);font-weight:600;font-size:13.5px;padding:6px 0}
 .empty{padding:24px 0;text-align:center;color:var(--mut)}
@@ -191,6 +192,8 @@ body.full .wrap{padding-top:8px}
 .tg-bar button{min-height:48px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:700;font-size:14px;cursor:pointer;padding:0 12px;white-space:nowrap}
 .tg-bar .go2{flex:1;background:var(--omr);border-color:var(--omr);color:#fff;white-space:normal;line-height:1.25}
 .tg-pad{height:84px}
+.tg-grid .tg-combo{grid-column:span 2;border:1px dashed var(--omr);border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;font-size:13.5px;line-height:1.35;cursor:pointer;padding:4px}
+@media (max-width:520px){.tg{min-height:62px;padding:2px 3px;line-height:1.25}.tg-grid{margin-top:9px}.tg-hint{margin-top:6px}.tg-foot{margin-top:0}.tg-foot button{min-height:36px}}
 </style>
 </head>
 <body>
@@ -406,7 +409,7 @@ function comboItems(){return(window.COMBO||[]).filter(x=>!S.excluded.includes(x.
 const comboIn=()=>comboItems().filter(x=>x.cu.every(u=>SEL.has(u)));
 const comboCnt=id=>{const n=comboItems().filter(x=>x.cu.includes(id)&&(!SEL.size||x.cu.every(u=>u===id||SEL.has(u)))).length;return n?`🧩 ${n}`:"–"};
 function comboQuiz(){const it=fresh(comboIn()).slice(0,20);if(!it.length)return;CMB=false;SEL.clear();FLOW=null;cur=null;Q={unit:"CX",title:`🧩 복합 문제 ${it.length}개`,items:mix(shuf(it)),pos:0,ans:{},mode:"combo"};go("quiz")}
-const comboRow=()=>BOOK==="kimyoung"&&window.COMBO&&!CMB?`<div class="tg-chips"><button data-act="cmb">🧩 복합 문제 · 단원 섞인 문항</button></div>`:"";
+const comboRow=()=>BOOK==="kimyoung"&&window.COMBO&&!CMB?`<button class="tg-combo" data-act="cmb">🧩 복합 문제<br>단원 섞인 문항</button>`:"";
 const comboBar=()=>{const n=comboIn().length;return`<div class="tg-pad"></div><div class="tg-bar"><button data-act="cmball">전 단원</button><button class="go2" data-act="cmbgo" ${n?"":"disabled style=\"opacity:.55\""}>${n?`🧩 복합 ${Math.min(20,n)}문제 풀기${n>20?` / ${n}`:""}`:SEL.size<2?"단원 2개 이상 고르기":"이 조합은 문제 없음"}</button><button data-act="cmb" aria-label="복합 문제 닫기">✕</button></div>`};
 let SHUF=LS.get("gq2-shuffle")===true;
 function setFull(v){FULL=v;if(!v){SEL.clear();CMB=false}}
@@ -432,9 +435,9 @@ function rTocGrid(){
   const chips=d.length||rq?`<div class="tg-chips">${d.length?`<button data-act="rev" data-id="${d[0]}">오늘 복습 ${d.length}단원</button>`:""}${rq?`<button data-act="rq">다시 볼 문제 ${Math.min(15,rq)}개</button>`:""}</div>`:"";
   if(!FULL){V.innerHTML=catBoxes()+resume;return}
   const sel=vis.filter(id=>SEL.has(id));
-  V.innerHTML=`${catBoxes()}${resume}${chips}${comboRow()}
+  V.innerHTML=`${catBoxes()}${resume}${chips}
   <div class="tg-grid">${vis.map(id=>{const u=unit(id),ok=u.ready||(u.book&&sample),p=u.ready?unitPct(id):0,prog=S.progress[id];const txt=!u.ready?(u.status==="gen"?"만드는 중":"문항 없음"):p?p+"%"+(prog&&prog.passed?" ✓":""):"–";
-    return`<button class="tg${id===next?" next":""}" data-u="${id}" style="--p:${p}%" aria-pressed="${SEL.has(id)}" aria-label="${esc(u.name)} ${txt}" ${ok?"":"disabled"}><b>${esc(unitNo(u,id))}${freq(id)>=3?" ★":""}</b><span>${esc(u.name)}</span><small>${CMB?comboCnt(id):txt}</small></button>`}).join("")}</div>
+    return`<button class="tg${id===next?" next":""}" data-u="${id}" style="--p:${p}%" aria-pressed="${SEL.has(id)}" aria-label="${esc(u.name)} ${txt}" ${ok?"":"disabled"}><b>${esc(unitNo(u,id))}${freq(id)>=3?" ★":""}</b><span>${esc(u.name)}</span><small>${CMB?comboCnt(id):txt}</small></button>`}).join("")}${comboRow()}</div>
   <p class="tg-hint">${CMB?"칸을 눌러 범위를 골라요(끌기 가능). 두 단원이 모두 범위에 든 문제만 나와요. 🧩 숫자는 지금 더해지는 문제 수.":sel.length?"칸을 눌러 더하거나 빼요.":"칸을 누르면 바로 시작해요. 누른 채 끌면 여러 단원을 골라요."}</p>
   <div class="tg-foot"><button data-act="edit">목차 편집</button></div>
   ${CMB?comboBar():sel.length?`<div class="tg-pad"></div><div class="tg-bar"><button data-act="tshuf" aria-label="풀기 순서: ${SHUF?"섞기":"순서대로"}. 누르면 바뀌어요">${SHUF?"🔀 섞기":"→ 순서대로"}</button><button class="go2" data-act="tgo">▶ 한 번에 풀기 · ${sel.length}단원${SHUF?" "+sel.reduce((a,id)=>a+mixCount(id),0)+"문제":""}</button>${BOOK==="kimyoung"&&comboIn().length?`<button data-act="cmb" aria-label="고른 단원으로 복합 문제">🧩</button>`:""}<button data-act="tclear" aria-label="선택 해제">✕</button></div>`:""}`;
