@@ -1,0 +1,14 @@
+/* 홈 시간대 띠 누르면 펼치는 시간대별 보기 */
+.strip, .strip-axis { cursor: pointer; }
+.hv-btn { display: block; width: 100%; min-height: 36px; margin: 4px 0 0; background: none; border: 0; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
+.hv { margin: 2px 0 8px; text-align: left; }
+.hv-top { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 2px 0 8px; font-size: 13px; }
+.hv-top span { color: var(--mute); font-size: 11px; margin-left: auto; }
+.hv-row { display: grid; grid-template-columns: 46px 1fr 40px; gap: 2px 8px; align-items: center; margin: 5px 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+.hv-h { color: var(--mute); }
+.hv-track { display: flex; height: 14px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.hv-track i { display: block; height: 100%; }
+.hv-row b { text-align: right; }
+.hv-row small { grid-column: 2 / -1; color: var(--mute); font-size: 11px; }
+.hv-row.off { color: var(--mute); margin: 2px 0; } .hv-row.off b { font-weight: 400; } .hv-row.off .hv-track { height: 4px; }
+.hv-none { color: var(--mute); font-size: 13px; margin: 4px 0; }
