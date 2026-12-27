@@ -244,29 +244,42 @@ function t5PatMoreInit() {
   paint();
 }
 
-// ---- ⑤ 달력 위 일정 스위치 2개: 🎓 편입(원서·시험·발표·학원 모의고사) · 📝 토익 — 따로 켜고 끄기, 둘 다 켜기 가능 (편입 일정 카드는 달력 카드 안으로)
-// 저장: yp-t5.sched(편입), yp-t5.toeic(토익) — 둘 다 기본 켬
+// ---- ⑤ 달력 '⚙️ 보기 설정' 접는 칸: 🎓 편입(원서·시험·발표·학원 모의고사) · 📝 토익 · 모의고사·디데이 · 쉬는 날 · 끝낸 할 일 수 (편입 일정 카드는 달력 카드 안으로)
+// 저장: yp-t5.sched · toeic · marks · rest · done (모두 기본 켬), 펼침은 yp-t5.viewOpen
 const t5SchOn = k => t5Get()[k] !== false;
 if (typeof rmEvents === 'function') {
   const t5Ev0 = rmEvents;
   rmEvents = function () { const E = t5Ev0.apply(this, arguments); const P = t5SchOn('sched'), T = t5SchOn('toeic'); return E.filter(e => e.c === 'tc' ? T : P); };
 }
+const T5_VIEW = [['sched', 't5Sched', '🎓 편입 일정', '원서·시험·발표·학원 모의고사'], ['toeic', 't5Toeic', '📝 토익 일정', '접수 마감·시험·성적 발표'],
+  ['marks', 't5Marks', '📝 모의고사 · 🎯 디데이', '내가 넣은 점수·디데이 표시'], ['rest', 't5Rest', '🌿 쉬는 날', '쉬는 날로 정한 요일 표시'], ['done', 't5Done', '③ 끝낸 할 일 수', '날짜 칸 아래 숫자']];
 function t5SchedInit() {
   const grid = document.getElementById('calGrid'), cal = grid && grid.closest('section'); if (!cal) return;
-  if (!document.getElementById('t5Sched')) cal.insertAdjacentHTML('afterbegin', `<div class="t5-sched"><span>일정 보기</span>
-    <label><span>🎓 편입</span><input type="checkbox" class="sw" id="t5Sched" aria-label="편입 일정 보기"></label>
-    <label><span>📝 토익</span><input type="checkbox" class="sw" id="t5Toeic" aria-label="토익 일정 보기"></label></div>`);
-  const sw = document.getElementById('t5Sched'), st = document.getElementById('t5Toeic'), rc = document.getElementById('rmCal');
+  if (!document.getElementById('t5View')) cal.insertAdjacentHTML('afterbegin', `<div class="t5-view" id="t5View">
+    <button type="button" class="t5-view-h" id="t5ViewH"><span>⚙️ 보기 설정</span><small></small></button>
+    <div id="t5ViewB">${T5_VIEW.map(([, id, name, why]) => `<label><span><b>${name}</b><small>${why}</small></span><input type="checkbox" class="sw" id="${id}" aria-label="${name} 보기"></label>`).join('')}</div></div>`);
+  const head = document.getElementById('t5ViewH'), rc = document.getElementById('rmCal');
   if (rc && rc.parentNode !== cal) { cal.appendChild(rc); rc.classList.add('t5-inner'); }
   if (rc) { delete rc.dataset.sub; rc.classList.remove('t5-off'); }
-  const paint = () => { const p = t5SchOn('sched'), t = t5SchOn('toeic'); sw.checked = p; st.checked = t; document.body.classList.toggle('t5-nosched', !p && !t); };
+  const paint = () => {
+    const open = !!t5Get().viewOpen, off = T5_VIEW.filter(([k]) => !t5SchOn(k)).length;
+    T5_VIEW.forEach(([k, id]) => { document.getElementById(id).checked = t5SchOn(k); });
+    document.getElementById('t5ViewB').hidden = !open;
+    head.setAttribute('aria-expanded', open);
+    head.querySelector('small').textContent = `${off ? `${off}개 끔` : '모두 켬'} ${open ? '▴' : '▾'}`;
+    ['marks', 'rest', 'done'].forEach(k => cal.classList.toggle('t5-no' + k, !t5SchOn(k)));
+    document.body.classList.toggle('t5-nosched', !t5SchOn('sched') && !t5SchOn('toeic'));
+  };
   const redo = () => {
     paint();
     grid.querySelectorAll('.rm-cm').forEach(x => x.remove());
-    try { const ym = typeof rmCalYm !== 'undefined' && rmCalYm; if (typeof rmCalPaint === 'function' && ym) rmCalPaint(ym); if (typeof renderRmCal === 'function' && typeof data !== 'undefined' && data) renderRmCal(data, ym); } catch (e) { console.error(e); }
+    try {
+      if (typeof data !== 'undefined' && data) renderCalendar(data);
+      const ym = typeof rmCalYm !== 'undefined' && rmCalYm; if (typeof rmCalPaint === 'function' && ym) rmCalPaint(ym); if (typeof renderRmCal === 'function' && typeof data !== 'undefined' && data) renderRmCal(data, ym);
+    } catch (e) { console.error(e); }
   };
-  sw.onchange = () => { t5Save({ sched: sw.checked }); redo(); };
-  st.onchange = () => { t5Save({ toeic: st.checked }); redo(); };
+  head.onclick = () => { t5Save({ viewOpen: !t5Get().viewOpen }); paint(); };
+  T5_VIEW.forEach(([k, id]) => { const x = document.getElementById(id); x.onchange = () => { t5Save({ [k]: x.checked }); redo(); }; });
   paint();
 }
 
