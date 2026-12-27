@@ -427,7 +427,7 @@ function catPct(c){
   catch(e){return 0}finally{S=keepS;BOOK=keepB}
 }
 const unitNo=(u,id)=>u.book?id.split("-").pop():u.kind==="custom"?"+":id;
-function catBoxes(){const cur2=catOf(bookOf(BOOK));return`<div class="tg-cats">${CATS.map(c=>{const p=catPct(c);return`<button data-act="tcat" data-c="${esc(c)}" aria-pressed="${FULL&&c===cur2}" aria-label="${esc(c)} 성취도 ${p}%"><span>${esc(c)}</span><b>${p}%</b><i style="--p:${p}%"></i></button>`}).join("")}</div>`}
+function catBoxes(){const cur2=catOf(bookOf(BOOK));const cpc={};return`<div class="tg-cats">${CATS.map(c=>{const p=catPct(c);cpc[c]=p;return`<button data-act="tcat" data-c="${esc(c)}" aria-pressed="${FULL&&c===cur2}" aria-label="${esc(c)} 성취도 ${p}%"><span>${esc(c)}</span><b>${p}%</b><i style="--p:${p}%"></i></button>`}).join("")}</div>${(()=>{try{LS.set("gq2-catpct",{ts:Date.now(),p:cpc})}catch(e){}return""})()}`}
 function rTocGrid(){
   if(SELBOOK!==BOOK){SEL.clear();CMB=false;SELBOOK=BOOK}
   const st=states(),vis=visible(),next=vis.find(id=>st[id]==="open"),d=dueList(),rq=rqDueItems().length,by=wrongByUnit(),nw=vis.reduce((a,k)=>a+(by[k]?by[k].length:0),0),cat=catOf(bookOf(BOOK));
