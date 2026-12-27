@@ -10,8 +10,7 @@
 .quiz-sub { font-size: 12.5px; color: var(--mute); margin-top: 2px; }
 .btn-quiz { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--blue); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 /* 📗 수학 공식 노트 (js/feat-mathnote.js) */
-#mnFrame { display: block; width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 14px; background: #fbfbf7; margin-top: 10px; }
-:root[data-theme=dark] #mnFrame { background: #13151b; }
+#mnFrame { display: block; width: 100%; height: 70vh; border: 0; background: transparent; margin-top: 10px; }
 /* ⏱️ 퀴즈 시간 자동 기록 한 줄 (feat-autotime.js) */
 .at-line b, .at-vt b { color: var(--text, inherit); }
 .at-line .linkbtn, .at-vt .linkbtn { background: none; border: 0; padding: 4px 2px; color: var(--accent, #338ced); font: inherit; text-decoration: underline; cursor: pointer; min-height: 28px; }

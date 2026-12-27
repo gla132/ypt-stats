@@ -13,49 +13,29 @@ function lsHead() {
   if (t) h.dataset.ls = t; else delete h.dataset.ls;
 }
 
-// ---- ➗ 수학 첫 화면
-const LS_MN = 'mathquiz/index.html';
-let lsUnits = null, lsUnitsBusy = false;
-function lsLoadUnits() {
-  if (lsUnits || lsUnitsBusy) return; lsUnitsBusy = true;
-  fetch(LS_MN).then(r => r.text()).then(t => {
-    const rows = t.split('id="data">')[1].split('</script>')[0].trim().split('\n'), U = [], K = {};
-    rows.forEach(l => {
-      const [id, name] = l.split('@@'), bk = id.slice(0, 2).toLowerCase(), k = bk + '|' + name;
-      if (!K[k]) U.push(K[k] = { k, bk, name, n: 0 });
-      K[k].n++;
-    });
-    U.forEach(u => { u.no = U.filter(x => x.bk === u.bk).indexOf(u) + 1; });
-    lsUnits = U; lsMathRender();
-  }).catch(() => { lsUnitsBusy = false; });
-}
-function lsMathState() {
-  let pref = {}; try { pref = JSON.parse(localStorage.getItem('tfq-v1')).pref || {}; } catch {}
-  const done = pref.ud || {}, run = pref.ur;
-  const cur = lsUnits.find(u => run && u.k === run.k) || lsUnits.find(u => !done[u.k]);
-  const pct = bk => { const L = lsUnits.filter(u => u.bk === bk); return L.length ? Math.round(L.filter(u => done[u.k]).length / L.length * 100) : 0; };
-  return { done, run, cur, pct };
+// ---- ➗ 수학 첫 화면 (공식집 · 유형 · 오답)
+function lsMathToc() { return typeof MN_TOC !== 'undefined' && MN_TOC ? MN_TOC.books : null; }
+function lsMathLast(B) {
+  let p = {}; try { p = JSON.parse(localStorage.getItem('tfb-v1')) || {}; } catch {}
+  const b = B.find(x => x[0] === p.bk), c = b && b[2].find(x => x[0] === p.ch);
+  return { b: b || B[0], c: c || (b || B[0])[2][0], seen: !!c };
 }
 function lsMathRender() {
   const box = document.getElementById('lsMath'); if (!box) return;
-  if (!lsUnits) { box.innerHTML = '<div class="ls-h">공식 노트</div><div class="ls-card"><div class="ls-btns"><button class="ls-go" data-go="unit">▶ 이어서 하기</button><button class="ls-alt" data-go="book">공식집</button></div></div>'; return; }
-  const S = lsMathState(), c = S.cur, bn = Object.fromEntries(MN_BOOKS);
-  const left = c ? (S.run && S.run.k === c.k ? S.run.ids.length - S.run.i : c.n * 2) : 0;
-  box.innerHTML = `<div class="ls-h">공식 노트</div><div class="ls-card">
-    <div class="ls-top"><div><b>${c ? esc(`${bn[c.bk]} · ${c.name}`) : '모든 단원을 끝냈어요 🎉'}</b><small>${c ? `공식 ${c.n}개 · 남은 문제 약 ${left}개` : '단원을 골라 다시 풀 수 있어요'}</small></div>${c ? `<em>${S.pct(c.bk)}%</em>` : ''}</div>
-    <div class="ls-btns"><button class="ls-go" data-go="unit">▶ 이어서 하기</button><button class="ls-alt" data-units="">목차 고르기</button></div></div>
-    <div class="ls-h">분야별 학습</div><div class="ls-card">${MN_BOOKS.map(([bk, name], i) => {
-      const L = lsUnits.filter(u => u.bk === bk);
-      return lsRow(`data-units="${bk}"`, lsRain(i), name, `${L[0] ? L[0].name : ''} · ${L.length}단원`, S.pct(bk));
-    }).join('')}</div>
-    <div class="ls-h">다시 보기</div><div class="ls-card">${[['book', '공식집', '공식 모아 보기'], ['wrong', '오답', '틀린 공식 다시 풀기']]
-      .map(([h, n, s]) => `<button type="button" class="ls-row" data-go="${h}"><span><b>${n}</b><small>${s}</small></span><em>›</em></button>`).join('')}</div>`;
+  const B = lsMathToc();
+  if (!B) { box.innerHTML = '<div class="ls-h">공식집</div><div class="ls-card"><div class="ls-btns"><button class="ls-go" data-go="book">공식집 열기</button></div></div>'; return; }
+  const L = lsMathLast(B), n = mnNotes(), count = b => b[2].reduce((a, c) => a + c[3], 0);
+  box.innerHTML = `<div class="ls-h">공식집 · ${MN_TOC.ids.length}개</div><div class="ls-card">
+    <div class="ls-top"><div><b>${esc(`${L.b[1]} · ${L.c[1]}`)}</b><small>${L.seen ? '마지막으로 본 곳' : '첫 묶음부터'} · 공식 ${L.c[3]}개</small></div></div>
+    <div class="ls-btns"><button class="ls-go" data-go="${L.b[0]}-c${L.c[0]}">▶ ${L.seen ? '이어서 보기' : '시작하기'}</button><button class="ls-alt" data-units="">목차 고르기</button></div></div>
+    <div class="ls-h">과목별</div><div class="ls-card">${B.map((b, i) => lsRow(`data-go="${b[0]}"`, lsRain(i), b[1], `${b[2].length}묶음 · 공식 ${count(b)}개`)).join('')}</div>
+    <div class="ls-h">문제</div><div class="ls-card">${[['type', '유형', '편입 문제 유형과 풀이 순서'], ['notes', '오답', n.due ? `오늘 다시 풀기 ${n.due}개` : n.open ? `남은 오답 ${n.open}개` : '틀린 문제 적기']]
+      .map(([h, t, s]) => `<button type="button" class="ls-row" data-go="${h}"><span><b>${t}</b><small>${s}</small></span><em>›</em></button>`).join('')}</div>`;
 }
-function lsUnitSheet(only) {
-  if (!lsUnits || typeof openSheet !== 'function') return;
-  const S = lsMathState();
-  openSheet('목차 고르기', `<div class="ls-sheet">${MN_BOOKS.filter(b => !only || b[0] === only).map(([bk, name]) => `<h3>${name}</h3>${
-    lsUnits.filter(u => u.bk === bk).map((u, i) => lsRow(`data-go="unit-${bk}-${u.no}"`, lsRain(i), `${u.no}. ${u.name}`, `공식 ${u.n}개${S.done[u.k] ? ' · ✅ 끝남' : S.cur === u ? ' · ▶ 이어 풀 차례' : ''}`)).join('')}`).join('')}</div>`);
+function lsUnitSheet() {
+  const B = lsMathToc(); if (!B || typeof openSheet !== 'function') return;
+  let done = {}; try { done = JSON.parse(localStorage.getItem('tfb-v1')).done || {}; } catch {}
+  openSheet('목차 고르기', `<div class="ls-sheet">${B.map(b => `<h3>${esc(b[1])}</h3>${b[2].map(c => lsRow(`data-go="${b[0]}-c${c[0]}"`, lsRain(c[2]), `${c[0]}. ${c[1]}`, `공식 ${c[3]}개${done[b[0] + '|' + c[0]] ? ' · ✓ 외움' : ''}`)).join('')}`).join('')}</div>`);
   document.querySelectorAll('#sheetBody [data-go]').forEach(b => b.onclick = () => { closeSheet(); mnGo(b.dataset.go); });
 }
 function lsMathOpen(on) {
@@ -131,7 +111,7 @@ function lsBookPaint() {
   const math = add('lsMath', 'study', 'math', 4.9), stat = add('lsStat', 'stats', 'st', -2), subj = add('lsSubj', 'stats', 'st', -1.5);
   math.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.go) mnGo(b.dataset.go); else if ('units' in b.dataset) lsUnitSheet(b.dataset.units);
+    if (b.dataset.go) mnGo(b.dataset.go); else if ('units' in b.dataset) lsUnitSheet();
   });
   stat.addEventListener('click', lsStatClick);
   subj.innerHTML = '<div class="ls-h">과목별</div><div class="ls-card"></div>';
@@ -155,9 +135,9 @@ function lsBookPaint() {
   watch('kTotal', lsStatRender); watch('bookBody', lsBookPaint);
   const qf = document.getElementById('quizFrame');
   if (qf) qf.addEventListener('load', () => setTimeout(lsQuizStyle, 0));
-  const show = () => { lsHead(); if (location.hash.slice(1) === 'study') { lsLoadUnits(); lsMathRender(); lsQuizStyle(); } else lsMathOpen(false); };
+  const show = () => { lsHead(); if (location.hash.slice(1) === 'study') { lsMathRender(); mnLoadToc().then(lsMathRender); lsQuizStyle(); } else lsMathOpen(false); };
   addEventListener('hashchange', () => setTimeout(show, 0));
   addEventListener('tabsub', e => { if (e.detail.page === 'study' && e.detail.sub !== 'math') lsMathOpen(false); setTimeout(() => { lsQuizStyle(); lsMathRender(); }, 0); });
-  addEventListener('storage', e => { if (e.key === 'tfq-v1') lsMathRender(); });
+  addEventListener('storage', e => { if (e.key === 'tfx-v1' || e.key === 'tfb-v1') lsMathRender(); });
   addEventListener('load', () => { show(); lsStatRender(); lsBookPaint(); });
 })();

@@ -5,7 +5,7 @@
 const LEARN_SRC = {
   en: { name: '🔤 영어', list: [{ id: 'gq2', name: '✏️ 영어 퀴즈', att: 'gq2-att', state: 'gq2-state', bank: ['quiz/bank.js', 'quiz/bank2.js'], open: '#quiz',
     units: () => (window.BANK || []).map(u => ({ id: u.id, name: u.name, freq: (window.FREQ || {})[u.id] || (typeof QZ_GICHUL !== 'undefined' && QZ_GICHUL[u.id] ? QZ_GICHUL[u.id][1] : 1) })), qinfo: qid => lsQinfo(qid) }] },
-  ma: { name: '📐 수학', list: [{ id: 'mq', name: '📐 미분학 공식 카드', att: 'mq-att', state: 'mq-state', open: '#mathq', wrongBtn: false,
+  ma: { name: '📐 수학', list: [{ id: 'mq', name: '📐 미분학 공식 카드 (예전 퀴즈)', past: true, att: 'mq-att', state: 'mq-state',
     units: () => (typeof MQ_UNITS === 'undefined' ? [] : MQ_UNITS.map(u => ({ id: u.id, name: u.name, freq: 1 }))),
     qinfo: qid => { const m = /^(M\d+)-(\d+)$/.exec(qid || ''), u = m && typeof MQ_UNITS !== 'undefined' && MQ_UNITS.find(x => x.id === m[1]), c = u && u.c[+m[2]]; return c ? { t: c[0] } : null; } }] },
 };
@@ -24,19 +24,19 @@ function lsCatGoalRows() {
   return LS_CATS.map(c => { const [r, t] = acc[c] || [0, 0], p = t ? Math.round(r / t * 100) : null; return { c, goal: G[c], p, t, under: t >= LS_GOAL_MIN && p < G[c] }; });
 }
 // 📗 수학 공식 노트(수학 학습기, feat-mathnote.js)를 수학 칸 맨 위에
-LEARN_SRC.ma.list.unshift({ id: 'tfq', name: '📗 공식 노트', open: '#mathq', wrongBtn: false, load: lsTfq, units: () => MN_BOOKS_LS.map(([k, n]) => ({ id: k, name: n, freq: 1 })) });
-// 수학 공식 노트(tfq-v1, feat-mathnote.js)를 퀴즈 기록 모양으로 바꿔 읽음: 회차 = 학습기 '최근 풀이', 단원 = 권, 통과 = 권 공식을 다 풀어 보고 정답률 80% 이상
-const MN_BOOKS_LS = typeof MN_BOOKS !== 'undefined' ? MN_BOOKS : [['df', '미분학'], ['in', '적분학'], ['sr', '급수'], ['la', '선형대수'], ['mv', '다변수미적분'], ['em', '공학수학']];
+LEARN_SRC.ma.list.unshift({ id: 'tfq', name: '📗 공식 노트 (예전 퀴즈)', past: true, load: lsTfq, units: () => MN_BOOKS_LS.map(([k, n]) => ({ id: k, name: n, freq: 1 })) });
+// 수학 퀴즈는 12-27에 없앰: 예전 기록(tfq-v1)만 퀴즈 기록 모양으로 바꿔 읽음: 회차 = 학습기 '최근 풀이', 단원 = 권, 통과 = 권 공식을 다 풀어 보고 정답률 80% 이상
+const MN_BOOKS_LS = [['df', '미분학'], ['in', '적분학'], ['sr', '급수'], ['la', '선형대수'], ['mv', '다변수미적분'], ['em', '공학수학']];
+const MN_OLD_TOTAL = { df: 26, in: 31, sr: 17, la: 24, mv: 27, em: 23 };   // 퀴즈를 풀던 때의 권별 공식 수
 function lsTfq() {
   const R = lsRead('tfq-v1') || {}, s = R.s || {}, nm = Object.fromEntries(MN_BOOKS_LS);
   const MODE_NM = { day: '📅 오늘 10개 복습', pair: '🔀 헷갈리는 짝' };   // 학습기 판 1797224341~ 새 풀이 방식(bk는 'all')
   const att = (R.log || []).filter(l => l && l.d).map(l => ({ ts: l.d, unit: MODE_NM[l.mode] ? l.mode : l.bk, unitName: MODE_NM[l.mode] || (l.bk === 'all' ? '전체 섞기' : nm[l.bk] || l.bk),
     mode: l.mode === 'wrong' ? 'wrong' : 'test', counted: l.mode !== 'flash', score: +l.ok || 0, total: +l.n || 0 })).filter(a => a.total);
-  const ids = typeof MN_IDS !== 'undefined' && MN_IDS ? MN_IDS : null, progress = {};
+  const progress = {};
   MN_BOOKS_LS.forEach(([k]) => {
     const mine = Object.keys(s).filter(id => id.slice(0, 2).toLowerCase() === k), c = mine.reduce((a, id) => a + (s[id].c || 0), 0), w = mine.reduce((a, id) => a + (s[id].w || 0), 0);
-    const total = ids ? ids.filter(id => id.slice(0, 2).toLowerCase() === k).length : Infinity;
-    progress[k] = { passed: mine.length >= total && c + w > 0 && c / (c + w) >= .8 };
+    progress[k] = { passed: mine.length >= MN_OLD_TOTAL[k] && c + w > 0 && c / (c + w) >= .8 };
   });
   const unitRate = {};   // 권별 정답률은 공식별 기록(s)으로: '전체' 섞어 푼 것도 권마다 나눠 셈
   MN_BOOKS_LS.forEach(([k]) => { let c = 0, w = 0; Object.keys(s).forEach(id => { if (id.slice(0, 2).toLowerCase() === k) { c += s[id].c || 0; w += s[id].w || 0; } }); if (c + w) unitRate[k] = Math.round(c / (c + w) * 100); });
@@ -120,6 +120,7 @@ const lsMD = ts => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.get
 
 function lsSourceHtml(src) {
   const S = lsStats(src);
+  if (src.past && !S.U.some(u => u.tries.length || u.rate != null) && !S.recent.length) return '';   // 안 풀어 본 예전 퀴즈는 칸도 안 보임
   if (!S.recent.length && !S.U.some(u => u.tries.length)) return `<div class="card"><h2>${src.name} 기록</h2><p class="ls-empty">아직 푼 기록이 없어요.</p><button class="ls-go" data-open="${src.open}">풀러 가기</button></div>`;
   const passPct = f => Math.min(S.set.count, S.set.pass + (f >= 3 ? 1 : 0)) / S.set.count * 100;
   const rows = (src.top ? S.U.slice(0, src.top) : S.U).map(u => {   // top: 약한 것 몇 개만
@@ -153,19 +154,27 @@ function lsSourceHtml(src) {
     <h3 class="ls-h">${S.cats.length ? "문법 이론 " : ""}${src.top ? `약한 챕터 ${src.top}개` : "단원별 정답률"} <small>세로선 = 통과 기준 · 누르면 회차</small></h3>${rows}
     ${wk ? `<h3 class="ls-h">약점 <small>유형·난이도별 정답률</small></h3>${wk}` : ''}
     ${hint ? `<div class="ls-hint">${hint}</div>` : ''}
-    <div class="ls-btns"><button class="ls-go" data-open="${src.open}">퀴즈 열기</button>${S.wrong && src.wrongBtn !== false ? `<button class="ls-go ls-sub" data-open="${src.open}">오답 ${S.wrong}개 다시 풀기</button>` : ''}</div>
+    ${src.past ? '' : `<div class="ls-btns"><button class="ls-go" data-open="${src.open}">퀴즈 열기</button>${S.wrong && src.wrongBtn !== false ? `<button class="ls-go ls-sub" data-open="${src.open}">오답 ${S.wrong}개 다시 풀기</button>` : ''}</div>`}
     <div class="ls-foot">평균은 시험 풀이만(연습·오답노트 다시 풀기 빼고) · 날짜는 새벽 5시 기준 · 기록은 이 폰에만</div></div>`;
 }
 
+function lsNotesHtml() {
+  if (typeof mnNotes !== 'function') return '';
+  const n = mnNotes();
+  return `<div class="card"><h2>📝 수학 오답 노트</h2>
+    <div class="ls-kpis"><div><b class="${n.due ? 'ls-bad' : ''}">${n.due}</b><span>오늘 다시 풀기</span></div><div><b>${n.open}</b><span>남은 오답</span></div><div><b>${n.done}</b><span>끝낸 오답</span></div></div>
+    <div class="ls-btns"><button class="ls-go" data-notes>오답 노트 열기</button></div></div>`;
+}
 function renderLearnStats() {
   const box = document.getElementById('learnBody'); if (!box) return;
   const subj = LEARN_SRC[localStorage.getItem('yp-learn-subj')] ? localStorage.getItem('yp-learn-subj') : 'en', g = LEARN_SRC[subj];
   g.list.filter(x => x.bank).forEach(lsLoadBank);
   const seg = `<div class="seg small ls-seg">${Object.entries(LEARN_SRC).map(([k, v]) => `<button data-ls="${k}" class="${k === subj ? 'on' : ''}">${v.name}${v.list.length ? '' : ' <small>(곧)</small>'}</button>`).join('')}</div>`;
-  box.innerHTML = seg + (g.list.length ? g.list.map(lsSourceHtml).join('') : `<div class="card"><p class="ls-empty">${g.name.slice(3)} 퀴즈는 곧 추가돼요.</p></div>`);
+  box.innerHTML = seg + (subj === 'ma' ? lsNotesHtml() : '') + (g.list.length ? g.list.map(lsSourceHtml).join('') : `<div class="card"><p class="ls-empty">${g.name.slice(3)} 퀴즈는 곧 추가돼요.</p></div>`);
   box.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => { localStorage.setItem('yp-learn-subj', b.dataset.ls); renderLearnStats(); });
   box.querySelectorAll('.ls-row[data-u]').forEach(b => b.onclick = () => { lsOpenUnit = lsOpenUnit === b.dataset.u ? null : b.dataset.u; renderLearnStats(); });
   box.querySelectorAll('.ls-cat[data-cat]').forEach(b => b.onclick = () => { if (typeof quizOpenCat === 'function') quizOpenCat(b.dataset.cat); else location.hash = 'quiz'; });
+  box.querySelectorAll('[data-notes]').forEach(b => b.onclick = () => { if (typeof mnGo === 'function') mnGo('notes'); });
   box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { location.hash = b.dataset.open.slice(1); });
 }
 
@@ -178,4 +187,4 @@ function renderLearnStats() {
 })();
 window.addEventListener('load', renderLearnStats);
 window.addEventListener('hashchange', () => { if (location.hash === '#stats') renderLearnStats(); });
-window.addEventListener('storage', e => { if (e.key && /^(gq2|mq|tfq)-/.test(e.key)) renderLearnStats(); });
+window.addEventListener('storage', e => { if (e.key && /^(gq2|mq|tfq|tfx)-/.test(e.key)) renderLearnStats(); });

@@ -4,7 +4,7 @@
   quiz/catmap.json     도서 → 과목 칸 (📒 퀴즈 기록, js/learn-stats.js)
   quiz/idiomlist.json  숙어 3권 단원 요약(items) + 숙어·어휘 도서 이름·단원(books) + 어휘 칸 요약(vitems)
                        → js/feat-roadmap.js 어휘·숙어 카드. 예전엔 앱이 v5data.js(629KB)·idioms.js(91KB)를 받아 읽었음
-  mathquiz/ids.json    수학 공식 ID 목록 → js/feat-mathnote.js (예전엔 mathquiz/index.html 86KB를 받아 읽었음)
+  mathquiz/ids.json    수학 공식 ID·과목·묶음 목록 → js/feat-mathnote.js·feat-list.js (예전엔 mathquiz/index.html 86KB를 받아 읽었음)
 node 가 있어야 함. sync_quiz.py·sync_mathquiz.py 가 부르고, 혼자 돌려도 됨:  python tools/make_lists.py
 """
 from __future__ import annotations
@@ -55,17 +55,18 @@ def quiz_lists() -> None:
 
 
 def math_ids() -> None:
+    """공식 ID + 과목·묶음 목록 → js/feat-list.js·feat-mathnote.js 가 씀."""
     f = MATH / "index.html"
     if not f.exists():
         return
-    t = f.read_text(encoding="utf-8")
-    m = t.split('id="data">', 1)
+    m = f.read_text(encoding="utf-8").split('<script type="application/json" id="data">', 1)
     if len(m) < 2:
-        print("  (수학 공식 ID 목록은 못 만듦)")
+        print("  (수학 공식 목록은 못 만듦)")
         return
-    ids = [l.split("@@")[0] for l in m[1].split("</script>", 1)[0].strip().split("\n")]
-    ids = [x for x in ids if re.fullmatch(r"[A-Z]{2}-\d\d", x)]
-    write(MATH / "ids.json", json.dumps({"ids": ids}, separators=(",", ":")))
+    books = json.loads(m[1].split("</script>", 1)[0])["books"]
+    ids = [x["id"] for b in books for c in b["chapters"] for x in c["items"]]
+    toc = [[b["id"], b["name"], [[c["no"], c["name"], c["c"], len(c["items"])] for c in b["chapters"]]] for b in books]
+    write(MATH / "ids.json", json.dumps({"ids": ids, "books": toc}, ensure_ascii=False, separators=(",", ":")))
 
 
 if __name__ == "__main__":

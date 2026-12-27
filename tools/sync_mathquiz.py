@@ -53,8 +53,8 @@ def main() -> int:
         return 2
     raw = src.read_bytes()
     html = raw.decode("utf-8")
-    # 앱 연결이 기대는 것: 기록 키 tfq-v1, 문항 <script id="data">, 권 이름 표 BK
-    need = ["'tfq-v1'", 'id="data"', "const BK=", "R.wrong", "R.log"]
+    # 앱 연결이 기대는 것: 마지막 본 곳 키 tfb-v1, 공식 <script id="data">(JSON), 수식 표 window.FORMULAS
+    need = ["'tfb-v1'", '<script type="application/json" id="data">', "window.FORMULAS"]
     miss = [n for n in need if n not in html]
     vers = set(CDN.findall(html))
     if miss or vers - {KATEX_VER}:
@@ -87,7 +87,7 @@ def main() -> int:
     import make_lists
     make_lists.math_ids()   # mathquiz/ids.json: 앱이 공식 수를 셀 때 큰 index.html 대신 받음
     kst = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M KST")
-    n = len([l for l in html.split('<script type="text/plain" id="data">', 1)[1].split("</script>", 1)[0].strip().splitlines() if "@@" in l])
+    n = len(json.loads((DEST / "ids.json").read_text(encoding="utf-8"))["ids"])
     meta = {"artifact": f"https://claude.ai/artifact/{SLUG}", "version": version, "synced": kst, "formulas": n,
             "sha256": {n: hashlib.sha256(b).hexdigest() for n, b in raws.items()}}
     meta_f.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
