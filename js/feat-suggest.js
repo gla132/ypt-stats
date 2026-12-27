@@ -58,6 +58,7 @@ function sgFor(d, items) {
   const put = r => { if (r && !out[r.part].some(x => x.title === r.title)) out[r.part].push(r); };
   const safe = fn => { try { fn(); } catch (e) { console.warn('sgFor', e); } };
   if (!isRest(end)) safe(() => sgQuizRows(end).forEach(put));
+  if (!isRest(end) && typeof lkMathRows === 'function') safe(() => lkMathRows().forEach(put));   // 틀린 수학 공식·유형
   // 할 일 제안(plan.js buildSuggestions): 중요한 것부터
   let plan = [];
   safe(() => { plan = (buildSuggestions(d).out[end] || []).filter(x => x.kind !== 'rep' && x.why !== '진도표' && !have.has(x.title)); });
@@ -115,5 +116,5 @@ function sgDraw(sec, part, rows, note, d) {
 // 함정 이름(quiz/bank.js)은 조금 늦게 읽히고, 학습기 기록은 풀 때마다 바뀜 → 할 일 다시 그림
 function sgRefresh() { if (typeof data !== 'undefined' && data && typeof renderTodayList === 'function') renderTodayList(data); }
 window.addEventListener('load', () => setTimeout(sgRefresh, 1800));
-window.addEventListener('storage', e => { if (e.key && /^(gq2-|yp-qz-hot|yp-idiom)/.test(e.key)) sgRefresh(); });
+window.addEventListener('storage', e => { if (e.key && /^(gq2-|yp-qz-hot|yp-idiom|tfx-v1|tfq-v1)/.test(e.key)) sgRefresh(); });
 window.addEventListener('hashchange', () => { if (location.hash.slice(1) === 'todo') sgRefresh(); });

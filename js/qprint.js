@@ -12,18 +12,22 @@
   const preById = {}; (W.PREUNITS || []).forEach(u => { preById[u.id] = u; });
   const bookOf = id => (W.BOOKS || []).find(b => b.id === id);
   const subSecs = id => ((W.SUBS || {})[id] || []).map((s, i) => ({ id: 's' + i, name: s.name, q: s.q || [] }));
+  // 채점 기록용 문항 id: 학습기와 같은 규칙 (U1-g3 · U1-r0 · 단원-s0q2 · U1-t0q1)
+  const QID = new Map();
+  const tagQ = (q, id) => { if (q) QID.set(q, id); return q; };
 
   function gramUnits() {
     return (W.BANK || []).map(u => {
       const secs = [];
+      (u.g || []).forEach((q, i) => tagQ(q, `${u.id}-g${i}`)); (u.r || []).forEach((q, i) => tagQ(q, `${u.id}-r${i}`));
       const g = (u.g || []).filter((_, i) => !RET.has(`${u.id}-g${i}`));
       const r = (u.r || []).filter((_, i) => !RET.has(`${u.id}-r${i}`));
       if (g.length) secs.push({ id: 'g', name: '기본 문항 (빈칸·틀린 곳)', q: g });
       if (r.length) secs.push({ id: 'r', name: '구문 문항 (해석·구조)', q: r });
-      subSecs(u.id).forEach(s => secs.push(s));
-      const th = ((W.THEORYB || {})[u.id] || []).flatMap(s => s.quiz || []);
+      subSecs(u.id).forEach((s, k) => { s.q.forEach((q, i) => tagQ(q, `${u.id}-s${k}q${i}`)); secs.push(s); });
+      const th = ((W.THEORYB || {})[u.id] || []).flatMap(s => (s.quiz || []).map((q, i) => tagQ(q, `${u.id}-t${s.sub}q${i}`)));
       if (th.length) secs.push({ id: 't', name: '이론 퀴즈 (O/X·빈칸)', q: th });
-      return { id: u.id, name: `${u.id} ${u.name}`, secs };
+      return { id: u.id, name: `${u.id} ${u.name}`, secs, bid: 'kimyoung' };
     });
   }
   function bookUnits(ids) {
@@ -33,8 +37,10 @@
       (b.units || []).forEach(uid => {
         const u = preById[uid]; if (!u) return;
         let secs = subSecs(uid);
+        secs.forEach((s, k) => s.q.forEach((q, i) => tagQ(q, `${uid}-s${k}q${i}`)));
+        (u.g || []).forEach((q, i) => tagQ(q, `${uid}-g${i}`));
         if (!secs.length && (u.g || []).length) secs = [{ id: 'g', name: '단원 문항', q: u.g }];
-        if (secs.length) out.push({ id: uid, name: `${uid} ${u.name}`, book: b.title, secs });
+        if (secs.length) out.push({ id: uid, name: `${uid} ${u.name}`, book: b.title, secs, bid: b.id });
       });
     });
     return out;
@@ -118,7 +124,7 @@
     CATS.forEach(c => c.units.forEach(u => u.secs.forEach(s => {
       if (!st.sel[sk(c.k, u.id, s.id)]) return;
       let q = s.q.slice(); if (max) q = q.slice(0, max);
-      if (q.length) groups.push({ cat: c.name, unit: u.name, sec: s.name, q });
+      if (q.length) groups.push({ cat: c.name, unit: u.name, uid: u.id, bid: u.bid, sec: s.name, q });
     })));
     return groups;
   }
@@ -130,7 +136,7 @@
     const opts = q[2] || [];
     if (NOSHUF.includes(q[0]) || opts.length < 3 || opts.some(o => /^\(?[A-D]\)?$/.test(String(o).replace(/<[^>]*>/g, '').trim()))) return q;
     const ord = shuffle(opts.map((_, i) => i));
-    return [q[0], q[1], ord.map(i => opts[i]), ord.indexOf(q[3]), q[4]];
+    return tagQ([q[0], q[1], ord.map(i => opts[i]), ord.indexOf(q[3]), q[4]], QID.get(q));
   }
   const isOX = q => q[2].length === 2 && q[2][0] === 'O' && q[2][1] === 'X';
   const ansText = q => isOX(q) ? q[2][q[3]] : (NUM[q[3]] || String(q[3] + 1));
@@ -151,6 +157,7 @@
     if (opt('shuf')) items = shuffle(items);
     if (opt('mix')) items = items.map(it => ({ g: it.g, q: mixChoices(it.q) }));
     const total = items.length;
+    shown = items;
     $('qpCount').textContent = `${total}문항`;
     $('qpPrint').disabled = !total;
     if (!total) { $('qpOut').innerHTML = `<p class="qp-empty">목차에서 단원이나 세부 목차를 고르면 여기에 문제지 미리보기가 나와요.</p>`; return; }
@@ -197,7 +204,51 @@
       </section>`;
   }
 
-  $('qpPrint').addEventListener('click', () => W.print());
+  // ── 📝 채점: 인쇄한 문제지(마지막 것)의 틀린 번호만 누르면 학습기 풀이 기록(gq2-att)에 넣음 → 📊 기록·약점·오답노트에 반영
+  const LAST = 'yp-qprint-last';
+  let shown = [];   // 지금 미리보기의 문항
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const strip = s => String(s == null ? '' : s).replace(/<[^>]*>/g, '');
+  function keep() {
+    if (!shown.length) return;
+    const items = shown.map(({ g, q }) => ({ qid: QID.get(q), uid: g.uid, unit: g.unit, bid: g.bid, type: q[0], question: strip(q[1]), answer: strip(q[2][q[3]]), explain: strip(q[4]) })).filter(x => x.qid);
+    try { localStorage.setItem(LAST, JSON.stringify({ ts: Date.now(), items })); } catch (e) { console.warn(e); }
+    wrong.clear(); drawGrade();
+  }
+  const wrong = new Set();
+  function drawGrade() {
+    const box = $('qpGrade'), L = read(LAST, null);
+    box.hidden = !L || !L.items || !L.items.length;
+    if (box.hidden) return;
+    const d = new Date(L.ts);
+    box.innerHTML = L.saved ? `<p>✅ ${d.getMonth() + 1}/${d.getDate()} 문제지 채점을 기록에 넣었어요 (${L.saved}).</p>` :
+      `<p><b>📝 채점</b> ${d.getMonth() + 1}/${d.getDate()}에 인쇄한 ${L.items.length}문항 · <b>틀린 번호</b>만 누르세요</p>
+       <div class="qp-nums">${L.items.map((_, i) => `<button type="button" data-n="${i}" class="${wrong.has(i) ? 'on' : ''}" aria-pressed="${wrong.has(i)}">${i + 1}</button>`).join('')}</div>
+       <button type="button" class="qp-go" id="qpSave">${L.items.length - wrong.size}/${L.items.length}점으로 기록</button>`;
+  }
+  function saveGrade() {
+    const L = read(LAST, null); if (!L || L.saved) return;
+    const by = new Map();   // 단원마다 풀이 한 번
+    L.items.forEach((x, i) => (by.get(x.uid) || by.set(x.uid, []).get(x.uid)).push(Object.assign({ ok: !wrong.has(i) }, x)));
+    const att = read('gq2-att', []), ts = Date.now();
+    [...by.values()].forEach((list, n) => {
+      const score = list.filter(x => x.ok).length, x0 = list[0];
+      att.unshift({ ts: ts + n, unit: x0.uid, unitName: x0.unit.replace(x0.uid + ' ', ''), book: x0.bid, mode: 'test', paper: true, counted: true, score, total: list.length,
+        passed: score / list.length >= .8, answers: list.map(x => ({ qid: x.qid, ok: x.ok, my: null })),
+        wrong: list.filter(x => !x.ok).map(x => ({ qid: x.qid, type: x.type, question: x.question, my: '', answer: x.answer, explain: x.explain })) });
+    });
+    try { localStorage.setItem('gq2-att', JSON.stringify(att.slice(0, 300))); } catch (e) { console.warn(e); return; }
+    L.saved = `${L.items.length - wrong.size}/${L.items.length}`;
+    localStorage.setItem(LAST, JSON.stringify(L)); drawGrade();
+  }
+  $('qpGrade').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'qpSave') return saveGrade();
+    const n = +b.dataset.n; if (wrong.has(n)) wrong.delete(n); else wrong.add(n); drawGrade();
+  });
+  W.addEventListener('beforeprint', keep);
+  $('qpPrint').addEventListener('click', () => { keep(); W.print(); });
+  drawGrade();
 
   drawTabs(); drawTree(); build();
   W.qprintCats = CATS; // 테스트용

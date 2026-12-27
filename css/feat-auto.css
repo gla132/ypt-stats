@@ -1,6 +1,6 @@
 /* 🔗 저절로 된 일 (feat-auto.js) — 홈 '오늘 한눈에' 바로 아래 */
 .au-card h2 small { font-weight: 400; }
-body.in-page .au-card { display: none !important; }
+body.in-page .au-card, body.in-page #rmStage { display: none !important; }
 .au-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .au-row:last-child { border-bottom: 0; }
 .au-row .au-i { flex: none; width: 22px; text-align: center; }

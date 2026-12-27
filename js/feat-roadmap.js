@@ -492,7 +492,11 @@ let rmPastSel = '';
 function renderRmPast(d) {
   const box = rmBody('rmPast'); if (!box) return;
   const R = rmGet(), mine = R.schools.map(rmSchool).filter(Boolean), P = xGet('yp-rm-past', {}), yrs = [...Array(5)].map((_, i) => R.target - 5 + i);
-  if (!mine.length) { box.innerHTML = '<div class="empty">목표 학교를 고르면 학교 × 연도 칸이 생겨요.</div>'; return; }
+  if (!mine.length) {
+    box.innerHTML = '<div class="empty">목표 학교를 고르면 학교 × 연도 칸이 생겨요.</div><button class="btn" id="rmPastPick">🎓 편입에서 학교 고르기 ›</button>';
+    $('rmPastPick').onclick = () => { t5SetSub('goals', 'school'); location.hash = 'goals'; };
+    return;
+  }
   const cell = (s, y) => { const v = P[`${s.id}|${y}`]; return `<button class="rm-pc${v ? ' on' : ''}${rmPastSel === `${s.id}|${y}` ? ' sel' : ''}" data-pc="${s.id}|${y}">${v ? (v.s != null ? `${v.s}${v.max && v.max !== 100 ? '/' + v.max : ''}` : '✓') : ''}</button>`; };
   const n = Object.keys(P).filter(k => mine.some(s => k.startsWith(s.id + '|'))).length;
   const sv = rmPastSel && P[rmPastSel], [sid, sy] = rmPastSel.split('|');

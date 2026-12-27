@@ -178,7 +178,8 @@ def part_ux5(br):
         if theme=='dark':
             ok('4A 기간 버튼 숨김', E("document.getElementById('seg').offsetHeight")==0)
             ok('4A 위 숫자 칸 숨김', E("document.getElementById('keys-goals').offsetHeight")==0)
-            ok('4A 첫 카드 = 편입 단계', E("[...document.querySelectorAll('#page-goals > section')].find(s=>s.offsetHeight).id")=='rmStage')
+            ok('4A 편입 단계는 홈에 (편입 탭엔 없음)', E("!document.querySelector('#page-goals #rmStage') && document.getElementById('homeCard').parentNode.contains(document.getElementById('rmStage'))"))
+            ok('4A 기출 체크표는 학습 › 기출', E("!!document.querySelector('#page-study > #rmPast[data-sub=past]')"))
             t=E("document.querySelector('.ux5-gsum').textContent"); print('  ',t); ok('4A 목표 한 줄', '50%' in t or '%' in t)
             E("document.querySelector('.ux5-gsum').click()");pg.wait_for_timeout(300)
             ok('4A 누르면 목표 펼침', E("document.getElementById('goalBody').offsetHeight")>50)
@@ -186,7 +187,7 @@ def part_ux5(br):
             for s in ['school','sched','score']:
                 E(f"document.querySelector('#page-goals .t5-seg button[data-sub={s}]')?.click()");pg.wait_for_timeout(300)
             ok('4A 다른 칸에서도 기간 버튼 없음', E("document.getElementById('seg').offsetHeight")==0)
-            E("document.querySelector('#page-goals .t5-seg button[data-sub=stage]')?.click()");pg.wait_for_timeout(300)
+            E("document.querySelector('#page-goals .t5-seg button[data-sub=school]')?.click()");pg.wait_for_timeout(300)
             E("location.hash='#stats'");pg.wait_for_timeout(600)
             ok('기록 통계는 기간 N일 버튼 (B안)', E("document.querySelector('#lsStat [data-range]')?.offsetHeight")>0)
             E("location.hash='#goals'");pg.wait_for_timeout(600)

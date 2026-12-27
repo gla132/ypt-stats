@@ -79,3 +79,12 @@ body { margin: 0; font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo
   .qp-page { padding: 8mm 6mm; font-size: 10pt; }
   .qp-body.cols { column-count: 1; }
 }
+
+/* 📝 채점 (화면에서만) */
+.qp-grade { margin-bottom: 10px; }
+.qp-grade[hidden] { display: none; }
+.qp-grade p { margin: 8px 0; font-size: 14px; }
+.qp-nums { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.qp-nums button { min-height: 44px; border: 1px solid #cfd4dc; background: #fff; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+.qp-nums button.on { background: #e5484d; border-color: #e5484d; color: #fff; }
+@media print { .qp-grade { display: none !important; } }

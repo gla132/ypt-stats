@@ -120,6 +120,9 @@ function auLec(d, L, S) {
   return ch || chS;
 }
 
+// 다른 파일(feat-link.js)이 덧붙이는 자동 동작: AU_MORE = 돌릴 함수, AU_UNDO = 종류별 되돌리기
+const AU_MORE = [], AU_UNDO = {};
+
 // ---- 되돌리기
 function auUndo(id) {
   const L = auLog(), S = auSt(), x = L.find(y => y.id === id); if (!x || x.x) return;
@@ -129,6 +132,7 @@ function auUndo(id) {
   else if (x.k === 'mood') { saveSet(x.u.prev); S.skip['mood'] = x.day; }
   else if (x.k === 'book') { const B = books(), b = B.find(z => z.id === x.u.id); if (b) { b.plan = x.u.plan; saveBooks(B); } S.skip['b:' + x.u.id] = x.day; }
   else if (x.k === 'lec') { const Lc = xGet('yp-lec', {}); if (Lc.per) { Lc.per[x.u.k] = x.u.per; xSet('yp-lec', Lc); } S.lec[x.u.k] = x.u.base; S.skip['l:' + x.u.k] = x.day; }
+  else if (AU_UNDO[x.k]) AU_UNDO[x.k](x, S);
   x.x = 1; auSave(L, S);
   if (data) render(data);
 }
@@ -190,7 +194,7 @@ function auRun(d) {
   auBusy = true;
   try {
     const L = auLog(), S = auSt(); let ch = false;
-    [auQuiz, auMood, auBooks, auLec].forEach(f => { try { ch = f(d, L, S) || ch; } catch (e) { console.warn(e); } });
+    [auQuiz, auMood, auBooks, auLec, ...AU_MORE].forEach(f => { try { ch = f(d, L, S) || ch; } catch (e) { console.warn(e); } });
     auSave(L, S);
     return ch;
   } finally { auBusy = false; }

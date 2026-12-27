@@ -12,9 +12,9 @@ const T5_ALIAS = {
 };
 const T5_SUBS = {
   todo: [['plan', '📝 할 일'], ['bk', '📚 교재·강의'], ['tt', '🗓️ 시간표']],
-  study: [['en', '🇬🇧 영어'], ['math', '➗ 수학']],
+  study: [['en', '🇬🇧 영어'], ['math', '➗ 수학'], ['past', '📄 기출']],
   stats: [['st', '통계'], ['pat', '패턴'], ['cal', '달력'], ['rank', '순위'], ['learn', '📒 공부']],
-  goals: [['stage', '단계'], ['school', '학교·기출'], ['sched', '일정'], ['score', '점수']],
+  goals: [['school', '학교'], ['sched', '일정'], ['score', '점수']],
 };
 const T5_NOSEG = { stats: ['cal', 'rank', 'learn'] };   // 기간(오늘·7일…) 고르기가 필요 없는 토글
 function t5Get() { try { return JSON.parse(localStorage.getItem('yp-t5')) || {}; } catch { return {}; } }
@@ -61,8 +61,12 @@ function t5Retag() {
   // 시험 시간 적응 · 컨디션과 공부 → 패턴 맨 아래 '더 보기' (⑥)
   ['secExam', 'secMood'].forEach(x => { const el = byId(x); if (el) { el.classList.add('t5-more'); el.dataset.ord = 28 + (x === 'secMood' ? .1 : 0); } });
   add(`<button class="t5-morebtn" id="t5PatMore" data-page="stats" data-sub="pat" data-ord="27.9"></button>`);
-  // 🎓 편입: 단계 · 학교·기출 · 일정 · 점수 (목표·디데이 플래너는 늘 보임)
-  tag(byId('rmStage'), 'goals', 'stage', 1); tag(byId('rmSchools'), 'goals', 'school', 2); tag(byId('rmPast'), 'goals', 'school', 2.1);
+  // 12-27: 편입 단계 카드 → 홈('오늘 한눈에' 아래), 학교 기출 체크표 → 학습 › 📄 기출
+  const stage = byId('rmStage'), home = byId('homeCard');
+  if (stage && home) { delete stage.dataset.page; home.after(stage); }
+  tag(byId('rmPast'), 'study', 'past', 6);
+  // 🎓 편입: 학교 · 일정 · 점수 (목표·디데이 플래너는 늘 보임)
+  tag(byId('rmSchools'), 'goals', 'school', 2);
   tag(byId('rmToeic'), 'goals', 'sched', 3); tag(byId('rmTerm'), 'goals', 'sched', 3.1); tag(byId('secScore'), 'goals', 'score', 4);
   ['goalCard', 'ddayCard'].forEach((x, i) => { const el = byId(x); if (el) el.dataset.ord = 8 + i; });
 }
