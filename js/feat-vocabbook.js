@@ -99,23 +99,37 @@ function vbUndo(h) {
   if (h.units.length || h.prev) vbDirty = true;
 }
 
-// 예전에 학습한 기록(yp-voc-st)을 처음 한 번만 교재에 반영. 오늘 분량으로는 세지 않고, 있는 체크는 지우지 않음
-function vbFill() {
-  if (!vcBase || xGet('yp-voc-bk', {}).filled) return;
-  const seen = xGet('yp-voc-seen', {});
+// 학습 기록(yp-voc-st)에 이미 있는데 교재·퀴즈 기록에 안 든 것을 저절로 맞춤 (앱을 열 때·학습을 닫을 때마다, 여러 번 해도 같은 결과)
+// - 퀴즈 기록: 아는·모르는 표시는 있는데 yp-voc-log에 없는 단어를 넣음. 날짜는 단어 통계(yp-voc-n)의 마지막 날, 없으면 오늘
+// - 교재: 1회독 중이고 아직 안 끝난 교재만, 단어를 다 넘긴 챕터를 체크로 맞춤(체크를 지우지는 않음). 오늘 분량으로는 세지 않음 → 다음 할 일 제안이 그 뒤 챕터부터 나옴
+function vbSync() {
+  if (!vcBase || typeof vcSt !== 'object') return;
+  const today = vbDay(), lim = addDays(today, -60);
+  const L = xGet('yp-voc-log', {}), N = (xGet('yp-voc-n', {}) || {}).w || {}, seen = xGet('yp-voc-seen', {});
+  let logChanged = false, seenChanged = false;
   Object.keys(VB_LINK).forEach(id => {
     const set = vbSet(id), st = vcSt[id]; if (!set || !st || !Object.keys(st).length) return;
-    const full = set.ch.map((ch, i) => vbChapterDone(ch, st) ? i + 1 : 0).filter(Boolean);
+    // 1) 퀴즈 기록 채우기
+    const have = new Set(); Object.keys(L).forEach(day => { if (L[day][id]) Object.keys(L[day][id]).forEach(k => have.add(k)); });
+    set.ch.forEach(ch => ch.w.forEach(w => {
+      const k = w[2] || vcKey(w), v = st[k]; if (!v || have.has(k)) return;
+      const d = N[id] && N[id][k] && N[id][k][4], day = d && d >= lim && d <= today ? d : today;
+      ((L[day] = L[day] || {})[id] = L[day][id] || {})[k] = [v === 'k' ? 1 : 0, ch.n]; logChanged = true;
+    }));
+    // 2) 교재 체크 맞추기
     let b = vbBook(set);
-    if (b && (b.round || 1) > 1) return;   // 이미 2회독 이상이면 예전 기록이 어느 회독인지 몰라 둠
-    seen[id] = { r: 1, k: Object.fromEntries(Object.keys(st).map(k => [k, 1])) };
-    if (!full.length) return;
+    if (b && ((b.round || 1) > 1 || b.done >= b.total)) return;   // 몇 회독째인지 모르는 예전 기록은 건드리지 않음
+    if (!seen[id] || seen[id].r !== 1) { if (seen[id]) return; seen[id] = { r: 1, k: {} }; }
+    Object.keys(st).forEach(k => { if (!seen[id].k[k]) { seen[id].k[k] = 1; seenChanged = true; } });
+    const full = set.ch.map((ch, i) => vbChapterDone(ch, st) ? i + 1 : 0).filter(Boolean); if (!full.length) return;
     b = vbBook(set, true); if (!b) return;
-    const B = books(), x = B.find(y => y.id === b.id), S = bkMarked(x);
-    full.forEach(u => S.add(u)); bkSetMarks(x, S); saveBooks(B); vbDirty = true;
+    const B = books(), x = B.find(y => y.id === b.id), M = bkMarked(x), miss = full.filter(u => u <= x.total && !M.has(u)); if (!miss.length) return;
+    miss.forEach(u => M.add(u)); bkSetMarks(x, M); saveBooks(B); vbDirty = true;
   });
-  xSet('yp-voc-seen', seen);
-  xSet('yp-voc-bk', Object.assign(xGet('yp-voc-bk', {}), { filled: 1 }));
+  if (logChanged) { Object.keys(L).forEach(k => { if (k < lim) delete L[k]; }); xSet('yp-voc-log', L); }
+  if (seenChanged) xSet('yp-voc-seen', seen);
+  if (logChanged || seenChanged) xSet('yp-voc-bk', Object.assign(xGet('yp-voc-bk', {}), { filled: 1 }));
+  if (logChanged) vbDirty = true;
 }
 function vbRefresh() {
   if (typeof renderLearnStats === 'function') renderLearnStats();
@@ -139,9 +153,9 @@ if (typeof vcMove === 'function') {
     try { if (h) vbUndo(h.vb); } catch (e) { console.error(e); }
   };
   const vbClose0 = vcClose;
-  vcClose = function () { vbClose0.apply(this, arguments); vcAfterPaint(() => { try { vbRefresh(); } catch (e) { console.error(e); } }); };
+  vcClose = function () { vbClose0.apply(this, arguments); vcAfterPaint(() => { try { vbSync(); vbRefresh(); } catch (e) { console.error(e); } }); };
   const vbLoaded0 = vcMarkQuiz;   // 단어장을 다 읽은 뒤 불림
-  vcMarkQuiz = function () { vbLoaded0.apply(this, arguments); try { vbFill(); vbRefresh(); } catch (e) { console.error(e); } };
+  vcMarkQuiz = function () { vbLoaded0.apply(this, arguments); try { vbSync(); vbRefresh(); } catch (e) { console.error(e); } };
 }
 
 // ---- 📒 퀴즈 기록 › 영어: 어휘 학습 (하루·단어장·챕터 = 한 회차, 점수 = 아는 단어 수)
@@ -171,4 +185,4 @@ addEventListener('DOMContentLoaded', () => {
       return Object.values(sum).sort((a, b) => a.s / a.t - b.s / b.t);
     } });
 });
-addEventListener('load', () => { try { vbFill(); vbRefresh(); } catch (e) { console.error(e); } });
+addEventListener('load', () => { try { vbSync(); vbRefresh(); } catch (e) { console.error(e); } });
