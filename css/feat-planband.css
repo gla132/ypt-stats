@@ -1,0 +1,34 @@
+/* 홈 시간 띠 계획·실제 + 통계 계획 실행률 */
+.pb { margin: 2px 0 6px; font-size: 12px; }
+.pb-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.pb-head b { font-size: 13px; }
+.pb-nav { min-width: 36px; min-height: 36px; background: var(--track); border: 0; border-radius: 8px; color: var(--ink); font-size: 16px; cursor: pointer; }
+.pb-nav:disabled { opacity: .35; }
+.pb-paint { margin-left: auto; min-height: 36px; padding: 0 12px; background: var(--track); border: 0; border-radius: 18px; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
+.pb-paint.on { background: var(--blue); color: #fff; }
+/* 홈 띠: 실제는 단색(진하게), 열면 연한 계획이 바닥에 */
+#strip { height: 28px; }
+#strip:not(.pb-multi) > i:not(.pbp) { background: #1F4FA8 !important; }
+[data-theme=dark] #strip:not(.pb-multi) > i:not(.pbp), :root:not([data-theme=light]) #strip:not(.pb-multi) > i:not(.pbp) { background: #1F4FA8 !important; }
+#strip > i.pbp { opacity: var(--pbop, .4); border-radius: 0; }
+#strip:not(.pb-pmulti) > i.pbp { background: #B7D0F7 !important; }  /* 계획 단색: 연한 블루 */
+#strip.pb-open > i:not(.pbp) { opacity: .9; }
+[data-theme=dark] #strip > i:not(.pbp), :root:not([data-theme=light]) #strip > i:not(.pbp) { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }  /* 실제도 살짝 투명해서 계획과 겹친 곳이 색으로 보임 */
+#strip.paint { height: 40px; outline: 2px dashed var(--blue); outline-offset: 2px; touch-action: none; cursor: crosshair; }
+.pb-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; text-decoration: none; z-index: 2; }
+.pb-sum { margin: 6px 0 2px; font-size: 12.5px; }
+.pb-msg { min-height: 0; margin: 0; font-size: 11px; }
+.pb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pb-chip { min-height: 36px; padding: 0 12px; background: var(--track); border: 1.5px solid transparent; border-radius: 18px; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.pb-chip i { width: 10px; height: 10px; border-radius: 50%; }
+.pb-chip.on { border-color: var(--blue); font-weight: 600; }
+.pb-grid { display: grid; grid-template-columns: 38px repeat(6, 1fr); gap: 2px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pb-grid b { font-weight: 400; font-size: 10.5px; color: var(--mute); line-height: 22px; white-space: nowrap; }
+.pb-grid u { display: block; height: 22px; background: var(--track); border-radius: 3px; text-decoration: none; }
+.pb-grid u.a { box-shadow: inset 0 -5px 0 #2fb36a; }
+.pb-note { font-size: 11px; margin: 6px 0 0; }
+.pb-col { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; color: var(--mute); } .pb-col button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--track); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; } .pb-col button.on { background: var(--ink); color: var(--card); }
+.pb-color { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--track); background: linear-gradient(90deg, #B7D0F7 50%, #1F4FA8 50%); cursor: pointer; padding: 0; }
+.pb-color.on { background: conic-gradient(#2fb36a 0 25%, #338ced 0 50%, #c46de0 0 75%, #c0602a 0); border-color: var(--ink); }
+.pb-color + .pb-paint { margin-left: 8px; }
+#strip.pb-multi > i.pbp { opacity: calc(var(--pbop, 1) * .4); }

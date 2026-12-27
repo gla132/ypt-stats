@@ -233,7 +233,7 @@ document.querySelectorAll('#ttSeg button, #myTtSeg button').forEach(b => b.oncli
 function saveTt(day, rows) {
   const all = ttSaved();
   all[day] = (rows || []).slice().sort((a, b) => a.s - b.s);   // 빈 배열 = 일부러 비운 날 (틀 자동 넣기 안 함)
-  Object.keys(all).filter(k => data && k < addDays(data.period.end, -30)).forEach(k => delete all[k]);
+  Object.keys(all).filter(k => data && k < addDays(data.period.end, -400)).forEach(k => delete all[k]);
   localStorage.setItem('yp-tt', JSON.stringify(all));
 }
 // 평일·주말 시간표 틀
