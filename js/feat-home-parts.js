@@ -80,15 +80,6 @@ function hpVocRecord() {   // 카드를 넘길 때마다: 이번 묶음에서 �
   });
   if (changed) vcPut('yp-voc-range', S);
 }
-function hpVocCard() {   // 어휘 시작 화면의 '다음 범위' 단추
-  const box = document.getElementById('vcBody'), start = box && box.querySelector('.vc-start[data-v="start"]');
-  if (!start || box.querySelector('.hp-vnext')) return;
-  const V = hpVocNext(); if (!V) return;
-  const rec = hpVocStore()[V.tab.id], times = rec && rec.read ? Math.max(0, ...V.last.map(n => rec.read[n] || 0)) : 0;
-  start.closest('#vcBody').querySelector('.vc-pick').insertAdjacentHTML('afterend', `<div class="hp-vbox"><small>지난번 ${hpRange(V.last)} 회독${times > 1 ? ` (${times}번째)` : ''}</small>
-    <button type="button" class="hp-vnext">▶ 다음 ${V.next.length}챕터 학습 · ${hpRange(V.next)} (${V.words}단어)${V.again ? ' · 처음부터 다시 회독' : ''}</button></div>`);
-  box.querySelector('.hp-vnext').onclick = e => { e.stopPropagation(); hpVocStart(); };
-}
 if (typeof vcStart === 'function') {
   const hpStart0 = vcStart;
   vcStart = function (cards, title, round) {
@@ -98,7 +89,7 @@ if (typeof vcStart === 'function') {
   const hpDraw0 = vcDraw;
   vcDraw = function () { const r = hpDraw0.apply(this, arguments); try { hpVocRecord(); } catch (e) { console.error(e); } return r; };
   const hpVc0 = vcRender;
-  vcRender = function () { const r = hpVc0.apply(this, arguments); try { hpVocCard(); hpVocHome(); } catch (e) { console.error(e); } return r; };
+  vcRender = function () { const r = hpVc0.apply(this, arguments); try { hpVocHome(); } catch (e) { console.error(e); } return r; };
 }
 
 // ---------- 학습 바로가기 ----------

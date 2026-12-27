@@ -129,15 +129,12 @@ function vcRender() {
     box.innerHTML = vcLoadFail ? '<p class="vc-empty">단어장을 불러오지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.</p><button class="vc-start" data-v="reload">다시 불러오기</button>' : '<p class="vc-empty">단어장을 불러오는 중…</p>';
     return;
   }
+  // 이어서 하기(하던 게 있을 때)와 목차 고르기만. 시작·독해 연습·담은 단어 지우기는 목차 고르기 안
   const P = vcPicked();
-  // 순서: 이어서 하기(있으면 항상 맨 위) → 챕터 시작 → 목차 고르기 → (독해 파트별을 골랐을 때만) 독해 연습
   box.innerHTML = `
     ${vcResumeBtn()}
-    <button class="vc-start" data-v="start" ${P.n ? '' : 'disabled'}>${vcStartText(P)}</button>
     <button class="vc-pick" data-v="pick"><span><b>목차 고르기</b><small>${P.parts.length ? vcEsc(P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ')) : '여러 목차를 골라 한 번에'}</small></span><em>›</em></button>
-    ${vcChosen().includes('read') ? vcReadBtn() : ''}
-    <button class="vc-resume" data-v="vxset">🔊 음성 ${vcOpt().voice ? '켜짐' : '꺼짐'} · 목소리 바꾸기</button>
-    ${vcMine() ? '<button class="vc-del" data-v="del">담은 단어 모두 지우기</button>' : ''}`;
+    <button class="vc-resume" data-v="vxset">🔊 음성 ${vcOpt().voice ? '켜짐' : '꺼짐'} · 목소리 바꾸기</button>`;
 }
 function vcClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -148,14 +145,13 @@ function vcClick(e) {
   if (v === 'vxset') { vxSheetOpen(); return; }
   if (!vcTab()) return;
   if (v === 'pick') vcPickOpen();
-  if (v === 'start') vcStartPicked();
   if (v === 'resume') vcResume();
-  if (v === 'del') {
-    if (!confirm('담은 단어를 모두 지울까요?')) return;
-    vcPut('yp-voc-sets', []);
-    localStorage.removeItem('yp-voc-ses');
-    vcRender(); vcMarkQuiz();
-  }
+}
+function vcDropMine() {
+  if (!confirm('담은 단어를 모두 지울까요?')) return;
+  vcPut('yp-voc-sets', []);
+  localStorage.removeItem('yp-voc-ses');
+  vcRender(); vcMarkQuiz();
 }
 
 // ---- 목차 고르기 전체 화면
@@ -207,7 +203,8 @@ function vcPickDraw() {
     ${vcResumeBtn()}
     <div class="vp-groups" role="group" aria-label="목차">${vcGroups().map(g => `<button data-v="group" data-id="${g.id}" role="checkbox" aria-checked="${on.includes(g.id)}" ${g.tabs.length ? '' : 'disabled'}><b>${g.name}</b><i></i><small>${vcEsc(g.sub)}</small></button>`).join('')}</div>
     <div class="vp-row"><span>고른 목차만 아래에 · 누른 채 끌면 여러 개</span>${tabs.length ? `<button data-v="all">${full ? '전체 풀기' : '전체 선택'}</button>` : ''}</div>
-    ${tabs.map(vcSection).join('') || '<p class="vc-empty">위에서 목차를 고르세요.</p>'}`;
+    ${tabs.map(vcSection).join('') || '<p class="vc-empty">위에서 목차를 고르세요.</p>'}
+    ${vcMine() && on.includes('mine') ? '<button class="vp-more" data-v="del">담은 단어 모두 지우기</button>' : ''}`;
   list.scrollTop = y;
   el.querySelector('.vp-foot').innerHTML = `
     ${P.parts.length ? `<div class="vp-chips">${P.parts.map(p => `<button data-v="clear" data-id="${vcEsc(p.tab.id)}" aria-label="${vcEsc(vcShort(p.tab, p.sel))} 빼기">${vcEsc(vcShort(p.tab, p.sel))} ✕</button>`).join('')}</div>` : ''}
@@ -225,6 +222,7 @@ function vcPickClick(e) {
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
   if (v === 'start') { vxUnlock(); vcStartPicked(); return; }
   if (v === 'resume') { vxUnlock(); vcResume(); return; }
+  if (v === 'del') { vcDropMine(); return; }
   if (b.classList.contains('vc-ch')) {   // 손가락·마우스는 아래 vcDrag가 처리, 여기는 키보드(Enter·Space)
     if (e.detail) return;
     const x = +b.dataset.n, sel = vcSel(tab);
