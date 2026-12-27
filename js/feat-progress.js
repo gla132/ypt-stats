@@ -9,7 +9,7 @@ function pgRows() {
     const b = typeof rmBook === 'function' ? rmBook(B, key) : null; if (!b) return null;
     return { ic, nm, sub: `${b.done}/${b.total}${(b.round || 1) > 1 ? ` · ${b.round}회독` : ''}`, p: pct(b.done, b.total), color };
   };
-  const rows = [one('🇬🇧', '문법 이론', 'kim-grammar', '#3b8df0'), one('📖', '30 CODE 구문독해', 'kim-code30', '#b95fd3'), one('🔤', '어휘 MD33000', 'md-33000', '#13a52b')];
+  const rows = [one('🇬🇧', '문법 이론', 'kim-grammar', subjectColor('문법')), one('📖', '30 CODE 구문독해', 'kim-code30', subjectColor('독해')), one('🔤', '어휘 MD33000', 'md-33000', subjectColor('단어'))];
   // 12-27 학습기 합치기: 학습기 목차의 분야별 성취도(gq2-catpct, 학습기가 목차를 그릴 때 저장)를 같은 줄에 붙임. 논리는 교재가 없어 따로 한 줄
   let cp = null; try { cp = (JSON.parse(localStorage.getItem('gq2-catpct')) || {}).p || null; } catch { cp = null; }
   if (cp) {
@@ -18,7 +18,7 @@ function pgRows() {
     if (cp['논리'] != null) rows.splice(2, 0, { ic: '🧩', nm: '논리 퀴즈', sub: `퀴즈 성취 ${cp['논리']}%`, p: cp['논리'], color: '#e0902b', go: 'study|en' });
   }
   const jh = B.filter(b => /^jh-/.test(b.toc || ''));
-  if (jh.length) { const d = jh.reduce((a, b) => a + b.done, 0), t = jh.reduce((a, b) => a + b.total, 0); rows.push({ ic: '➗', nm: '수학 THE 개념', sub: `${d}/${t}`, p: pct(d, t), color: '#c04f12' }); }
+  if (jh.length) { const d = jh.reduce((a, b) => a + b.done, 0), t = jh.reduce((a, b) => a + b.total, 0); rows.push({ ic: '➗', nm: '수학 THE 개념', sub: `${d}/${t}`, p: pct(d, t), color: subjectColor('수학') }); }
   const P = typeof xGet === 'function' ? xGet('yp-rm-past', {}) : {}, mine = (R.schools || []).map(s => typeof rmSchool === 'function' ? rmSchool(s) : null).filter(Boolean);
   if (mine.length) { const n = Object.keys(P).filter(k => mine.some(s => k.startsWith(s.id + '|'))).length, t = mine.length * 5; rows.push({ ic: '📄', nm: '기출 체크', sub: `${n}/${t}칸`, p: pct(n, t), color: '#a855f7' }); }
   else rows.push({ ic: '📄', nm: '기출 체크', sub: '학습 › 기출에서 학교 고르기', p: 0, color: '#a855f7', go: 'study|past' });

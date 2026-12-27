@@ -78,7 +78,7 @@ body.land .tg-cats span{grid-area:1/2/3/3;font-size:15.5px;font-weight:700;color
 body.land .tg-cats b{grid-area:2/3;font-size:12.5px;font-weight:500;color:var(--mut);text-align:right;line-height:1.3}
 body.land .tg-cats i{grid-area:1/3;align-self:end;height:7px;border-radius:4px;margin-bottom:3px}
 body.land .tg-cats i::after{background:var(--c)}
-.tg-cats button:nth-child(1){--c:#2474e5}.tg-cats button:nth-child(2){--c:#12909c}.tg-cats button:nth-child(3){--c:#9b4fd0}.tg-cats button:nth-child(4){--c:#1fa23a}
+.tg-cats button:nth-child(1){--c:${subjectColor('문법')}}.tg-cats button:nth-child(2){--c:#12909c}.tg-cats button:nth-child(3){--c:${subjectColor('독해')}}.tg-cats button:nth-child(4){--c:${subjectColor('단어')}}
 body.land .tg-resume{background:var(--card);color:var(--omr);border:1px solid var(--line);font-size:14.5px}
 body.full .tg-cats{gap:4px;background:var(--omr2);border-radius:14px;padding:4px}
 body.full .tg-cats button{border:0;background:transparent;border-radius:11px;padding:6px 8px 8px}

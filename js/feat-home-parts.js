@@ -1,10 +1,10 @@
 // 홈 C안(파트 동그라미) · 할 일 D안(파트 탭) · 어휘 '다음 범위 학습' (2026-12-27)
 // - 다른 파일의 함수는 감싸서 덧붙임. 저장 키: yp-voc-range {단어장탭:{last:[챕터], size, counted:[챕터], read:{챕터:회독수}}}
 const HP_PARTS = [
-  ['gram', '문법', '#3b8df0', /문법|영문법|grammar/i],
-  ['math', '수학', '#c04f12', /수학|미적|미분|적분|급수|선형|행렬|통계|공업/],
-  ['read', '독해', '#b95fd3', /독해|논리|구문|reading|30 ?code/i],
-  ['voca', '어휘', '#13a52b', /단어|어휘|숙어|voca/i],
+  ['gram', '문법', subjectColor('문법'), /문법|영문법|grammar/i],
+  ['math', '수학', subjectColor('수학'), /수학|미적|미분|적분|급수|선형|행렬|통계|공업/],
+  ['read', '독해', subjectColor('독해'), /독해|논리|구문|reading|30 ?code/i],
+  ['voca', '어휘', subjectColor('단어'), /단어|어휘|숙어|voca/i],
 ];
 const HP_ETC = ['etc', '기타', '#8a93a6'];
 function hpPartOf(it) {   // 과목 이름 먼저, 없으면 제목으로
