@@ -63,6 +63,12 @@
     for (const f of ['w', 'm', 'pre', 'nu', 'grp']) if (old && old[f] && nu[f] && typeof nu[f] === 'object') m[f] = { ...old[f], ...nu[f] };
     await vcPrivReq('readwrite', st => st.put(m, key));
   }
+  // 개인 단어장도 이미 넣어 둔 것을 지우지 않고 id 별로 합침(같은 id 는 새 것으로)
+  async function xfMergeSets(nu) {
+    let old = null; try { old = await vcPrivGet(); } catch (e) {}
+    const ids = new Set(nu.sets.map(x => x.id)), keep = old && Array.isArray(old.sets) ? old.sets.filter(x => x && !ids.has(x.id)) : [];
+    await vcPrivReq('readwrite', st => st.put({ ...nu, sets: [...keep, ...nu.sets] }, 'sets'));
+  }
   // 내 교재 묶음(kind ypt-my-books): 개인 단어장만 이 폰(IndexedDB)에 넣음. 다른 기록은 건드리지 않음
   function xfAskBooks(B) {
     const an = antoN(B.anto), et = antoN(B.etym), sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0);
@@ -73,7 +79,7 @@
     document.body.appendChild(el);
     el.querySelector('#xfNo').onclick = el.querySelector('.xf-shade').onclick = () => el.remove();
     el.querySelector('#xfYes').onclick = async () => {
-      try { if (sets.length) await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); if (an) await xfMerge('anto', B.anto); if (et) await xfMerge('etym', B.etym); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
+      try { if (sets.length) await xfMergeSets(B.vocab); if (an) await xfMerge('anto', B.anto); if (et) await xfMerge('etym', B.etym); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
       location.reload();
     };
   }
