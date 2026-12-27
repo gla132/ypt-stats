@@ -46,12 +46,31 @@ async function vxBlob(idx, ref) {
   while (vxUrls.size > 40) { const [k, old] = vxUrls.entries().next().value; vxUrls.delete(k); if (old !== vxAudio.src) URL.revokeObjectURL(old); }
   return u;
 }
+// ---- 이 폰에만 넣은 교재 단어 음성(홈 '한 번에 넣기' → IndexedDB yp-vocpriv 'vo|세트|단어'): 있으면 영어 읽기에 이것을 먼저 씀
+const vxPrivHas = new Map();   // 세트 id → 음성이 들어 있는지
+async function vxPrivBlob(card) {
+  try {
+    if (typeof vcPrivReq !== 'function' || !card || !card.s) return null;
+    if (!vxPrivHas.has(card.s)) vxPrivHas.set(card.s, vcPrivReq('readonly', st => st.get('vo|' + card.s)).then(m => !!(m && m.n), () => false));
+    if (!await vxPrivHas.get(card.s)) return null;
+    const key = 'p:' + card.s + '|' + card.t.toLowerCase();
+    if (vxUrls.has(key)) { const u = vxUrls.get(key); vxUrls.delete(key); vxUrls.set(key, u); return u; }
+    const buf = await vcPrivReq('readonly', st => st.get(`vo|${card.s}|${card.t.toLowerCase()}`));
+    if (!buf) return null;
+    const u = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+    vxUrls.set(key, u);
+    while (vxUrls.size > 40) { const [k, old] = vxUrls.entries().next().value; vxUrls.delete(k); if (old !== vxAudio.src) URL.revokeObjectURL(old); }
+    return u;
+  } catch (e) { return null; }
+}
 // 곧 읽을 카드의 묶음·조각을 미리 준비. 첫 카드의 묶음이 오면 바로 끝나고(→ 읽기 시작), 나머지는 한가할 때 만듦
 async function vxWarm(cards) {
-  const idx = await vxIndex(); if (!idx || !cards.length) return;
+  if (!cards.length) return;
+  const priv = cards.map(c => vxPrivBlob(c));
+  const idx = await vxIndex(); if (!idx) { await priv[0]; return; }
   const refs = card => ['en', 'ko'].flatMap(lang => vxFind(idx.words[card.t.toLowerCase()], card, lang) || []);
   const first = refs(cards[0]);
-  if (first.length) await vxPack(idx, first[0][0]).catch(() => {});
+  await Promise.all([priv[0], first.length ? vxPack(idx, first[0][0]).catch(() => {}) : null]);
   const run = () => cards.forEach(c => refs(c).forEach(r => vxBlob(idx, r).catch(() => {})));
   window.requestIdleCallback ? requestIdleCallback(run, { timeout: 800 }) : setTimeout(run, 250);
 }
@@ -112,12 +131,12 @@ function vxSay(card, lang) {   // card {s,n,t,d}, lang 'en' | 'ko'
   vxStop();
   const run = vxRun;
   const tts = () => { if (run === vxRun) lang === 'en' ? vxTts(vxTextEn(card.t), 'en-US', run) : vxTts(vxTextKo(card.d), 'ko-KR', run); };
-  vxIndex().then(async idx => {
-    const refs = idx && vxFind(idx.words[card.t.toLowerCase()], card, lang);
+  vxBusy = true;   // 소리를 찾는 동안 자동 넘기기가 기다림
+  Promise.all([vxIndex(), lang === 'en' ? vxPrivBlob(card) : null]).then(async ([idx, mine]) => {
+    const refs = !mine && idx && vxFind(idx.words[card.t.toLowerCase()], card, lang);
     if (run !== vxRun) return;
-    if (!refs) return tts();
-    vxBusy = true;
-    const blobs = await Promise.all(refs.map(r => vxBlob(idx, r)));
+    if (!mine && !refs) { vxBusy = false; return tts(); }
+    const blobs = mine ? [mine] : await Promise.all(refs.map(r => vxBlob(idx, r)));
     if (run !== vxRun) return;
     // 카드가 넘어가고 뒤집히는 움직임이 먼저 그려진 뒤에 소리를 시작 (소리 시작이 움직임을 붙잡지 않게)
     const go = () => { if (run === vxRun) { vxBusy = false; vxPlayBlobs(blobs, run, tts); } };

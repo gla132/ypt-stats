@@ -54,17 +54,34 @@
     const out = new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
     return await out.text();
   }
+  // 교재 단어 음성 {id:'MD33000 빈출어', clips:{단어(소문자): MP3 base64}} → 이 폰 IndexedDB(yp-vocpriv)에 'vo|세트|단어' 마다 따로 저장(재생할 때 한 조각씩만 읽음). 공개 저장소·백업 파일에는 넣지 않음
+  const voiceN = v => v && typeof v.id === 'string' && v.clips && typeof v.clips === 'object' ? Object.keys(v.clips).length : 0;
+  async function voicePut(v) {
+    const db = await vcPrivDB();
+    try {
+      await new Promise((res, rej) => {
+        const t = db.transaction('kv', 'readwrite'), st = t.objectStore('kv');
+        for (const [w, b64] of Object.entries(v.clips)) {
+          const bin = atob(b64), u = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          st.put(u.buffer, `vo|${v.id}|${w}`);
+        }
+        st.put({ n: voiceN(v) }, `vo|${v.id}`);
+        t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error);
+      });
+    } finally { db.close(); }
+  }
   // 내 교재 묶음(kind ypt-my-books): 개인 단어장만 이 폰(IndexedDB)에 넣음. 다른 기록은 건드리지 않음
   function xfAskBooks(B) {
-    const an = antoN(B.anto), sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0);
+    const an = antoN(B.anto), sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0), vo = voiceN(B.voice);
     const el = document.createElement('div'); el.id = 'xfAsk';
     el.innerHTML = `<div class="xf-shade"></div><div class="xf-sheet" role="dialog" aria-modal="true"><h3>교재 묶음을 확인했어요</h3><p class="d">이 폰에만 저장돼요. 학습 기록은 그대로 두고 교재 자료만 넣어요.</p>
-      ${sets.length ? `<div class="xf-row"><span>개인 단어장</span><span>✓ ${sets.length}권 · ${words.toLocaleString()}단어</span></div>` : ''}${an ? `<div class="xf-row"><span>교재 반의어</span><span>✓ ${an.toLocaleString()}단어</span></div>` : ''}
+      ${sets.length ? `<div class="xf-row"><span>개인 단어장</span><span>✓ ${sets.length}권 · ${words.toLocaleString()}단어</span></div>` : ''}${vo ? `<div class="xf-row"><span>교재 단어 음성 (${esc(B.voice.id)})</span><span>✓ ${vo.toLocaleString()}단어</span></div>` : ''}${an ? `<div class="xf-row"><span>교재 반의어</span><span>✓ ${an.toLocaleString()}단어</span></div>` : ''}
       <div class="xf-two"><button class="btn" id="xfNo">취소</button><button class="btn primary" id="xfYes">넣기</button></div></div>`;
     document.body.appendChild(el);
     el.querySelector('#xfNo').onclick = el.querySelector('.xf-shade').onclick = () => el.remove();
     el.querySelector('#xfYes').onclick = async () => {
-      try { if (sets.length) await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); if (an) await vcPrivReq('readwrite', st => st.put(B.anto, 'anto')); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
+      try { if (sets.length) await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); if (an) await vcPrivReq('readwrite', st => st.put(B.anto, 'anto')); if (vo) await voicePut(B.voice); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
       location.reload();
     };
   }
@@ -73,7 +90,7 @@
     f.onchange = async () => {
       const file = f.files && f.files[0]; if (!file) return;
       let B; try { B = JSON.parse(await xfText(file)); } catch (e) { console.error('xf', e); B = null; }
-      if (B && B.kind === 'ypt-my-books' && typeof vcPrivOK === 'function' && (vcPrivOK(B.vocab) || antoN(B.anto))) { xfAskBooks(B); return; }
+      if (B && B.kind === 'ypt-my-books' && typeof vcPrivOK === 'function' && (vcPrivOK(B.vocab) || antoN(B.anto) || voiceN(B.voice))) { xfAskBooks(B); return; }
       if (!B || B.app !== 'ypt-stats' || typeof B.data !== 'object') { toast('이 앱의 백업 파일이 아니에요.'); return; }
       xfAsk(B);
     };
