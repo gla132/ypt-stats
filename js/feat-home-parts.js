@@ -54,32 +54,38 @@ function hpVocStart() {
   vcStart(un.length ? un : all, V.tab.label, 1);
   return true;
 }
-function hpVocRecord() {   // 카드를 넘길 때마다: 이번 묶음에서 끝까지 본 챕터를 적음
+function hpVocRecord() {   // 카드를 넘길 때마다: 이번 묶음에서 끝까지 본 챕터를 단어장마다 적음
   if (typeof vcS === 'undefined' || !vcS || !vcS.m) return;
-  const first = vcS.first || vcS.base, sets = new Set(first.map(id => id.split('\u0001')[0]));
-  const has = t => t && [...sets].every(s => t.sets.some(x => x.id === s));
-  const tab = has(vcTab()) ? vcTab() : vcTabs().find(has); if (!tab) return;
+  const first = vcS.first || vcS.base;
   if (!vcS.hpCh || vcS.hpCh.m !== vcS.m) {
     const map = new Map();
     vcSets().forEach(s => s.ch.forEach(c => c.w.forEach(w => map.set(vcId({ s: s.id, k: vcKey(w) }), c.n))));
     vcS.hpCh = { m: vcS.m, map };
   }
   const passed = new Set(vcS.round > 1 ? first : vcS.keys.slice(0, vcS.i));
-  const need = new Map();
-  first.forEach(id => { const n = vcS.hpCh.map.get(id); if (n != null) need.set(n, (need.get(n) ?? true) && passed.has(id)); });
-  const done = [...need].filter(x => x[1]).map(x => x[0]).sort((a, b) => a - b); if (!done.length) return;
-  const S = hpVocStore(), r = S[tab.id] || (S[tab.id] = { read: {} });
-  const fresh = done.filter(n => !(r.counted || []).includes(n)); if (!fresh.length) return;
-  r.read = r.read || {}; fresh.forEach(n => { r.read[n] = (r.read[n] || 0) + 1; });
-  r.counted = (r.counted || []).concat(fresh); r.last = r.counted.slice().sort((a, b) => a - b); r.size = need.size;
-  vcPut('yp-voc-range', S);
+  const bySet = new Map();   // 세트 id(=탭 id) → {챕터: 다 봤나}
+  first.forEach(id => {
+    const n = vcS.hpCh.map.get(id); if (n == null) return;
+    const set = id.split('\u0001')[0], need = bySet.get(set) || bySet.set(set, new Map()).get(set);
+    need.set(n, (need.get(n) ?? true) && passed.has(id));
+  });
+  const S = hpVocStore(); let changed = false;
+  bySet.forEach((need, set) => {
+    const done = [...need].filter(x => x[1]).map(x => x[0]).sort((a, b) => a - b); if (!done.length) return;
+    const r = S[set] || (S[set] = { read: {} });
+    const fresh = done.filter(n => !(r.counted || []).includes(n)); if (!fresh.length) return;
+    r.read = r.read || {}; fresh.forEach(n => { r.read[n] = (r.read[n] || 0) + 1; });
+    r.counted = (r.counted || []).concat(fresh); r.last = r.counted.slice().sort((a, b) => a - b); r.size = need.size;
+    changed = true;
+  });
+  if (changed) vcPut('yp-voc-range', S);
 }
 function hpVocCard() {   // 어휘 시작 화면의 '다음 범위' 단추
   const box = document.getElementById('vcBody'), start = box && box.querySelector('.vc-start[data-v="start"]');
   if (!start || box.querySelector('.hp-vnext')) return;
   const V = hpVocNext(); if (!V) return;
   const rec = hpVocStore()[V.tab.id], times = rec && rec.read ? Math.max(0, ...V.last.map(n => rec.read[n] || 0)) : 0;
-  start.closest('#vcBody').querySelector('.vc-tabs').insertAdjacentHTML('afterend', `<div class="hp-vbox"><small>지난번 ${hpRange(V.last)} 회독${times > 1 ? ` (${times}번째)` : ''}</small>
+  start.closest('#vcBody').querySelector('.vc-pick').insertAdjacentHTML('afterend', `<div class="hp-vbox"><small>지난번 ${hpRange(V.last)} 회독${times > 1 ? ` (${times}번째)` : ''}</small>
     <button type="button" class="hp-vnext">▶ 다음 ${V.next.length}챕터 학습 · ${hpRange(V.next)} (${V.words}단어)${V.again ? ' · 처음부터 다시 회독' : ''}</button></div>`);
   box.querySelector('.hp-vnext').onclick = e => { e.stopPropagation(); hpVocStart(); };
 }
