@@ -1,0 +1,77 @@
+/* 📚 어휘 학습 (js/feat-vocab.js) */
+.vc button, #vcStudy button { font: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vc-tabs { display: flex; gap: 4px; background: var(--track); border-radius: 14px; padding: 4px; overflow-x: auto; }
+.vc-tabs button { flex: 1 0 auto; min-height: 40px; border: 0; border-radius: 11px; background: none; padding: 0 10px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.vc-tabs button small { font-size: 12px; font-weight: 600; opacity: .75; }
+.vc-tabs button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.vc .vc-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: none; font-size: 14px; font-weight: 700; }
+.vc-switch i, .vs-menu i { flex: none; width: 40px; height: 24px; border-radius: 99px; background: var(--sw); position: relative; }
+.vc-switch i::after, .vs-menu i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: left .15s; }
+[aria-checked="true"] > i { background: var(--blue); }
+[aria-checked="true"] > i::after { left: 19px; }
+.vc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 8px; }
+.vc-hint { font-size: 12px; color: var(--mute); word-break: keep-all; }
+.vc .vc-all { flex: none; min-height: 36px; border: 1px solid var(--line); border-radius: 99px; background: none; padding: 0 12px; font-size: 13px; font-weight: 700; }
+.vc-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vc .vc-ch { position: relative; height: 46px; border: 1px solid var(--line); border-radius: 11px; background: none; font-weight: 800; overflow: hidden; touch-action: pan-y; }
+.vc .vc-ch[aria-pressed="true"] { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 30%, transparent); }
+.vc-ch i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--good); }
+.vc-dragging { user-select: none; -webkit-user-select: none; }
+.vc .vc-more, .vc .vc-del { display: block; width: 100%; min-height: 34px; border: 0; background: none; color: var(--mute); font-size: 13px; }
+.vc .vc-del { font-size: 12px; margin-top: 4px; }
+.vc-modes { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 7px; margin-top: 6px; }
+.vc .vc-modes button { min-height: 44px; border: 1px solid var(--line); border-radius: 13px; background: none; font-size: 14px; font-weight: 700; padding: 0 4px; }
+.vc .vc-modes button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+.vc .vc-start, #vcStudy .vc-start { display: block; width: 100%; min-height: 54px; margin-top: 8px; border: 0; border-radius: 15px; background: var(--blue); color: #fff; font-weight: 800; font-size: 16px; }
+.vc .vc-start:disabled { opacity: .45; cursor: default; }
+.vc .vc-resume, #vcStudy .vc-resume { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; background: none; font-weight: 700; font-size: 14px; }
+.vc-empty { color: var(--mute); line-height: 1.6; word-break: keep-all; }
+.vc-msg { font-size: 13px; color: var(--good); margin: 8px 0 0; }
+
+html.vc-lock, html.vc-lock body { overflow: hidden; }
+#vcStudy { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); overflow: hidden; overscroll-behavior: contain;
+  padding: calc(10px + env(safe-area-inset-top)) max(16px, calc((100vw - 560px) / 2)) calc(14px + env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vs-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.vs-top > button, .vs-top span { min-width: 96px; }
+.vs-top > button { text-align: left; }
+.vs-top span { display: flex; justify-content: flex-end; gap: 8px; }
+#vcStudy .vs-top button { min-width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--card); font-size: 18px; text-align: center; }
+#vcStudy .vs-top > button { margin-right: 52px; }
+#vcStudy .vs-top button[aria-pressed="true"] { background: var(--blue); }
+#vcStudy button:disabled { opacity: .35; cursor: default; }
+.vs-menu { position: absolute; right: max(16px, calc((100vw - 560px) / 2)); top: calc(58px + env(safe-area-inset-top)); z-index: 2; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 8px 30px #0006; }
+.vs-menu[hidden] { display: none; }
+#vcStudy .vs-menu button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 44px; border: 0; background: none; font-size: 14px; }
+.vs-bar { height: 5px; border-radius: 9px; background: var(--track); margin-top: 10px; overflow: hidden; }
+.vs-bar i { display: block; height: 100%; background: var(--blue); }
+.vs-count { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; font-weight: 800; }
+.vs-count .l, .vs-count .k { border: 1px solid currentColor; border-radius: 99px; padding: 4px 12px; }
+.vs-count .l { color: #ff9a3d; } .vs-count .k { color: var(--good); } .vs-count .order { color: var(--mute); font-weight: 600; }
+.vs-stage { flex: 1; min-height: 0; display: flex; padding: 14px 0 8px; touch-action: none; }
+.vs-card { flex: 1; min-width: 0; perspective: 1200px; cursor: grab; border-radius: 24px; will-change: transform; }
+.vs-card:active { cursor: grabbing; }
+.vs-card.in { animation: vsIn .16s ease-out; }
+@keyframes vsIn { from { opacity: 0; transform: scale(.96); } }
+.vs-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .28s; }
+.vs-card.flip .vs-inner { transform: rotateY(180deg); }
+.vs-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; text-align: center; }
+.vs-back { transform: rotateY(180deg); }
+.vs-word { font-size: 40px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; word-break: keep-all; }
+.vs-word.long { font-size: 27px; }
+.vs-face small { color: var(--mute); font-size: 14px; }
+.vs-face em { position: absolute; top: 22px; font-style: normal; font-size: 26px; font-weight: 800; }
+.go-k em { color: var(--good); left: 24px; } .go-l em { color: #ff9a3d; right: 24px; }
+.vs-help { margin: 0 0 8px; text-align: center; color: var(--mute); font-size: 12px; }
+.vs-btns { display: flex; justify-content: center; align-items: center; gap: 34px; }
+#vcStudy .vs-btns button { width: 66px; height: 66px; border: 1px solid var(--line); border-radius: 50%; background: var(--card); font-size: 26px; font-weight: 800; }
+#vcStudy .vs-btns .l { color: #ff9a3d; } #vcStudy .vs-btns .k { color: var(--good); } #vcStudy .vs-btns .u { width: 50px; height: 50px; font-size: 20px; }
+.vs-result { flex: 1; min-height: 0; overflow-y: auto; padding-top: 12px; touch-action: pan-y; }
+.vs-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.vs-sum div { background: var(--card); border-radius: 14px; padding: 12px 4px; text-align: center; font-size: 13px; color: var(--mute); }
+.vs-sum b { display: block; font-size: 26px; color: var(--ink); }
+.vs-sum .k b { color: var(--good); } .vs-sum .l b { color: #ff9a3d; }
+.vs-done { text-align: center; font-size: 20px; font-weight: 800; }
+.vs-result ul { list-style: none; margin: 14px 0 0; padding: 0; }
+.vs-result li { display: flex; gap: 12px; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.vs-result li span { text-align: right; color: var(--ink2); word-break: keep-all; }
+@media (prefers-reduced-motion: reduce) { .vs-inner { transition: none; } .vs-card.in { animation: none; } }
