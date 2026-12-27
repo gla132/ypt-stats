@@ -565,8 +565,8 @@ function vcStudyClick(e) {
   else if (v === 'size') { vcSetOpt({ size: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); vcFit(); }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
   else if (v === 'back' || v === 'voice') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
-  else if (v === 'say') { vxUnlock(); vcSayCard(); }
-  else if (v === 'sayw') vxSay(vcS.m.get(vcS.keys[+b.dataset.k]), 'en');
+  else if (v === 'say') { vxUnlock(); if (vxTalking()) vxStop(); else vcSayCard(); }   // 소리 나는 중에 다시 누르면 끔
+  else if (v === 'sayw') { if (vxTalking()) vxStop(); else vxSay(vcS.m.get(vcS.keys[+b.dataset.k]), 'en'); }
   else if (v === 'again') { const c = vcS.keys.map(k => vcS.m.get(k)).filter(x => vcStatus(x) === 'l'); vcStart(c, vcS.title, vcS.round + 1, vcS.first); }
   else if (v === 'reset') {
     const all = vcS.first || vcS.base;
