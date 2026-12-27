@@ -1,4 +1,4 @@
-/* 홈 C안 · 할 일 A안 (2026-12-27) */
+/* 홈 C안 · 할 일 D안 (2026-12-27) */
 .hp-parts { padding: 4px 0 8px; border-bottom: 1px solid var(--line); }
 .hp-circles { display: flex; justify-content: space-between; gap: 4px; }
 .hp-circles button { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -20,19 +20,23 @@
 .hp-more > summary small { font-size: 12px; color: var(--mute); }
 
 .hp-todo { margin: 4px 0; }
-.hp-sec { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-.hp-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 0; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; text-align: left; }
-.hp-h:disabled { cursor: default; opacity: .6; }
+.hp-tabs { display: flex; gap: 6px; }
+.hp-tabs button { flex: 1; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 0; font: inherit; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.hp-tabs span { font-size: 14px; white-space: nowrap; }
+.hp-tabs b { font-size: 16px; }
+.hp-tabs button[aria-selected="true"] { border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 9%, transparent); font-weight: 800; }
+.hp-tabs button:disabled { cursor: default; opacity: .5; }
+.hp-h { display: flex; align-items: center; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--line); }
 .hp-h i { width: 14px; height: 14px; border-radius: 4px; background: var(--c); flex: none; }
 .hp-h b { font-size: 16px; }
-.hp-h span { font-size: 14px; color: var(--mute); }
-.hp-h em { margin-left: auto; font-style: normal; font-size: 13px; color: var(--mute); }
-.hp-bar { height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
-.hp-bar i { display: block; height: 100%; background: var(--c); }
-.hp-sec:not(.open) > .hp-body, .hp-body > .hp-over { display: none; }
+.hp-h button { margin-left: auto; min-height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: var(--blue); border: 0; border-radius: 12px; cursor: pointer; }
+.hp-sec:not(.open), .hp-body > .hp-over { display: none; }
 .hp-body > .ti-row:not(.ux5-open):not(.done) > .tmv { display: inline-flex; min-height: 34px; align-items: center; }
 .hp-rest { width: 100%; min-height: 40px; font: inherit; font-size: 13px; color: var(--mute); background: none; border: 0; cursor: pointer; }
-#todayBody.hp-on > .gb-track, #todayBody.hp-on > .gb-text:first-child, #todayBody.hp-on > .td-est, #todayBody > .hp-hide { display: none; }
+#todayBody.hp-on > .gb-track, #todayBody.hp-on > .gb-text:first-child { display: none; }
+
+/* D안: 할 일 위 칩·안내 문장은 빼고, 적는 칸은 '＋ 더하기 › 직접 적기'를 눌렀을 때만 */
+#page-todo #todoChips, #secToday > .tldr, #secToday > h2 > small, #secToday:not(.hp-qa) > #qaRow { display: none; }
 
 .hp-vbox { margin: 8px 0; }
 .hp-vbox small { display: block; font-size: 12px; color: var(--mute); margin-bottom: 4px; }

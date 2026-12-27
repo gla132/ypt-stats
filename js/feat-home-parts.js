@@ -1,4 +1,4 @@
-// 홈 C안(파트 동그라미) · 할 일 A안(파트 4줄, 파트별 접기) · 어휘 '다음 범위 학습' (2026-12-27)
+// 홈 C안(파트 동그라미) · 할 일 D안(파트 탭) · 어휘 '다음 범위 학습' (2026-12-27)
 // - 다른 파일의 함수는 감싸서 덧붙임. 저장 키: yp-voc-range {단어장탭:{last:[챕터], size, counted:[챕터], read:{챕터:회독수}}}
 const HP_PARTS = [
   ['gram', '문법', '#3b8df0', /문법|영문법|grammar/i],
@@ -113,11 +113,12 @@ function hpVocHome() {
 
 // ---------- 홈 (C안) ----------
 let hpMoreOpen = false;
-const hpOpen = {};   // 할 일 파트 펼침 (앱을 켜 둔 동안)
+let hpSel = '', hpAsked = '';   // 할 일에서 고른 파트 탭 (앱을 켜 둔 동안)
+const HP_GO = [['gram', '문법 퀴즈'], ['math', '공식 카드'], ['read', '독해 연습'], ['voca', '단어 카드']];
 const hpSeeAll = new Set();
-let hpSeen = null;   // 방금 담은 할 일은 그 파트를 펼쳐 바로 보이게
+let hpSeen = null;   // 방금 담은 할 일은 그 파트 탭을 골라 바로 보이게
 function hpToTodo(part) {
-  if (part) hpOpen[part] = true;
+  if (part) hpSel = part;
   t5SetSub('todo', 'plan');
   const p0 = document.querySelector('#planSeg button[data-p="0"]'); if (p0 && !p0.classList.contains('on')) p0.click();
   if (location.hash.slice(1) !== 'todo') location.hash = 'todo'; else t5Apply('todo', true);
@@ -145,7 +146,7 @@ function hpHome(d) {
       <span class="hp-ring" style="--p:${g.pct};--c:${g.color}"><i>${g.L.length ? `${g.done}/${g.L.length}` : '–'}</i></span><b>${g.name}</b></button>`).join('')}</div>
     <button type="button" class="hp-now">${line}${when ? `<em>⏰ ${esc(when)}</em>` : ''}</button>
     <div class="hp-k">학습 바로가기</div>
-    <div class="hp-go">${[['gram', '문법 퀴즈'], ['math', '공식 카드'], ['read', '독해 연습'], ['voca', '단어 카드']].map(([k, t]) => `<button type="button" data-go="${k}" style="--c:${HP_PARTS.find(p => p[0] === k)[2]}">${t}</button>`).join('')}</div>
+    <div class="hp-go">${HP_GO.map(([k, t]) => `<button type="button" data-go="${k}" style="--c:${HP_PARTS.find(p => p[0] === k)[2]}">${t}</button>`).join('')}</div>
     <button type="button" class="hp-voc" hidden></button></div>`);
   box.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => hpToTodo(b.dataset.hp));
   box.querySelector('.hp-now').onclick = () => hpToTodo(it ? hpPartOf(it) : '');
@@ -166,48 +167,61 @@ if (typeof renderHomeCard === 'function') {
   renderHomeCard = function (d) { const r = hpHome0.apply(this, arguments); try { hpHome(d); } catch (e) { console.error(e); } return r; };
 }
 
-// ---------- 할 일 (A안): 파트 4줄, 눌러서 자세히 ----------
+// ---------- 할 일 (D안): 파트 탭, 고른 파트만 ----------
 function hpTodo(d) {
   const box = document.getElementById('todayBody'); if (!box) return;
   const items = todayItems(d), rows = [...box.querySelectorAll(':scope > .ti-row')];
   if (!items.length || !rows.length) { hpSeen = { day: d.period.end, t: new Set() }; return; }
-  const G = hpGroups(items), now = hpNow(d, items).it, first = now ? hpPartOf(now) : '';
+  const G = hpGroups(items), now = hpNow(d, items).it;
   const added = hpSeen && hpSeen.day === d.period.end ? items.filter(x => x.src === 'plan' && !hpSeen.t.has(x.title)) : [];
-  added.forEach(x => { const k = hpPartOf(x); hpOpen[k] = true; hpSeeAll.add(k); });
+  added.forEach(x => { hpSel = hpPartOf(x); hpSeeAll.add(hpSel); });
   hpSeen = { day: d.period.end, t: new Set(items.map(x => x.title)) };
-  const wrap = document.createElement('div'); wrap.className = 'hp-todo';
   const byKey = new Map(rows.map(r => [(r.querySelector('[data-tk]') || {}).dataset?.tk, r]));
   // 줄 아래에 붙는 것(점수 묻기·'시간 재며 풀기')은 그 줄을 따라감
   const tails = new Map(rows.map(r => { const L = []; for (let x = r.nextElementSibling; x && x.matches('.score-ask, .at-vt'); x = x.nextElementSibling) L.push(x); return [r, L]; }));
+  const asks = g => g.L.some(x => (tails.get(byKey.get(x.key)) || []).some(t => t.matches('.score-ask')));
+  // 점수를 묻는 줄이 새로 생기면 그 파트를 보여 줌
+  const asking = G.find(asks), askKey = asking ? asking.k : '';
+  if (askKey && askKey !== hpAsked) hpSel = askKey;
+  hpAsked = askKey;
+  const has = k => G.some(g => g.k === k && g.L.length);
+  const sel = has(hpSel) ? hpSel : now ? hpPartOf(now) : G.find(g => g.L.length).k;
+  const wrap = document.createElement('div'); wrap.className = 'hp-todo';
+  wrap.innerHTML = '<div class="hp-tabs" role="tablist"></div>';
   rows[0].before(wrap);
+  const tabs = wrap.firstChild;
+  const show = k => {
+    wrap.querySelectorAll('.hp-sec').forEach(x => x.classList.toggle('open', x.dataset.k === k));
+    tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x.dataset.k === k));
+  };
   G.forEach(g => {
-    const sec = document.createElement('div'); sec.className = 'hp-sec'; sec.style.setProperty('--c', g.color);
-    const asking = g.L.some(x => (tails.get(byKey.get(x.key)) || []).some(t => t.matches('.score-ask')));
-    const open = () => !!g.L.length && (asking || (hpOpen[g.k] ?? g.k === first));
-    sec.innerHTML = `<button type="button" class="hp-h" ${g.L.length ? '' : 'disabled'}><i></i><b>${g.name}</b><span>${g.L.length ? `${g.done}/${g.L.length}` : '없음'}</span><em></em></button>
-      <div class="hp-bar"><i style="width:${g.pct}%"></i></div><div class="hp-body ux5-td"></div>`;
-    const body = sec.querySelector('.hp-body'), head = sec.querySelector('.hp-h');
-    const draw = () => {
-      const o = open(); sec.classList.toggle('open', o); head.setAttribute('aria-expanded', o);
-      head.querySelector('em').textContent = !g.L.length ? '' : o ? '접기 ▴' : '자세히 ▾';
-    };
-    head.onclick = () => { hpOpen[g.k] = !open(); draw(); };
+    const tab = document.createElement('button');
+    tab.type = 'button'; tab.dataset.k = g.k; tab.disabled = !g.L.length; tab.setAttribute('role', 'tab'); tab.style.setProperty('--c', g.color);
+    tab.innerHTML = `<span>${g.name}</span><b>${g.L.length ? `${g.done}/${g.L.length}` : '–'}</b>`;
+    tab.onclick = () => { hpSel = g.k; show(g.k); };
+    tabs.appendChild(tab);
+    if (!g.L.length) return;
+    const go = HP_GO.find(x => x[0] === g.k);
+    const sec = document.createElement('div'); sec.className = 'hp-sec'; sec.dataset.k = g.k; sec.style.setProperty('--c', g.color);
+    sec.innerHTML = `<div class="hp-h"><i></i><b>${g.name} ${g.done}/${g.L.length}</b>${go ? `<button type="button">${go[1]} ›</button>` : ''}</div><div class="hp-body ux5-td"></div>`;
+    const body = sec.querySelector('.hp-body');
+    if (go) sec.querySelector('.hp-h button').onclick = () => hpGo(g.k);
     box.querySelectorAll(':scope > .ti-row').forEach(r => {
       const k = (r.querySelector('[data-tk]') || {}).dataset?.tk;
       if (byKey.get(k) === r && g.L.some(x => x.key === k)) { body.appendChild(r); body.append(...tails.get(r)); }
     });
     // 한 파트에 처음엔 3개까지
     const list = [...body.querySelectorAll(':scope > .ti-row')];
-    if (list.length > 3 && !hpSeeAll.has(g.k) && !asking) {
+    if (list.length > 3 && !hpSeeAll.has(g.k) && !asks(g)) {
       const over = list.slice(3).flatMap(r => [r, ...tails.get(r)]); over.forEach(x => x.classList.add('hp-over'));
-      const more = document.createElement('button'); more.type = 'button'; more.className = 'hp-rest'; more.textContent = `${list.length - 3}개 더 보기`;
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'hp-rest'; more.textContent = `▸ 나머지 ${list.length - 3}개`;
       more.onclick = () => { hpSeeAll.add(g.k); over.forEach(x => x.classList.remove('hp-over')); more.remove(); };
       body.appendChild(more);
     }
-    draw(); wrap.appendChild(sec);
+    wrap.appendChild(sec);
   });
-  box.classList.add('hp-on');   // 위의 합계 줄은 파트 막대와 겹쳐서 숨김
-  [...box.children].forEach(x => { if (x.classList.contains('gb-text') && /복습 예정/.test(x.textContent)) x.classList.add('hp-hide'); });
+  show(sel);
+  box.classList.add('hp-on');   // 위의 진행 막대·개수 줄은 파트 탭과 겹쳐서 숨김 (걸릴 시간·복습 예정 줄은 그대로)
 }
 if (typeof renderTodayList === 'function') {
   const hpTd0 = renderTodayList;
@@ -221,3 +235,5 @@ if (typeof renderTodayList === 'function') {
 if (typeof BK_NAMES === 'object') BK_NAMES['yp-voc-range'] = '어휘 학습';
 addEventListener('hashchange', () => { if (!location.hash.slice(1)) setTimeout(hpVocHome, 0); });
 if (typeof vcRender === 'function') vcRender();
+// 할 일 위 칩 줄을 뺐으므로, 예전에 고른 과목 거르기는 풀어 둠
+if (typeof todoSubj === 'string' && todoSubj) { todoSubj = ''; localStorage.setItem('yp-todo-subj', ''); }

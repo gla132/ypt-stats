@@ -306,7 +306,7 @@ let t5TdMenu = '';
 function t5TodoBtns() {
   const wrap = document.querySelector('#secToday .td-btns'); if (!wrap) return;
   const B = id => document.getElementById(id);
-  const plus = [['tdMore', '＋ 할 일 제안에서 더 넣기'], ['tdRpt', '🔁 반복 할 일'], ['t5Paste', '📥 코치 계획 붙여 넣기']];
+  const plus = [...(planRange === 7 ? [] : [['qaRow', '✏️ 직접 적기']]), ['tdMore', '＋ 할 일 제안에서 더 넣기'], ['tdRpt', '🔁 반복 할 일'], ['t5Paste', '📥 코치 계획 붙여 넣기']];
   const dots = [['tdCopy', '📋 남은 할 일 복사'], ['tdMoveAll', '⏭ 남은 것 내일로']];
   [...wrap.children].forEach(b => { if (b.id && b.id.startsWith('t5')) return; b.classList.toggle('t5-off', !/닫기/.test(b.textContent)); });
   if (!B('t5Plus')) wrap.insertAdjacentHTML('beforeend', `<button class="btn primary t5-plus" id="t5Plus">＋ 더하기</button><button class="btn t5-dots" id="t5Dots" aria-label="더 보기">⋯</button><div class="t5-menu" id="t5Menu" hidden></div>`);
@@ -319,6 +319,7 @@ function t5TodoBtns() {
     menu.querySelectorAll('[data-t5m]').forEach(x => x.onclick = () => {
       const id = x.dataset.t5m; t5TdMenu = '';
       if (id === 't5Paste') { const p = B('secPaste'); p.classList.remove('t5-pop'); menu.hidden = true; p.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (id === 'qaRow') { menu.hidden = true; document.getElementById('secToday').classList.add('hp-qa'); B('qaIn').focus(); return; }
       B(id).click();
     });
   };

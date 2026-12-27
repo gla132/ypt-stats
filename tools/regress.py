@@ -56,6 +56,7 @@ def part_regress(p, br):
     ok('3 모든 탭에 카드가 보임', not bad, ','.join(bad))
     # 할 일 빠른 추가 → 체크 → 새로고침 유지
     page.evaluate("location.hash='todo'"); page.wait_for_timeout(600)
+    page.click('#t5Plus'); page.click('[data-t5m="qaRow"]')   # 12-27 D안: 적는 칸은 더하기 메뉴에서 열기
     page.fill('#qaIn', '검수용 할 일'); page.press('#qaIn', 'Enter'); page.wait_for_timeout(500)
     plan = ls(page, 'yp-plan') or {}
     day = next((d for d, v in plan.items() if any(x['title'] == '검수용 할 일' for x in v)), None)
@@ -162,15 +163,15 @@ def part_ux5(br):
             ok('3B 체크 칸 이름표', E("[...document.querySelectorAll('#todayBody .ti-row input')].every(c=>c.getAttribute('aria-label'))"))
             ok('3B 홈 체크 칸 이름표', E("[...document.querySelectorAll('#homeBody input[type=checkbox]')].every(c=>c.getAttribute('aria-label'))"))
             ok('3B 📌 숨김', E("getComputedStyle(document.querySelector('#todayBody .ti-row .tpin')).display")=='none')
-            E("document.querySelectorAll('.hp-sec:not(.open) .hp-h:not([disabled])').forEach(b=>b.click())");pg.wait_for_timeout(300)   # 12-27 파트 묶음: 펼치고 검사
-            pg.locator('#todayBody .hp-body > .ti-row .ux5-nm').nth(1).click(); pg.wait_for_timeout(300)
-            ok('3B 줄 누르면 펼침(체크 안 됨)', E("(()=>{const r=document.querySelectorAll('#todayBody .hp-body > .ti-row')[1];return r.classList.contains('ux5-open')&&!r.querySelector('input').checked})()"))
-            ok('3B 펼치면 📌 보임', E("getComputedStyle(document.querySelectorAll('#todayBody .hp-body > .ti-row')[1].querySelector('.tpin')).display")!='none')
+            E("(()=>{const s=[...document.querySelectorAll('.hp-sec')].find(s=>s.querySelectorAll('.hp-body > .ti-row').length>1);document.querySelector(`.hp-tabs button[data-k=\"${s.dataset.k}\"]`).click()})()");pg.wait_for_timeout(300)   # 12-27 파트 탭: 2줄 이상인 파트를 골라 검사
+            pg.locator('#todayBody .hp-sec.open .hp-body > .ti-row .ux5-nm').nth(1).click(); pg.wait_for_timeout(300)
+            ok('3B 줄 누르면 펼침(체크 안 됨)', E("(()=>{const r=document.querySelectorAll('#todayBody .hp-sec.open .hp-body > .ti-row')[1];return r.classList.contains('ux5-open')&&!r.querySelector('input').checked})()"))
+            ok('3B 펼치면 📌 보임', E("getComputedStyle(document.querySelectorAll('#todayBody .hp-sec.open .hp-body > .ti-row')[1].querySelector('.tpin')).display")!='none')
             pg.screenshot(path=f"{SHOT}/dark-todo-open.png")
-            E("(()=>{const c=document.querySelectorAll('#todayBody .hp-body > .ti-row')[0].querySelector('input');c.click()})()");pg.wait_for_timeout(800)
-            ok('3B 체크 칸 누르면 체크', E("[...document.querySelectorAll('#todayBody .hp-body > .ti-row')].some(r=>r.classList.contains('done'))"))
-            ok('3B 다시 그려도 펼친 줄 유지', E("[...document.querySelectorAll('#todayBody .hp-body > .ti-row.ux5-open')].length")==1)
-            sm=E("[...document.querySelectorAll('#todayBody .hp-body > .ti-row input')].filter(c=>c.offsetParent&&c.getBoundingClientRect().height<26).length"); ok('3B 체크 칸 26px', sm==0)
+            E("(()=>{const c=document.querySelectorAll('#todayBody .hp-sec.open .hp-body > .ti-row')[0].querySelector('input');c.click()})()");pg.wait_for_timeout(800)
+            ok('3B 체크 칸 누르면 체크', E("[...document.querySelectorAll('#todayBody .hp-sec.open .hp-body > .ti-row')].some(r=>r.classList.contains('done'))"))
+            ok('3B 다시 그려도 펼친 줄 유지', E("[...document.querySelectorAll('#todayBody .hp-sec.open .hp-body > .ti-row.ux5-open')].length")==1)
+            sm=E("[...document.querySelectorAll('#todayBody .hp-sec.open .hp-body > .ti-row input')].filter(c=>c.offsetParent&&c.getBoundingClientRect().height<26).length"); ok('3B 체크 칸 26px', sm==0)
         E("scrollTo(0,0)");pg.screenshot(path=f"{SHOT}/{theme}-todo.png")
         # 4A
         E("location.hash='#goals'");pg.wait_for_timeout(900)
