@@ -51,7 +51,7 @@ const PAGES = [   // 아래 탭 5개(홈 + 4) + 설정. 예전 페이지 주소(
   { id: 'todo', icon: '📝', name: '할 일' },
   { id: 'study', icon: '✏️', name: '학습' },
   { id: 'stats', icon: '📊', name: '기록', seg: true },
-  { id: 'goals', icon: '🎓', name: '편입', seg: true },
+  { id: 'goals', icon: '🎓', name: '편입', noTile: true },   // 12-27 탭 없앰: 빈 틀만 남김(옛 #goals 주소는 홈 진도 카드로 보냄)
   { id: 'settings', icon: '⚙️', name: '설정', noTile: true },
 ];
 (function setupPages() {
