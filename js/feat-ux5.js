@@ -137,7 +137,7 @@ function ux5Todo() {
 })();
 
 // ---------- 4A 편입 탭 ----------
-if (typeof T5_NOSEG === 'object') T5_NOSEG.goals = ['stage', 'school', 'sched', 'score'];
+if (typeof T5_NOSEG === 'object') T5_NOSEG.goals = ['stage', 'school', 'score'];
 function ux5Goal() {
   const card = document.getElementById('goalCard'); if (!card) return;
   card.classList.add('ux5-gc'); card.classList.toggle('ux5-open', ux5Open.goal);
