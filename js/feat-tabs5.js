@@ -46,6 +46,7 @@ function t5Retag() {
   tag(byId('secBook'), 'todo', 'bk', 5); tag(byId('rmVocab'), 'todo', 'bk', 5.5); tag(byId('secLec'), 'todo', 'bk', 6);
   // ✏️ 학습: 영어(학습기 + 숙어 카드) · 수학
   moveAll('quiz', 'study', 'en', 4); moveAll('mathq', 'study', 'math', 5);
+  tag(byId('secMathq'), 'todo', 'bk', 5.8);   // 📐 공식 카드(교재 목차 순서)는 📚 교재·강의로 — 학습 › 수학엔 수학 학습기만
   if (!$$('[data-page="study"][data-sub="math"]').length)
     add(`<section class="card" id="t5MathWait" data-page="study" data-sub="math" data-ord="5"><h2>➗ 수학</h2><p class="insight">수학 공부 기능이 이 자리에 들어와요. 지금은 준비 중이에요.</p></section>`);
   add(`<section class="card t5-learn" id="t5Learn" data-page="study" data-ord="-5" aria-label="바로 풀기"></section>`);

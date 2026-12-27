@@ -25,11 +25,9 @@ function quizSummary() {
   // 1) 퀴즈 페이지: 아티팩트를 그대로 띄우는 틀
   const page = document.createElement('section');
   page.dataset.page = 'quiz'; page.dataset.ord = '0'; page.className = 'quiz-wrap'; page.id = 'secQuiz';
-  page.innerHTML = `<iframe id="quizFrame" title="문법 단계 퀴즈" loading="lazy"></iframe>
-    <a class="btn-qprint" href="./qprint.html">🖨️ 문제지 인쇄 <small>목차별로 골라 A4 + 답안지</small></a>
-    <p class="quiz-note">영어 학습기와 같은 퀴즈예요. 앱에서 푼 기록은 이 폰에만 저장돼요. AI 문항 만들기는 Claude 앱에서만 돼요.</p>`;
+  page.innerHTML = `<iframe id="quizFrame" title="문법 단계 퀴즈" loading="lazy"></iframe>`;
   holder.appendChild(page);
-  page.querySelector('iframe').addEventListener('load', () => quizTheme());   // iframe이 다시 읽혀도 앱 스타일(appStyle)이 빠지지 않게 로드마다 붙임
+  page.querySelector('iframe').addEventListener('load', () => { quizTheme(); quizWatch(); });   // iframe이 다시 읽혀도 앱 스타일(appStyle)이 빠지지 않게 로드마다 붙임
 
   // 2) 할 일 페이지 요약 카드
   const card = document.createElement('section');
@@ -73,11 +71,27 @@ function quizTheme() {
       + ' @media (max-width:520px){.u{grid-template-columns:34px minmax(0,1fr);gap:10px} .u .go{grid-column:1/-1;width:100%}}'
       + ' .kbars{column-gap:8px} .kbars>*{min-width:0} .kbl{font-size:11px;white-space:normal;line-height:1.25}'
       // 목차의 작은 버튼('하나씩 고르기', '단원 자세히', 세부 칩)을 마우스·손가락으로 누르기 쉽게 높이 28px 이상
-      + ' .u .tocx{padding:6px 2px;margin-top:0;min-height:28px;box-sizing:border-box;display:inline-flex;align-items:center} .kch{min-height:28px;padding:4px 10px}';
+      + ' .u .tocx{padding:6px 2px;margin-top:0;min-height:28px;box-sizing:border-box;display:inline-flex;align-items:center} .kch{min-height:28px;padding:4px 10px}'
+      // 첫 화면(분야 4칸 + 이어서 학습): 안쪽 스크롤 없이 내용만큼만
+      + ' body.land{overflow:hidden} body.land .wrap{padding-top:10px;padding-bottom:10px}'
+      + ' .app-print{display:flex;align-items:center;min-height:40px;font-size:12.5px;color:var(--mut)}';
     (doc.head || doc.documentElement).appendChild(st);
   }
 }
-let QZ_LAND_H = 0;
+// 학습기 안 내용이 바뀔 때마다: 첫 화면 높이를 다시 맞추고, 파트 화면 아래에 문제지 인쇄 링크를 넣음
+function quizWatch() {
+  const f = document.getElementById('quizFrame'), doc = f && f.contentDocument, wrap = doc && doc.querySelector('.wrap');
+  if (!wrap || doc.body.dataset.qzWatch) return;
+  doc.body.dataset.qzWatch = '1';
+  const W = f.contentWindow, print = () => {
+    const foot = doc.querySelector('.tg-foot');
+    if (foot && !foot.querySelector('.app-print')) foot.insertAdjacentHTML('beforeend', '<a class="app-print" href="../qprint.html" target="_top">🖨️ 문제지 인쇄</a>');
+  };
+  new W.MutationObserver(print).observe(doc.getElementById('view'), { childList: true, subtree: true });
+  new W.ResizeObserver(() => quizFit()).observe(wrap);
+  new W.MutationObserver(() => quizFit()).observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+  print(); quizFit();
+}
 function quizFit() {
   const f = document.getElementById('quizFrame');
   if (!f || f.offsetParent === null) return;
@@ -86,7 +100,9 @@ function quizFit() {
   const top = document.querySelector('.top');
   const cover = top ? top.offsetHeight : 0;
   const h = window.innerHeight - (bar ? bar.offsetHeight : 0) - cover - 12;
-  f.style.height = (QZ_LAND_H || Math.max(420, h)) + 'px';   // 목차 첫 화면은 내용 높이만큼만(빈 곳에서 스크롤이 갇히지 않게)
+  // 첫 화면은 내용 높이만큼만(테두리 2px 포함) → 상자 안 스크롤이 생기지 않음
+  const doc = f.contentDocument, wrap = doc && doc.body && doc.body.classList.contains('land') && doc.querySelector('.wrap');
+  f.style.height = (wrap && wrap.offsetHeight ? wrap.offsetHeight + f.offsetHeight - f.clientHeight : Math.max(420, h)) + 'px';
 }
 function quizShow() {
   const on = location.hash.slice(1) === 'quiz';
@@ -111,7 +127,7 @@ function quizFull(on) {
 }
 window.addEventListener('message', e => {
   const f = document.getElementById('quizFrame');
-  if (f && e.source === f.contentWindow && e.origin === location.origin && e.data && 'gqFull' in e.data) { QZ_LAND_H = +e.data.gqH || 0; quizFull(!!e.data.gqFull); quizFit(); }
+  if (f && e.source === f.contentWindow && e.origin === location.origin && e.data && 'gqFull' in e.data) { quizFull(!!e.data.gqFull); quizWatch(); quizFit(); }
 });
 function quizFullSync() {
   const f = document.getElementById('quizFrame'), d = f && f.contentDocument;
@@ -119,6 +135,12 @@ function quizFullSync() {
 }
 ['hashchange', 'tabsub'].forEach(ev => window.addEventListener(ev, () => setTimeout(quizFullSync, 0)));
 window.addEventListener('hashchange', quizShow);
+// 학습 탭은 영어/수학 전환·어휘 학습·학습기만: 맨 아래 접기 버튼·안내 글은 다른 탭에만
+(function () {
+  const st = document.createElement('style'); st.textContent = 'html.on-study .foot, html.on-study #fdBar{display:none!important}'; document.head.appendChild(st);
+  const on = () => document.documentElement.classList.toggle('on-study', ['study', 'quiz', 'mathq'].includes(location.hash.slice(1)));
+  window.addEventListener('hashchange', on); on();
+})();
 window.addEventListener('resize', quizFit);
 window.addEventListener('storage', e => { if (e.key && e.key.startsWith('gq2-')) quizRenderSum(); });   // 퀴즈에서 풀면 바로 반영
 new MutationObserver(quizTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

@@ -30,10 +30,8 @@ function mnText(S) { return S.tried ? `공식 노트 ${S.seen}/${S.total} · 정
 (function mnSetup() {
   const anchor = document.querySelector('[data-page]'); if (!anchor) return;
   const sec = document.createElement('section');
-  sec.dataset.page = 'mathq'; sec.dataset.ord = '-1'; sec.className = 'card'; sec.id = 'secMathNote';
-  sec.innerHTML = `<h2>📗 공식 노트 <small>수학 학습기</small></h2><div id="mnBody"></div>
-    <iframe id="mnFrame" title="편입수학 공식 노트" loading="lazy"></iframe>
-    <p class="quiz-note">수학 학습기와 같은 퀴즈예요. THE 개념 순서 6권 빈출 공식이고, 푼 기록은 이 폰에만 저장돼요.</p>`;
+  sec.dataset.page = 'mathq'; sec.dataset.ord = '-1'; sec.className = 'quiz-wrap'; sec.id = 'secMathNote';
+  sec.innerHTML = '<iframe id="mnFrame" title="편입수학 공식 노트" loading="lazy"></iframe>';
   anchor.parentNode.appendChild(sec);
   sec.addEventListener('click', e => { const b = e.target.closest('[data-mn]'); if (b) mnGo(b.dataset.mn); });
 })();
@@ -57,16 +55,20 @@ function mnTheme() {
   doc.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   if (!doc.getElementById('appStyle')) {
     const st = doc.createElement('style'); st.id = 'appStyle';
-    st.textContent = 'header>div:first-child,#linkbox,.foot{display:none} .wrap{padding-top:10px} nav.tabs{margin-left:0}'
+    st.textContent = 'html{overflow-y:hidden} header>div:first-child,#linkbox,.foot{display:none} .wrap{padding-top:10px} nav.tabs{margin-left:0}'
       // 좁은 폰: 탭 6개가 5+1로 어긋나게 줄바꿈되던 것을 3칸씩 두 줄로 고르게
       + ' body{word-break:keep-all;overflow-wrap:anywhere} @media (max-width:440px){nav.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} nav.tabs a{justify-content:center;padding:0 6px;min-height:40px}}';
     (doc.head || doc.documentElement).appendChild(st);
   }
 }
+// 학습기 높이를 내용에 맞춤 → 안쪽 스크롤 없이 앱 화면 하나로 스크롤
 function mnFit() {
   const f = document.getElementById('mnFrame'); if (!f || f.offsetParent === null) return;
-  const bar = document.getElementById('tabbar');
-  f.style.height = Math.max(460, window.innerHeight - (bar ? bar.offsetHeight : 0) - 90) + 'px';
+  const doc = f.contentDocument, wrap = doc && doc.querySelector('.wrap');
+  if (!wrap) { f.style.height = '460px'; return; }
+  const h = Math.ceil(wrap.getBoundingClientRect().bottom + doc.documentElement.scrollTop + parseFloat(f.contentWindow.getComputedStyle(doc.body).marginBottom || 0));
+  f.style.height = (h + f.offsetHeight - f.clientHeight) + 'px';
+  if (!doc.body.dataset.mnWatch) { doc.body.dataset.mnWatch = '1'; new f.contentWindow.ResizeObserver(mnFit).observe(wrap); }
 }
 function mnShow() {   // 화면에 보일 때 처음 한 번 학습기를 불러옴
   const f = document.getElementById('mnFrame');

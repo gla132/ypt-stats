@@ -162,7 +162,9 @@ details.fold{margin-top:12px;border:1px solid var(--line);border-radius:16px;bac
 #cats,header .prog{display:none}
 body.full header{display:none}
 body.land header .sub,body.land header .book,body.land header .save{display:none}body.land .wrap{padding-bottom:6px}body.land header{padding-top:0}
-body.full[data-v=toc] .nav,body.full[data-v=quiz] .nav,body.full[data-v=cards] .nav,body.full[data-v=fdone] .nav,body.full[data-v=result] .nav{display:none}
+body:not(.full) .nav,body.full[data-v=quiz] .nav,body.full[data-v=cards] .nav,body.full[data-v=fdone] .nav,body.full[data-v=result] .nav{display:none}
+/* 파트별 탭(12-27): 분야 화면 위에 ‹ 파트 이름, 그 아래 목차·암기·오답노트·설정 */
+#ptop{display:none}body.full:is([data-v=toc],[data-v=mem],[data-v=sug],[data-v=note],[data-v=set],[data-v=books],[data-v=unit],[data-v=bank]) #ptop{display:block}#ptop .tg-top{margin-bottom:0}
 body.full .wrap{padding-top:8px}
 .tg-top{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
 .tg-top button{min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;padding:0 12px;font-weight:600}
@@ -201,6 +203,7 @@ body.full .wrap{padding-top:8px}
 <div class="book"><span>사용 도서</span><b id="bookT"></b><button class="mini" data-v="books" id="bookB">도서 목록</button></div>
 <p class="save" id="save">저장 공간 연결 중…</p>
 </header>
+<div id="ptop"></div>
 <nav class="nav"><button data-v="toc" aria-current="true">목차</button><button data-v="mem" aria-current="false" id="navMem">암기·구분</button><button data-v="sug" aria-current="false">학습 제안</button><button data-v="note" aria-current="false">오답노트</button><button data-v="set" aria-current="false">설정</button></nav>
 <main id="view"></main>
 </div>
@@ -374,6 +377,8 @@ function render(){
   for(const b of document.querySelectorAll(".nav button"))b.setAttribute("aria-current",b.dataset.v===view||(view==="unit"||view==="bank"||view==="quiz"||view==="result"||view==="cards"||view==="fdone")&&b.dataset.v==="toc"||(view==="mq"||view==="mres")&&b.dataset.v==="mem");
   $("#bookT").textContent=bookOf(BOOK).title;
   const curCat=EMPTYCAT||catOf(bookOf(BOOK));
+  $("#ptop").innerHTML=`<div class="tg-top"><button class="x" data-act="tclose" aria-label="파트 화면 닫기">‹</button><button class="bk2" data-act="tbook"><b>${esc(curCat)}</b>${EMPTYCAT?"":esc(bookOf(BOOK).title||"")+" ▾"}</button></div>`;
+  {const nb=document.querySelector('.nav button[data-v="note"]'),n=EMPTYCAT?0:noteItems().length;nb.textContent=n?`오답노트 ${n}`:"오답노트"}
   $("#cats").innerHTML=CATS.map(c=>`<button role="tab" data-cat="${c}" aria-selected="${c===curCat}">${c}</button>`).join("");
   $("#navMem").style.display=curCat==="문법"?"":"none";
   if(EMPTYCAT&&view!=="books"){V.innerHTML=`<div class="empty-cat"><p style="font-size:15px;color:var(--ink)">${esc(EMPTYCAT)} 문항을 만들고 있어요.</p><p class="sm">담당 스레드가 문항을 보내 주면 이 탭에 단원이 생겨요.</p></div>`;$("#progT").textContent="준비 중";$("#progB").style.width="0";return}
@@ -398,7 +403,7 @@ function wrongBox(vis){
 let FULL=false,SEL=new Set(),SELBOOK="";
 let SHUF=LS.get("gq2-shuffle")===true;
 function setFull(v){FULL=v;if(!v)SEL.clear()}
-function fullSync(){document.body.classList.toggle("full",FULL);
+function fullSync(){if(view!=="toc")FULL=true;document.body.classList.toggle("full",FULL);
   queueMicrotask(()=>{const land=!FULL&&view==="toc"&&!editing;document.body.classList.toggle("land",land);
     try{if(window.parent!==window)window.parent.postMessage({gqFull:FULL,gqH:land?document.querySelector(".wrap").offsetHeight:0},location.origin)}catch(e){}})}
 function unitPct(id){const p=S.progress[id];if(p&&p.passed)return 100;const u=unit(id);if(!u)return 0;const v=unitProg(id).v.filter(x=>x!=null);return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):0}
@@ -418,10 +423,9 @@ function rTocGrid(){
   const st=states(),vis=visible(),next=vis.find(id=>st[id]==="open"),d=dueList(),rq=rqDueItems().length,by=wrongByUnit(),nw=vis.reduce((a,k)=>a+(by[k]?by[k].length:0),0),cat=catOf(bookOf(BOOK));
   const resume=next?`<button class="tg-resume" data-act="tresume" data-id="${next}">▶ 이어서 학습 · ${esc(unitNo(unit(next),next))} ${esc(unit(next).name)}</button>`:"";
   const chips=d.length||rq?`<div class="tg-chips">${d.length?`<button data-act="rev" data-id="${d[0]}">오늘 복습 ${d.length}단원</button>`:""}${rq?`<button data-act="rq">다시 볼 문제 ${Math.min(15,rq)}개</button>`:""}</div>`:"";
-  if(!FULL){V.innerHTML=catBoxes()+resume+chips+`<p class="tg-hint">분야를 누르면 단원 목차가 새 화면으로 열려요.</p>`;return}
+  if(!FULL){V.innerHTML=catBoxes()+resume;return}
   const sel=vis.filter(id=>SEL.has(id));
-  V.innerHTML=`<div class="tg-top"><button class="x" data-act="tclose" aria-label="목차 닫기">‹</button><button class="bk2" data-act="tbook"><b>${esc(cat)}</b>${esc(bookOf(BOOK).title||"")} ▾</button><button data-act="tnote">✗ 오답${nw?" "+nw:""}</button></div>
-  ${catBoxes()}${resume}${chips}
+  V.innerHTML=`${catBoxes()}${resume}${chips}
   <div class="tg-grid">${vis.map(id=>{const u=unit(id),ok=u.ready||(u.book&&sample),p=u.ready?unitPct(id):0,prog=S.progress[id];const txt=!u.ready?(u.status==="gen"?"만드는 중":"문항 없음"):p?p+"%"+(prog&&prog.passed?" ✓":""):"–";
     return`<button class="tg${id===next?" next":""}" data-u="${id}" style="--p:${p}%" aria-pressed="${SEL.has(id)}" aria-label="${esc(u.name)} ${txt}" ${ok?"":"disabled"}><b>${esc(unitNo(u,id))}${freq(id)>=3?" ★":""}</b><span>${esc(u.name)}</span><small>${txt}</small></button>`}).join("")}</div>
   <p class="tg-hint">${sel.length?"칸을 눌러 더하거나 빼요.":"칸을 누르면 바로 시작해요. 누른 채 끌면 여러 단원을 골라요."}</p>
@@ -699,9 +703,11 @@ function startReview(id){
   Q={unit:id,title:`${unit(id).name} · ${r.retry?"다시 테스트":REV[r.step]+"일 복습"}`,items:mix(shuf(pl.slice(0,5))),pos:0,ans:{},mode:"review"};go("quiz");
 }
 /* ---------- 오답률 ---------- */
+/* 지금 파트(문법·논리·독해·어휘·숙어)의 풀이 기록만 */
+function partATT(){const c=catOf(bookOf(BOOK));return ATT.filter(a=>a&&catOf(bookOf(a.book||"kimyoung"))===c)}
 function qStats(){
   const Sx={};
-  for(const a of ATT)for(const r of a.answers||[]){const o=Sx[r.qid]||(Sx[r.qid]={seen:0,wrong:0,picks:{}});o.seen++;if(!r.ok){o.wrong++;if(r.my!=null)o.picks[r.my]=(o.picks[r.my]||0)+1}}
+  for(const a of partATT())for(const r of a.answers||[]){const o=Sx[r.qid]||(Sx[r.qid]={seen:0,wrong:0,picks:{}});o.seen++;if(!r.ok){o.wrong++;if(r.my!=null)o.picks[r.my]=(o.picks[r.my]||0)+1}}
   return Sx;
 }
 const pct=(w,n)=>n?Math.round(w/n*100):0;
@@ -1259,7 +1265,7 @@ function findItem(qid){
 }
 function noteItems(){
   const last={};
-  for(const a of ATT.slice().sort((x,y)=>x.ts-y.ts))for(const r of a.answers||[])last[r.qid]={ok:r.ok,my:r.my,ts:a.ts,unit:a.unit};
+  for(const a of partATT().sort((x,y)=>x.ts-y.ts))for(const r of a.answers||[])last[r.qid]={ok:r.ok,my:r.my,ts:a.ts,unit:a.unit};
   return Object.entries(last).filter(([,v])=>!v.ok).sort((a,b)=>b[1].ts-a[1].ts).map(([qid,v])=>({qid,...v,item:findItem(qid)})).filter(x=>x.item);
 }
 function rNote(){
@@ -1270,8 +1276,8 @@ function rNote(){
   const pRows=ids.flatMap(id=>hotFor(id).map(h=>{let n=0,w=0;for(const q of h.q){const o=Sx[q];if(o){n+=o.seen;w+=o.wrong}}return{t:h.t,p:pct(w,n),n}})).filter(r=>r.n>=2&&r.p>0).sort((a,b)=>b.p-a.p||b.n-a.n).slice(0,5);
   const qRows=Object.entries(Sx).filter(([,o])=>o.seen>=2&&o.wrong).map(([qid,o])=>({qid,o,it:findItem(qid)})).filter(x=>x.it).sort((a,b)=>b.o.wrong/b.o.seen-a.o.wrong/a.o.seen||b.o.wrong-a.o.wrong).slice(0,5);
   const pats=patterns(Sx);
-  V.innerHTML=`<h2>오답노트</h2><p class="mut sm" style="margin:0">틀린 뒤 아직 다시 맞히지 못한 문제만 모았어요. 다시 맞히면 자동으로 빠져요. 풀이 기록 ${ATT.length}회.</p>
-  ${ATT.length?`<details class="fold" data-k="note" ${FOLD.note?"open":""}><summary>오답률 · 오답 패턴</summary><div>
+  V.innerHTML=`<h2>오답노트</h2><p class="mut sm" style="margin:0">틀린 뒤 아직 다시 맞히지 못한 문제만 모았어요. 다시 맞히면 자동으로 빠져요. 풀이 기록 ${partATT().length}회.</p>
+  ${partATT().length?`<details class="fold" data-k="note" ${FOLD.note?"open":""}><summary>오답률 · 오답 패턴</summary><div>
   ${pats.length?`<p class="sm" style="margin:0 0 4px;font-weight:600">눈에 띄는 패턴</p><ul class="pat">${pats.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:`<p class="sm mut" style="margin:0">기록이 조금 더 쌓이면 패턴을 찾아 드려요.</p>`}
   ${uRows.length?`<p class="sm" style="margin:12px 0 4px;font-weight:600">단원별 오답률</p>${bars(uRows)}`:""}
   ${pRows.length?`<p class="sm" style="margin:12px 0 4px;font-weight:600">포인트별 오답률</p>${bars(pRows)}`:""}
@@ -1323,19 +1329,22 @@ async function coach(){
 }
 function rSet(){
   const s=S.settings;
-  V.innerHTML=`<h2>설정</h2>
+  const cat=catOf(bookOf(BOOK));
+  V.innerHTML=`<h2>${esc(cat)} 설정</h2>
   <div class="card"><div class="field"><label>한 번에 푸는 문항 수</label><div class="stepper"><button data-act="cnt" data-d="-1" aria-label="줄이기">−</button><output id="oc">${s.count}</output><button data-act="cnt" data-d="1" aria-label="늘리기">+</button></div><span class="sm mut">3~30문항. 단원 문항이 이보다 적으면 있는 만큼 출제하고 같은 비율로 판정해요. 문항은 단원 화면의 문항 관리에서 늘릴 수 있어요.</span></div>
   <div class="field" style="margin-top:16px"><label>통과 기준 (맞혀야 하는 개수)</label><div class="stepper"><button data-act="pas" data-d="-1" aria-label="줄이기">−</button><output id="op">${s.pass}</output><button data-act="pas" data-d="1" aria-label="늘리기">+</button></div><span class="sm mut">${s.count}문항 중 ${s.pass}개 이상 (${Math.round(s.pass/s.count*100)}%) 맞히면 다음 단원이 열려요. 문법 이론의 ★★★ 빈출 단원(동사와 문형·시제·관계사·일치)은 1개 더 맞혀야 해요. 이미 통과한 단원은 그대로 유지돼요.</span></div></div>
   <div class="card"><div class="field"><label>단계형: 단계를 올리는 연속 정답 수</label><div class="stepper"><button data-act="stk" data-d="-1" aria-label="줄이기">−</button><output id="os">${s.streak}</output><button data-act="stk" data-d="1" aria-label="늘리기">+</button></div><span class="sm mut">하에서 ${s.streak}문제 연속으로 맞히면 중, 중에서 또 ${s.streak}문제 연속이면 상. 틀리면 한 단계 내려가요.</span></div></div>
   <div class="card"><div class="field"><label>풀이 중 바로 정답·이유 보기</label><div class="chips"><button class="chip" data-act="inst" data-v="1" aria-pressed="${s.instant}">켬 (추천)</button><button class="chip" data-act="inst" data-v="0" aria-pressed="${!s.instant}">끔 · 끝에 한꺼번에</button></div><span class="sm mut">켜 두면 고르자마자 맞았는지와 이유가 보이고, 결과 화면에서 한 번 더 확인해요. 실전처럼 풀고 싶을 때만 끄세요.</span></div></div>
   <div class="card"><div class="field"><label>맞히면 저절로 다음 문제</label><div class="chips"><button class="chip" data-act="anx" data-v="1" aria-pressed="${s.autoNext!==false}">켬 (추천)</button><button class="chip" data-act="anx" data-v="0" aria-pressed="${s.autoNext===false}">끔 · 직접 '다음'</button></div><span class="sm mut">바로 정답 보기가 켜져 있을 때, 맞힌 문제는 0.8초 뒤 저절로 넘어가요. 틀린 문제는 해설을 읽도록 멈춰요. 규칙 카드의 '바로 확인'도 맞히면 다음 카드로 넘어가요. 화면을 옆으로 밀어도 다음·이전으로 가요.</span></div>
-  <div class="field" style="margin-top:16px"><label>하루 문법 목표 (문항 수)</label><div class="stepper"><button data-act="dg" data-d="-10" aria-label="줄이기">−</button><output>${s.dayGoal||40}</output><button data-act="dg" data-d="10" aria-label="늘리기">+</button></div><span class="sm mut">맞힌 문제는 빨리 넘기고, 틀린 문제의 '내가 고른 보기는 왜 아닐까'만 읽고 넘어가면 같은 시간에 더 많이 풀 수 있어요. 문제 위에 오늘 푼 문항 수가 보여요.</span></div></div>
-  <div class="card"><h3 style="margin-top:0">칸별 목표 정답률</h3><p class="sm mut" style="margin:0 0 8px">목표 학교의 시험 유형에 맞춰 칸마다 목표를 정해요. 목차 위에 최근 ${GOAL_DAYS}일 정답률과 함께 보여요.</p>
+  <div class="field" style="margin-top:16px"><label>하루 ${esc(cat)} 목표 (문항 수)</label><div class="stepper"><button data-act="dg" data-d="-10" aria-label="줄이기">−</button><output>${s.dayGoal||40}</output><button data-act="dg" data-d="10" aria-label="늘리기">+</button></div><span class="sm mut">맞힌 문제는 빨리 넘기고, 틀린 문제의 '내가 고른 보기는 왜 아닐까'만 읽고 넘어가면 같은 시간에 더 많이 풀 수 있어요. 문제 위에 오늘 푼 문항 수가 보여요.</span></div></div>
+  <div class="card"><h3 style="margin-top:0">${esc(cat)} 목표 정답률</h3>
+  ${[cat].map(c=>{const a=catAcc(c);return`<div class="field" style="margin-top:0"><label>${esc(c)}</label><div class="stepper"><button data-act="gstep" data-c="${esc(c)}" data-d="-5" aria-label="${esc(c)} 목표 줄이기">−</button><output>${GOAL.g[c]}%</output><button data-act="gstep" data-c="${esc(c)}" data-d="5" aria-label="${esc(c)} 목표 늘리기">+</button></div><span class="sm mut">최근 ${GOAL_DAYS}일 ${a.t>=GOAL_MIN?a.p+"% ("+a.t+"문항)":a.t+"문항 · 기록이 더 쌓이면 보여요"}</span></div>`}).join("")}</div>
+  <details class="fold" data-k="common" ${FOLD.common?"open":""}><summary>공통 설정 (모든 파트)</summary><div>
+  <p class="sm" style="margin:0 0 4px;font-weight:600">목표 학교 유형</p><p class="sm mut" style="margin:0 0 8px">유형을 고르면 네 파트의 목표 정답률이 함께 바뀌어요.</p>
   <div class="chips">${Object.entries(GOAL_PRE).map(([k,v])=>`<button class="chip" data-act="gpre" data-k="${k}" aria-pressed="${GOAL.preset===k}">${v.name}</button>`).join("")}<button class="chip" data-act="gpre" data-k="custom" aria-pressed="${GOAL.preset==="custom"}">직접</button></div>
   <p class="sm mut" style="margin:6px 0 10px">${GOAL.preset==="custom"?"칸마다 직접 정한 목표예요.":`${GOAL_PRE[GOAL.preset].sch} (${GOAL_PRE[GOAL.preset].why})`}</p>
-  ${CATS.map(c=>{const a=catAcc(c);return`<div class="field" style="margin-top:8px"><label>${esc(c)}</label><div class="stepper"><button data-act="gstep" data-c="${esc(c)}" data-d="-5" aria-label="${esc(c)} 목표 줄이기">−</button><output>${GOAL.g[c]}%</output><button data-act="gstep" data-c="${esc(c)}" data-d="5" aria-label="${esc(c)} 목표 늘리기">+</button></div><span class="sm mut">최근 ${GOAL_DAYS}일 ${a.t>=GOAL_MIN?a.p+"% ("+a.t+"문항)":a.t+"문항 · 기록이 더 쌓이면 보여요"}</span></div>`}).join("")}
-  <p class="sm mut" style="margin:10px 0 0">유형 비율 출처: 튜나편입 2026학년도 대학별 파트 문항 수 표. 해마다 바뀔 수 있으니 모집요강으로 한 번 더 확인하세요.</p></div>
-  <div class="card"><h3 style="margin-top:0">저장</h3><p class="sm" style="margin:0">${mode==="db"?"Claude 계정에 저장 중이에요. 단원별 점수, 매 풀이의 정오답, 오답 문항·내 답·정답·해설이 남아서 Claude가 읽고 오답노트를 정리하거나 다음 학습을 제안할 수 있어요.":"지금은 이 기기 브라우저에만 저장돼요. Claude 앱에서 로그인한 상태로 열면 계정에 저장돼요."}</p></div>`;
+  <p class="sm mut" style="margin:10px 0 0">유형 비율 출처: 튜나편입 2026학년도 대학별 파트 문항 수 표. 해마다 바뀔 수 있으니 모집요강으로 한 번 더 확인하세요.</p>
+  <p class="sm" style="margin:12px 0 4px;font-weight:600">저장</p><p class="sm" style="margin:0">${mode==="db"?"Claude 계정에 저장 중이에요. 단원별 점수, 매 풀이의 정오답, 오답 문항·내 답·정답·해설이 남아서 Claude가 읽고 오답노트를 정리하거나 다음 학습을 제안할 수 있어요.":"지금은 이 기기 브라우저에만 저장돼요. Claude 앱에서 로그인한 상태로 열면 계정에 저장돼요."}</p></div></details>`;
 }
 $("#bookB").addEventListener("click",()=>{EMPTYCAT=null;go("books")});
 $("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(b)switchCat(b.dataset.cat)});
@@ -1346,6 +1355,7 @@ async function switchCat(c){
   if(tgt.id===BOOK){go("toc");return}
   await switchBook(tgt.id);
 }
+$("#ptop").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;FLOW=null;if(b.dataset.act==="tclose"){setFull(false);EMPTYCAT=null;go("toc")}else if(!EMPTYCAT)go("books")});
 document.querySelector(".nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b){if(EMPTYCAT&&b.dataset.v!=="set")return;go(b.dataset.v)}});
 /* 앱(열품타 통계) 연결: 오늘 영어 카드가 쓰는 요약·시작·끝 알림 */
 function gqPing(t,unit,mode){try{gqSum();if(window.parent!==window)window.parent.postMessage({gq:t,unit,mode,book:BOOK},location.origin)}catch(e){}}
