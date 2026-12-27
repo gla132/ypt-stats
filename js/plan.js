@@ -172,14 +172,13 @@ function renderNight(d) {
   box.hidden = false;
   // 하루 마무리: 잘한 점 1줄 · 부족한 점 1줄 → 부족한 과목은 버튼 하나로 내일 계획에
   box.innerHTML = `<h3>🌙 하루 마무리</h3>
-    <p>오늘 <b>${hm(t.minutes)}</b> 공부했어요${g ? ` (목표의 ${Math.round(t.minutes / g * 100)}%)` : ''}.${ex ? ` 내 시간표는 ${Math.round(ex.rate * 100)}% 해냈어요.` : ''}</p>
+    <p>오늘 <b>${hm(t.minutes)}</b> 공부했어요.${ex ? ` 내 시간표는 ${Math.round(ex.rate * 100)}% 해냈어요.` : ''}</p>
     ${R.good[0] ? `<p class="rv">👍 ${R.good[0]}</p>` : ''}${R.bad[0] ? `<p class="rv">🤔 ${R.bad[0]}</p>` : ''}
     <p class="more-link"><a href="#stats" data-rv="day">잘한 점·부족한 점 전체 보기 ›</a></p>
-    <h3 style="margin-top:12px">내일은</h3>
-    ${isRest(addDays(d.period.end, 1)) && !(T && T.rows.length) ? '<p>🌿 내일은 쉬는 날이에요. 오늘 한 걸 가볍게 훑어보고 푹 쉬어요.</p>' : ''}
-    ${T && T.rows.length ? `<p>${tclock(T.rows[0].s)}에 시작해서 ${T.rows.filter(r => !r.rest).length}교시 (${hm(T.studied)}) · <a href="#timetable">시간표 보기</a></p>` : ''}
+    <a class="hc-row night-tom" href="#todo" data-tomgo><span class="hc-k">🗓 내일</span><span>${T && T.rows.length ? `${tclock(T.rows[0].s)}에 시작 · ${T.rows.filter(r => !r.rest).length}교시 (${hm(T.studied)})` : isRest(addDays(d.period.end, 1)) ? '🌿 쉬는 날이에요. 푹 쉬어요' : '아직 계획이 없어요'}</span><span class="hc-go">내일 할 일 ›</span></a>
     ${W ? `<h3 style="margin-top:12px">📝 이번 주 회고</h3>${W.good[0] ? `<p class="rv">👍 ${W.good[0]}</p>` : ''}${W.bad[0] ? `<p class="rv">🤔 ${W.bad[0]}</p>` : ''}<p class="more-link"><a href="#stats" data-rv="week">이번 주 회고 전체 보기 ›</a></p>` : ''}`;
   box.querySelectorAll('a[data-rv]').forEach(a => a.onclick = () => { rvMode = a.dataset.rv; });
+  box.querySelectorAll('a[data-tomgo]').forEach(a => a.onclick = () => { setTimeout(() => { const b = document.querySelector('#planSeg button[data-p="1"]'); if (b && !b.classList.contains('on')) b.click(); }, 0); });   // 할 일 › 내일 탭으로
   if (typeof moodNight === 'function') moodNight(d, box);   // 컨디션 한 줄
 }
 // 그날 내 시간표의 첫 교시를 이 과목으로 (없으면 틀 → 추천 시간표로 먼저 채움). 과목 시간이 줄지 않게 서로 바꿈

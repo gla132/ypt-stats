@@ -89,8 +89,7 @@ function nightMove(d) {
   if (!nc || nc.hidden) return;
   const L = todayItems(d).filter(movable); if (!L.length) return;
   const at = nc.querySelector('.night-x'); if (!at) return;
-  at.insertAdjacentHTML('beforeend', `<div class="hc-row night-mv"><span class="hc-k">⏭ 못 한 것</span><span>계획·반복 ${L.length}개</span><button class="btn" id="nightMv">내일로 넘기기</button></div>`);
-  $('nightMv').onclick = () => { moveTomorrow(d, L); if (data) render(data); };
+  at.insertAdjacentHTML('beforeend', `<a class="hc-row night-mv" href="#todo" data-tomgo0><span class="hc-k">⏭ 못 한 것</span><span>계획·반복 ${L.length}개</span><span class="hc-go">할 일에서 내일로 ›</span></a>`);   // 내일로 넘기기는 할 일에서만 (겹침 합치기 6)
 }
 
 // ---- 10) 촘촘하게 보기
