@@ -161,3 +161,4 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcPick .vc-start { color: #fff; }
 #vcPick .vc-resume { margin: 0 0 8px; }
 .vc #vcBody > :first-child { margin-top: 0; }
+#vcStudy .vs-say.mute { opacity: .45; position: absolute; } #vcStudy .vs-say.mute::after { content: ''; position: absolute; left: 20%; right: 20%; top: 50%; height: 2px; background: currentColor; transform: rotate(-45deg); }
