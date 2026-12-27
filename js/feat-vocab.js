@@ -149,8 +149,11 @@ function vcRender() {
   const P = vcPicked(), ses = vcGet('yp-voc-ses', null), going = ses && ses.i < vcSesLen(ses);
   const total = going ? vcSesLen(ses) : P.cards.length, seen = going ? ses.i : P.cards.filter(c => vcStatus(c)).length;
   const name = going ? ses.title : P.parts.length ? P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ') : '목차를 골라 주세요';
+  // 12-27 겹침 합치기 3: 퍼센트는 할 일 › 교재 진도표와 같은 숫자 하나만(교재와 이어진 단어장일 때). 이어져 있지 않으면 퍼센트를 안 보임
+  let bk = null;
+  try { const one = !going && P.parts.length === 1 && P.parts[0].tab; const st = one && typeof vbSet === 'function' ? vbSet(one.id) : null; bk = st ? vbBook(st, false) : null; } catch (e) { bk = null; }
   box.innerHTML = `
-    <div class="ls-top"><div><b>${vcEsc(name)}</b><small>${total ? `${total}단어 중 ${seen}개 봤어요` : '여러 목차를 골라 한 번에'}</small></div>${total ? `<em>${Math.round(seen / total * 100)}%</em>` : ''}</div>
+    <div class="ls-top"><div><b>${vcEsc(name)}</b><small>${total ? `${total}단어 중 ${seen}개 봤어요` : '여러 목차를 골라 한 번에'}</small></div>${bk && bk.total ? `<em title="할 일 › 교재 진도표와 같은 숫자">교재 ${Math.round(bk.done / bk.total * 100)}%</em>` : ''}</div>
     <div class="ls-btns"><button class="ls-go" data-v="${going ? 'resume' : P.n ? 'start' : 'pick'}">▶ 이어서 하기</button><button class="ls-alt" data-v="pick">목차 고르기</button></div>`;
 }
 function vcClick(e) {

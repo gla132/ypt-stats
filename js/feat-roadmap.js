@@ -191,17 +191,23 @@ function rmQueueLine() {
     (ss ? `<div class="bk-sub" style="margin-top:8px">🔒 수학 마지막: <b>THE 쎄다</b><br><small style="color:var(--mute)">THE 개념 공학수학까지 끝내면 열려요.</small></div>` : '');
 }
 
-// ---------- 3) 단어책 회독 목표
+// ---------- 3) 단어책 회독 목표 (12-27 겹침 합치기 4: 따로 카드 없이 교재 줄 ▾ 안에 '회독 목표 −3＋')
 function renderRmVocab(d) {
-  const box = rmBody('rmVocab'); if (!box) return;
+  const box = $('bookBody'); if (!box) return;
   const R = rmGet(), V = books().filter(b => b.sub === '단어');
-  if (!V.length) { box.innerHTML = '<div class="empty">단어책이 진도표에 없어요.</div>'; return; }
-  box.innerHTML = V.map(b => {
+  box.querySelectorAll('.bk-vg').forEach(x => x.remove());
+  V.forEach(b => {
+    const el = box.querySelector(`:scope > .book[data-id="${b.id}"]`); if (!el) return;
     const g = R.vgoal[b.id] || 3, r = b.round || 1, p = Math.min(100, ((r - 1) + b.done / b.total) / g * 100);
-    return `<div class="rm-vrow"><div class="rm-line"><b>${esc(b.name)}</b> ${r}회독 중 · 목표 <button class="btn rm-sm" data-vg="${b.id}" data-dv="-1">−</button> <b>${g}회독</b> <button class="btn rm-sm" data-vg="${b.id}" data-dv="1">＋</button></div>
-      <div class="gb-track"><i style="width:${p}%"></i></div><div class="rm-mute">${r > g ? '목표 회독을 다 했어요 🎉' : `이번 회독 ${Math.round(b.done / b.total * 100)}% · 전체 ${Math.round(p)}%`}</div></div>`;
-  }).join('') + `<div class="rm-mute" style="margin-top:6px">2회독부터는 일요일마다 '어휘 기출 1단계로 확인' 할 일이 붙어요.</div>`;
-  box.querySelectorAll('[data-vg]').forEach(x => x.onclick = () => { const R2 = rmGet(), id = x.dataset.vg; R2.vgoal[id] = Math.max(1, Math.min(10, (R2.vgoal[id] || 3) + +x.dataset.dv)); rmSet({ vgoal: R2.vgoal }); renderRmVocab(d); });
+    const row = document.createElement('div'); row.className = 'bk-sub bk-vg';
+    row.innerHTML = `회독 목표 <button class="btn rm-sm" data-vg="${b.id}" data-dv="-1" aria-label="목표 회독 줄이기">−</button> <b>${g}회독</b> <button class="btn rm-sm" data-vg="${b.id}" data-dv="1" aria-label="목표 회독 늘리기">＋</button> · ${r > g ? '목표 회독을 다 했어요 🎉' : `전체 ${Math.round(p)}%`}`;
+    (el.querySelector('.bk-btns') || el.lastElementChild).before(row);
+    row.querySelectorAll('[data-vg]').forEach(x => x.onclick = e => { e.stopPropagation(); const R2 = rmGet(), id = x.dataset.vg; R2.vgoal[id] = Math.max(1, Math.min(10, (R2.vgoal[id] || 3) + +x.dataset.dv)); rmSet({ vgoal: R2.vgoal }); renderRmVocab(d); });
+  });
+}
+if (typeof renderBooks === 'function') {   // 교재 줄이 다시 그려질 때마다 회독 목표 줄도 다시 붙임
+  const rmBk0 = renderBooks;
+  renderBooks = function (d) { const r = rmBk0.apply(this, arguments); try { renderRmVocab(d); } catch (e) { console.error(e); } return r; };
 }
 
 // ---------- 3+) 숙어·어휘 카드 (영어 학습기 어휘·숙어 칸과 한 목록, 2026-12-21)
@@ -596,7 +602,6 @@ rmSection('rmPast', 'goals', 5.5, '기출 체크표', '기출 체크표', '학�
 rmSection('rmToeic', 'goals', 5.6, '토익', '토익', '2027 시험 일정');
 rmSection('rmTerm', 'goals', 5.7, '학교 시험 기간', '학교 시험 기간', '하루 목표 줄이기');
 rmSection('rmCal', 'calendar', 1.5, '편입 일정', '편입 일정', '원서·시험·모의고사·토익');
-rmSection('rmVocab', 'todo', 1.6, '단어책 회독', '단어책 회독 목표', 'MD 수능 · MD 33000');
 
 if (typeof renderBooks === 'function') {
   const rmRenderBooks0 = renderBooks;

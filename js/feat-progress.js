@@ -20,7 +20,7 @@ function pgRows() {
 function pgChips(d) {
   const keys = document.getElementById('keys-goals'), out = [];
   if (keys) { const v = [...keys.querySelectorAll('.v')].map(x => x.textContent.trim()), l = [...keys.querySelectorAll('.k')].map(x => x.textContent.trim());
-    const g = l.map((t, i) => /디데이/.test(t) ? '' : `${esc(t)} <b>${esc(v[i] || '-')}</b>`).filter(Boolean).slice(0, 2); if (g.length) out.push(`🎯 ${g.join(' · ')}`); }
+    const g = l.map((t, i) => /디데이|^오늘/.test(t) ? '' : `${esc(t)} <b>${esc(v[i] || '-')}</b>`).filter(Boolean).slice(0, 2); if (g.length) out.push(`🎯 ${g.join(' · ')}`); }
   const dd = d && (d.ddays || [])[0]; if (dd) out.push(`⏳ ${esc(dd.title || '디데이')} <b>D-${dd.left}</b>`);
   return out;
 }

@@ -352,15 +352,24 @@ function t5SchedInit() {
 function t5BkSum(d) {
   const items = typeof todayItems === 'function' ? todayItems(d) : [], P = items.filter(x => ['book', 'test', 'lec'].includes(x.src));
   const n = k => P.filter(x => x.src === k).length, left = P.filter(x => !x.done).length;
-  const parts = [n('book') && `교재 ${n('book')}`, n('lec') && `강의 ${n('lec')}`, n('test') && `단어 ${n('test')}`].filter(Boolean).join(' · ');
+  const parts = t5BkSum.parts(P);
   return { P, left, html: `<span class="hc-k">📚 오늘 진도</span><span>${parts || '진도'}${P.length ? ` · ${P.length - left}/${P.length}` : ''}${!left && P.length ? ' ✓' : ''}</span><span class="hc-go">›</span>` };
 }
+t5BkSum.parts = P => { const n = k => P.filter(x => x.src === k).length; return [n('book') && `교재 ${n('book')}`, n('lec') && `강의 ${n('lec')}`, n('test') && `단어 ${n('test')}`].filter(Boolean).join('·'); };
 function t5HomeBooks(d) {
   if (!d || !d.period) return;
   const S = t5BkSum(d), now = document.getElementById('nowTodo'), nowOn = now && !now.hidden && now.innerHTML.trim();
   document.querySelectorAll('#homeBody .hc-books, #nightCard .hc-books').forEach(sec => {
     const head = sec.querySelector('.hc-row');
     if (head) { head.setAttribute('href', '#books'); head.innerHTML = S.html; }
+    // 겹침 합치기 2: '오늘 진도' 줄은 숨기고, '오늘 할 일' 줄 끝에 '(교재·강의·단어 N 포함)'으로 합침
+    const home = sec.closest('#nightCard, #homeBody'), trow = home && [...home.querySelectorAll('a.hc-row[href="#todo"]')].find(a => !sec.contains(a));
+    sec.classList.toggle('t5-merged', !!trow);
+    if (trow) {
+      trow.querySelectorAll('.t5-inc').forEach(x => x.remove());
+      const lab = S.P.length ? t5BkSum.parts(S.P) : '', v = trow.children[1];
+      if (v && lab) v.insertAdjacentHTML('beforeend', `<small class="t5-inc"> ${lab} 포함</small>`);
+    }
     let tg = sec.querySelector('.t5-bk-tg');
     if (!tg && head) { head.insertAdjacentHTML('afterend', '<button class="t5-bk-tg"></button>'); tg = sec.querySelector('.t5-bk-tg'); }
     const open = !!t5Get().homeBooks, list = sec.querySelector('[id=hcBooks]');
