@@ -165,6 +165,16 @@
   // ---- 강의 진도 카드 (할 일 페이지, 교재 진도표 아래)
   let open = null, addOpen = false;
   const endDay = (k, S, end) => { const c = C[k], per = S.per[k] || 1; let left = Math.ceil((c.rows.length - (S.done[k] || 0)) / per), x = end; if (left <= 0) return null; if (todayN(S, k, end) >= per) x = addDays(x, 1); let g = 0; while (left > 0 && g++ < 800) { if (!isRest(x)) left--; if (left > 0) x = addDays(x, 1); } return x; };
+  // 12-28 장황수학 파트별 구분: 강좌 안의 파트(미분학·적분학·급수…)별로 몇 강·몇 분·며칠 남았는지 (하루 강 수 기준, 쉬는 날 제외)
+  const PART = { 'jh-diff': '미분학', 'jh-integ': '적분학', 'jh-series': '급수', 'jh-linear': '선형대수', 'jh-multi': '다변수미적분', 'jh-eng': '공학수학' };
+  const partsOf = (k, S, end) => {
+    const c = C[k]; if (!c.seg || !/^ky-/.test(k)) return [];
+    const per = S.per[k] || 1, done = S.done[k] || 0, M = {};
+    c.rows.forEach((r, i) => { const sg = c.seg.find(([a, e]) => r[0] >= a && r[0] <= e); if (!sg) return; const P = M[sg[2]] = M[sg[2]] || { key: sg[2], n: 0, dn: 0, min: 0, last: -1 }; P.n++; P.min += r[2] || 40; if (i < done) P.dn++; P.last = i; });
+    let x = end; if (todayN(S, k, end) >= per) x = addDays(x, 1);
+    const dayAt = cnt => { let left = Math.ceil(cnt / per), y = x, gg = 0; if (left <= 0) return null; while (left > 0 && gg++ < 800) { if (!isRest(y)) left--; if (left > 0) y = addDays(y, 1); } return y; };
+    return Object.values(M).sort((a, b) => a.last - b.last).map(P => { const rest = P.n - P.dn, until = P.last + 1 - done; return Object.assign(P, { name: PART[P.key] || P.key, rest, days: Math.ceil(rest / per), end: rest ? dayAt(Math.max(0, until)) : null }); });
+  };
   // A4 인쇄용(feat-print.js): 켜 둔 강좌의 진도·다음 강 목록
   window.lecSheet = d => {
     const S = ST(), end = d.period.end;
@@ -184,6 +194,7 @@
         <div class="bk-top"><span><i class="dot" style="background:${subjectColor(c.sub)}"></i> <b>${esc(short(c))}</b> <span class="bk-round">${esc(c.acad)}</span></span><span>${done}/${tot}강 · ${pct}%</span></div>
         <div class="gb-track"><i class="${f ? 'done' : ''}" style="width:${pct}%"></i></div>
         <div class="bk-sub">${f ? '🎉 다 들었어요!' : `하루 <select data-lper>${[1, 2, 3, 4].map(n => `<option ${n === per ? 'selected' : ''}>${n}</option>`).join('')}</select>강씩 · ${ed ? `${xMd(ed)}쯤 끝` : ''}`}${tn ? ` · 오늘 +${tn}${tn >= per ? ' ✓' : ''}` : ''}</div>
+        ${(() => { const L = f ? [] : partsOf(k, S, end); return L.length > 1 ? `<details class="lec-parts"><summary>📚 파트별 ${L.map(P => `${P.name} ${P.dn}/${P.n}`).join(' · ')}</summary>${L.map(P => `<div class="lp-row${P.rest ? '' : ' fin'}"><b>${P.name}</b><span>${P.dn}/${P.n}강 · ${Math.round(P.min / 60 * 10) / 10}시간</span><span>${P.rest ? `${P.days}일 남음 · ${xMd(P.end)}쯤 끝` : '✓ 끝'}</span></div>`).join('')}<small>하루 ${per}강 기준(쉬는 날 빼고). 파트 나눔은 강 순서로 정한 추정이에요.</small></details>` : ''; })()}
         ${nx ? `<div class="bk-sub">다음: <b>${nx[0]}강</b> ${esc(clean(nx[1]))} <small style="color:var(--mute)">${nx[2] || 40}분</small></div>` : ''}
         ${B ? `<div class="bk-sub">📘 ${esc(B.name)} Ch${nb.ch} 연결 · ${bk ? '들으면 교재 진도도 같이 차요' : '교재가 진도표에 들어오면 같이 차요'}</div>` : `<div class="bk-sub" style="color:var(--mute)">교재: ${esc(c.book)}</div>`}
         ${!f && twin(k) && C[twin(k)] ? (() => { const o = twin(k), p = twinStart(k, done); return `<div class="bk-sub">⇄ ${o.endsWith('-b') ? 'Black(THE 쎄다)' : 'White(THE 단단)'}으로 바꾸면 <b>${p >= C[o].rows.length ? '다 들은 것' : `${C[o].rows[p][0]}강`}</b>부터 들으면 돼요 <button class="btn" data-ltwin style="padding:2px 9px;font-size:11.5px">바꾸기</button></div>`; })() : ''}

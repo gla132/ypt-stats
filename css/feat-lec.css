@@ -10,3 +10,9 @@
 .lec-row.on { opacity: .6; }
 .lec-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .lec-btns .btn { font-size: 12px; padding: 4px 10px; }
 .src.s-lec { color: #7fd3e6; } [data-theme=light] .src.s-lec { color: #0f7489; }
+.lec-parts { margin: 6px 0; font-size: 12.5px; }
+.lec-parts summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--mute); }
+.lp-row { display: grid; grid-template-columns: 5.5em 1fr auto; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.lp-row.fin { color: var(--mute); }
+.lp-row span:last-child { text-align: right; }
+.lec-parts small { display: block; color: var(--mute); margin-top: 4px; }
