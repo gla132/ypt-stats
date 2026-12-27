@@ -220,6 +220,7 @@ function vcPickDraw() {
   el.querySelector('.vp-top [data-v="read"]').style.visibility = on.includes('read') ? '' : 'hidden';
   list.innerHTML = `
     ${vcResumeBtn()}
+    ${(n => `<button class="vp-stars" data-v="stars" ${n ? '' : 'disabled'}>⭐ 별표 단어만 모아 보기 <b>${n}</b></button>`)(vcStarCards().length)}
     <div class="vp-groups" role="group" aria-label="목차">${vcGroups().map(g => `<button data-v="group" data-id="${g.id}" role="checkbox" aria-checked="${on.includes(g.id)}" ${g.tabs.length ? '' : 'disabled'}><b>${g.name}</b><i></i><small>${vcEsc(g.sub)}</small></button>`).join('')}</div>
     <div class="vp-row"><span>고른 목차만 아래에 · 누른 채 끌면 여러 개</span>${tabs.length ? `<button data-v="all">${full ? '전체 풀기' : '전체 선택'}</button>` : ''}</div>
     ${tabs.map(vcSection).join('') || '<p class="vc-empty">위에서 목차를 고르세요.</p>'}
@@ -240,6 +241,7 @@ function vcPickClick(e) {
   if (v === 'close') { if (history.state && history.state.vcp) history.back(); else vcPickClose(); return; }
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
   if (v === 'start') { vxUnlock(); vcStartPicked(); return; }
+  if (v === 'stars') { vxUnlock(); vcStartStars(); return; }
   if (v === 'resume') { vxUnlock(); vcResume(); return; }
   if (v === 'del') { vcDropMine(); return; }
   if (b.closest('.vp-idiom')) { rmIdiomTool(v, b); return; }
@@ -340,6 +342,9 @@ function vcDrag(body) {
 let vcS = null;
 const vcShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const vcId = c => c.s + '\u0001' + c.k;
+// ⭐ 별표 단어: 어느 단어장·챕터든 별표 누른 것 전부 (MD33000·MD 수능·보카바이블·숙어 등)
+function vcStarCards() { const idx = vcIndex(), out = []; Object.keys(vcStars).forEach(s => Object.keys(vcStars[s] || {}).forEach(k => { const c = idx.get(s + '\u0001' + k); if (c) out.push(c); })); return out; }
+function vcStartStars() { const cards = vcStarCards(); if (!cards.length) return; vcStart(cards.filter(c => !vcOpt().unknownOnly || vcStatus(c) === 'l'), '⭐ 별표 단어', 1); }
 function vcStart(cards, title, round, first) {
   if (!cards.length) return;
   const base = cards.map(vcId);

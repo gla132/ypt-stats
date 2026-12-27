@@ -161,3 +161,7 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcPick .vc-start { color: #fff; }
 #vcPick .vc-resume { margin: 0 0 8px; }
 .vc #vcBody > :first-child { margin-top: 0; }
+
+.vp-stars { width: 100%; min-height: 48px; border: 1px solid var(--line, #ddd); border-radius: 12px; background: none; font-size: 14px; font-weight: 800; margin: 6px 0; }
+.vp-stars b { margin-left: 4px; }
+.vp-stars:disabled { opacity: .45; }
