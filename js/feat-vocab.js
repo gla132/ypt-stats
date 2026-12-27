@@ -17,7 +17,7 @@ function vcIdiomSets() {
   return D ? [{ id: VC_IDIOM, name: VC_IDIOM, ch: D.ch, total: D.total }] : [];
 }
 const vcSets = () => [...(vcBase || []), ...vcIdiomSets(), ...vcStored().filter(s => s.id === VC_MINE)];
-const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, size: 'm', back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
+const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, size: 'm', back: false, etym: false, syn: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
 const vcSetOpt = o => vcPut('yp-voc-opt', Object.assign(vcOpt(), o));
 let vcSt = vcGet('yp-voc-st', {});
 const vcKey = w => w[0] + '|' + w[1];
@@ -151,8 +151,7 @@ function vcRender() {
   const name = going ? ses.title : P.parts.length ? P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ') : '목차를 골라 주세요';
   box.innerHTML = `
     <div class="ls-top"><div><b>${vcEsc(name)}</b><small>${total ? `${total}단어 중 ${seen}개 봤어요` : '여러 목차를 골라 한 번에'}</small></div>${total ? `<em>${Math.round(seen / total * 100)}%</em>` : ''}</div>
-    <div class="ls-btns"><button class="ls-go" data-v="${going ? 'resume' : P.n ? 'start' : 'pick'}">▶ 이어서 하기</button><button class="ls-alt" data-v="pick">목차 고르기</button></div>
-    <button class="ls-voice" data-v="voice" role="switch" aria-checked="${vcOpt().voice}">🔊 음성 ${vcOpt().voice ? '켜짐' : '꺼짐'}</button>`;
+    <div class="ls-btns"><button class="ls-go" data-v="${going ? 'resume' : P.n ? 'start' : 'pick'}">▶ 이어서 하기</button><button class="ls-alt" data-v="pick">목차 고르기</button></div>`;
 }
 function vcClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -160,7 +159,6 @@ function vcClick(e) {
   if (v === 'reload') { vcLoadFail = false; vcRender(); vcLoad(); return; }
   if (v === 'start' || v === 'resume') vxUnlock();
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
-  if (v === 'voice') { vcSetOpt({ voice: !vcOpt().voice }); vxStop(); vcRender(); document.querySelector('#vcBody [data-v="voice"]').focus(); return; }
   if (!vcTab()) return;
   if (v === 'pick') vcPickOpen();
   if (v === 'start') vcStartPicked();
@@ -221,6 +219,7 @@ function vcPickDraw() {
   el.querySelector('.vp-top [data-v="read"]').style.visibility = on.includes('read') ? '' : 'hidden';
   list.innerHTML = `
     ${vcResumeBtn()}
+    ${(n => `<button class="vp-stars" data-v="stars" ${n ? '' : 'disabled'}>⭐ 별표 단어만 모아 보기 <b>${n}</b></button>`)(vcStarCards().length)}
     <div class="vp-groups" role="group" aria-label="목차">${vcGroups().map(g => `<button data-v="group" data-id="${g.id}" role="checkbox" aria-checked="${on.includes(g.id)}" ${g.tabs.length ? '' : 'disabled'}><b>${g.name}</b><i></i><small>${vcEsc(g.sub)}</small></button>`).join('')}</div>
     <div class="vp-row"><span>고른 목차만 아래에 · 누른 채 끌면 여러 개</span>${tabs.length ? `<button data-v="all">${full ? '전체 풀기' : '전체 선택'}</button>` : ''}</div>
     ${tabs.map(vcSection).join('') || '<p class="vc-empty">위에서 목차를 고르세요.</p>'}
@@ -241,6 +240,7 @@ function vcPickClick(e) {
   if (v === 'close') { if (history.state && history.state.vcp) history.back(); else vcPickClose(); return; }
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
   if (v === 'start') { vxUnlock(); vcStartPicked(); return; }
+  if (v === 'stars') { vxUnlock(); vcStartStars(); return; }
   if (v === 'resume') { vxUnlock(); vcResume(); return; }
   if (v === 'del') { vcDropMine(); return; }
   if (b.closest('.vp-idiom')) { rmIdiomTool(v, b); return; }
@@ -341,6 +341,9 @@ function vcDrag(body) {
 let vcS = null;
 const vcShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const vcId = c => c.s + '\u0001' + c.k;
+// ⭐ 별표 단어: 어느 단어장·챕터든 별표 누른 것 전부 (MD33000·MD 수능·보카바이블·숙어 등)
+function vcStarCards() { const idx = vcIndex(), out = []; Object.keys(vcStars).forEach(s => Object.keys(vcStars[s] || {}).forEach(k => { const c = idx.get(s + '\u0001' + k); if (c) out.push(c); })); return out; }
+function vcStartStars() { const cards = vcStarCards(); if (!cards.length) return; vcStart(cards.filter(c => !vcOpt().unknownOnly || vcStatus(c) === 'l'), '⭐ 별표 단어', 1); }
 function vcStart(cards, title, round, first) {
   if (!cards.length) return;
   const base = cards.map(vcId);
@@ -419,6 +422,32 @@ const VC_ICON = {
   play: vcSvg('<path d="M6 4l14 8-14 8z" fill="currentColor"/>'),
   pause: vcSvg('<path d="M7 5v14M17 5v14" stroke-width="4"/>'),
 };
+// 어원·동의어 (설정에서 켜면 뒷면에 보임). 자료: vocab/etym.json (tools/make_etym.py)
+let vcEt = null, vcEtLoading = false;
+function vcEtLoad() {
+  if (vcEt || vcEtLoading) return; vcEtLoading = true;
+  fetch('vocab/etym.json').then(r => r.json()).then(d => { vcEt = d; vcEtLoading = false; if (vcS) vcRedraw(); }).catch(() => { vcEtLoading = false; });
+}
+function vcRedraw() {   // 설정 메뉴가 열려 있으면 다시 그려도 열어 둠
+  const open = !!document.querySelector('#vcStudy .vs-menu:not([hidden])'); vcDraw();
+  const m = open && document.querySelector('#vcStudy .vs-menu');
+  if (m) { m.hidden = false; const b = document.querySelector('#vcStudy [data-v="menu"]'); if (b) b.setAttribute('aria-expanded', 'true'); }
+}
+function vcExtra(c, o) {
+  if (!o.etym && !o.syn) return '';
+  if (!vcEt) { vcEtLoad(); return ''; }
+  const e = vcEt.w[String(c.t || '').toLowerCase().trim()];
+  if (!e) return '<div class="vs-extra"><p class="vs-none">이 단어는 어원·동의어 정보가 아직 없어요</p></div>';
+  let h = '';
+  if (o.etym && e.p) {
+    const pi = vcEt.pre[e.k] || ['', ''];
+    h += `<div class="vs-et"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
+      <p><b>${vcEsc(e.p)}-</b> ${vcEsc(pi[0])}</p>${e.r ? `<p><b>${vcEsc(e.r[0])}</b> ${vcEsc(e.r[1])}</p>` : ''}<p class="vs-tip">💡 ${vcEsc(pi[1])}</p></div>`;
+  } else if (o.etym) h += '<div class="vs-et"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>';
+  if (o.syn && e.y) h += `<div class="vs-sy"><b>뜻이 비슷한 단어</b> ${e.y.map(vcEsc).join(' · ')}</div>`;
+  else if (o.syn) h += '<div class="vs-sy"><b>뜻이 비슷한 단어</b> <span class="vs-none">없음</span></div>';
+  return `<div class="vs-extra">${h}</div>`;
+}
 function vcDraw(enter) {
   const el = document.getElementById('vcStudy'), o = vcOpt(), total = vcS.keys.length;
   if (vcS.i >= total) { vcStop(); vcResult(el); return; }
@@ -429,14 +458,14 @@ function vcDraw(enter) {
   el.innerHTML = `
     <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.i + 1} / ${total}</b>
       <button data-v="menu" aria-label="설정" aria-expanded="false">${VC_ICON.gear}</button></div>
-    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button><div class="vs-size" role="group" aria-label="글씨 크기"><span>글씨 크기</span>${Object.entries(VC_SIZES).map(([k, x]) => `<button data-v="size" data-s="${k}" aria-pressed="${o.size === k}">${x[0]}</button>`).join('')}</div></div>
+    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="etym" role="switch" aria-checked="${o.etym}">어원 보기 <i></i></button><button data-v="syn" role="switch" aria-checked="${o.syn}">동의어 보기 <i></i></button><div class="vs-size" role="group" aria-label="글씨 크기"><span>글씨 크기</span>${Object.entries(VC_SIZES).map(([k, x]) => `<button data-v="size" data-s="${k}" aria-pressed="${o.size === k}">${x[0]}</button>`).join('')}</div></div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
     <div class="vs-count"><span class="l" aria-label="모르는 단어 수 ${nl}">${nl}</span><span class="k" aria-label="아는 단어 수 ${nk}">${nk}</span></div>
     <div class="vs-stage">
       ${vcS.i + 1 < total ? '<div class="vs-under" aria-hidden="true"></div>' : ''}
       <div class="vs-card">
-        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back">${word(back)}</div></div>
-        <button class="vs-say" data-v="say" aria-label="발음 듣기">${VC_ICON.say}</button>
+        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back">${word(back)}${vcExtra(c, o)}</div></div>
+        <button class="vs-say${o.voice ? '' : ' mute'}" data-v="say" aria-label="${o.voice ? '소리 끄기(누르면 음소거)' : '소리 켜기'}" aria-pressed="${!o.voice}">${VC_ICON.say}</button>
         <button class="vs-star" data-v="star" aria-label="별표" aria-pressed="${star}">${VC_ICON.star}</button>
       </div>
     </div>
@@ -451,7 +480,7 @@ const VC_SIZES = { s: ['작게', 25], m: ['보통', 30], l: ['크게', 37] };
 function vcFit() {
   const base = (VC_SIZES[vcOpt().size] || VC_SIZES.m)[1];
   document.querySelectorAll('#vcStudy .vs-stage .vs-word').forEach(w => {
-    const face = w.parentNode, max = face.clientHeight - 128;
+    const face = w.parentNode, ex = face.querySelector('.vs-extra'), max = face.clientHeight - 128 - (ex ? ex.offsetHeight + 12 : 0);
     let n = base; w.style.overflowWrap = 'normal'; w.style.fontSize = n + 'px';
     while (n > 16 && (w.scrollWidth > w.clientWidth || w.offsetHeight > max)) w.style.fontSize = --n + 'px';
     w.style.overflowWrap = '';   // 16px에서도 넘치면 글자 중간에서 줄바꿈
@@ -459,6 +488,11 @@ function vcFit() {
 }
 addEventListener('resize', () => { if (vcS) vcFit(); });
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (vcS) vcFit(); });
+function vcMarkSay() {
+  const b = document.querySelector('#vcStudy .vs-say'); if (!b) return;
+  const on = vcOpt().voice;
+  b.classList.toggle('mute', !on); b.setAttribute('aria-pressed', String(!on)); b.setAttribute('aria-label', on ? '소리 끄기(누르면 음소거)' : '소리 켜기');
+}
 function vcSayCard() {   // 지금 보이는 면을 읽음: 단어면 영어, 뜻이면 한국어
   const el = document.querySelector(VC_CARD); if (!el) return;
   const flipped = el.classList.contains('flip');
@@ -565,8 +599,14 @@ function vcStudyClick(e) {
   else if (v === 'shuffle') vcToggleShuffle();
   else if (v === 'size') { vcSetOpt({ size: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); vcFit(); }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
-  else if (v === 'back' || v === 'voice') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
-  else if (v === 'say') { vxUnlock(); if (vxTalking()) vxStop(); else vcSayCard(); }   // 소리 나는 중에 다시 누르면 끔
+  else if (v === 'etym' || v === 'syn') { vcSetOpt({ [v]: !vcOpt()[v] }); if (vcOpt()[v]) vcEtLoad(); vcDraw(); const m = document.querySelector('#vcStudy .vs-menu'); if (m) { m.hidden = false; const mb = document.querySelector('#vcStudy [data-v="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'true'); } }
+  else if (v === 'back') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
+  else if (v === 'say') {   // 🔊가 음성 켜기/끄기 겸용: 소리 나는 중에 누르면 음소거(저절로 읽기도 꺼짐), 조용할 때 누르면 켜고 읽음
+    vxUnlock();
+    if (vxTalking() || !vcOpt().voice) { const on = !vcOpt().voice; vcSetOpt({ voice: on }); if (on) vcSayCard(); else vxStop(); }
+    else vcSayCard();
+    vcMarkSay();
+  }   // 소리 나는 중에 다시 누르면 끔
   else if (v === 'sayw') { if (vxTalking()) vxStop(); else vxSay(vcS.m.get(vcS.keys[+b.dataset.k]), 'en'); }
   else if (v === 'again') { const c = vcS.keys.map(k => vcS.m.get(k)).filter(x => vcStatus(x) === 'l'); vcStart(c, vcS.title, vcS.round + 1, vcS.first); }
   else if (v === 'reset') {
