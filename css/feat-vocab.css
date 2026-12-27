@@ -157,8 +157,3 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcPick .vc-start { color: #fff; }
 #vcPick .vc-resume { margin: 0 0 8px; }
 .vc #vcBody > :first-child { margin-top: 0; }
-.vx-src { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.vc .vx-src button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 14px; background: none; font-weight: 700; font-size: 14px; }
-.vc .vx-src button[data-v="vxdrop"] { flex: none; padding: 0 16px; }
-.vx-src p { width: 100%; margin: 0; color: var(--mute); font-size: 12px; word-break: keep-all; }
-.vx-src p:empty { display: none; }

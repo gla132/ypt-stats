@@ -136,15 +136,12 @@ function vcRender() {
     <button class="vc-start" data-v="start" ${P.n ? '' : 'disabled'}>${vcStartText(P)}</button>
     <button class="vc-pick" data-v="pick"><span><b>목차 고르기</b><small>${P.parts.length ? vcEsc(P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ')) : '여러 목차를 골라 한 번에'}</small></span><em>›</em></button>
     ${vcChosen().includes('read') ? vcReadBtn() : ''}
-    ${vxPanel()}
     ${vcMine() ? '<button class="vc-del" data-v="del">담은 단어 모두 지우기</button>' : ''}`;
 }
 function vcClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.v;
   if (v === 'reload') { vcLoadFail = false; vcRender(); vcLoad(); return; }
-  if (v === 'vximport') { vxPick(); return; }
-  if (v === 'vxdrop') { vxDrop(); return; }
   if (v === 'start' || v === 'resume') vxUnlock();
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
   if (!vcTab()) return;
@@ -426,7 +423,7 @@ function vcTick(held = 0) {
   if (!vcPlaying) return;
   vcTimer = setTimeout(() => {
     // 읽는 중이면 다 읽고 넘어감 (최대 8초 더)
-    const talking = vcOpt().voice && (!vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking));
+    const talking = vcOpt().voice && (vxBusy || !vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking));
     if (talking && held < 20) { vcTick(held + 1); return; }
     const card = document.querySelector('#vcStudy .vs-card'); if (!card) return;
     if (card.classList.contains('flip')) { vcMove(-1); return; }
