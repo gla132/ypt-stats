@@ -1,7 +1,7 @@
 {
  "artifact": "https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL",
- "version": "1798381184-902d",
- "synced": "2026-12-27 23:19 KST",
+ "version": "1798381848-9843",
+ "synced": "2026-12-27 23:30 KST",
  "files": [
   "bank.js",
   "bank2.js",
@@ -29,7 +29,7 @@
   "index.html": "8d5f5da0450932ecca16bd40fb4e050906a380c55f5189366041ac8a5c80d5b9",
   "starter.js": "d871554aea4bea3e16be78ff5db75a7806e8cf5024257708591891db25721c42",
   "subs.js": "967a722a0a3a0f4d77ae8cb8ad8814c0dae185ee74d763d490c3274b920cd85b",
-  "sunhaeng.js": "d454431e4a6c6bbe29f0af33dc4d350b40c7cd373a37c7fe85b788c9e6a73d8e",
+  "sunhaeng.js": "cbf15a22441327b0849e92f3dc2c9b04401e725ee2954f225bed041dd1a9c358",
   "v5data.js": "9eb2ed1e2b565270985c68f10bd730b3a2948242cf0206b01eb315b6846b505a",
   "whyx.js": "19634f40164fce5f77e2db21cf9d4a9ec1e91c5b7de3144302a07f4ab7d1e26c",
   "whyx2.js": "f3523cfb32df569540e8afe5088f8c471c4ff3c5b48fbf4199964f87747cb1b0"

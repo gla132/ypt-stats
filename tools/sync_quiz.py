@@ -17,6 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 QUIZ = ROOT / "quiz"
 KEEP = {"README.md", "source.json", "catmap.json", "idiomlist.json"}
+# 학원 교재 본문(선행반 독해 R9)은 비공개 아티팩트에만 둠. 공개 저장소로 가져오지 않고, index.html 의 불러오는 줄도 뺌
+PRIVATE = {"sunhaeng-data.js"}
 SLUG = "GHGLLNZT2CS9DxwT1PjxjL"
 
 
@@ -42,8 +44,10 @@ def main() -> int:
     if not (src / "index.html").exists():
         print(f"! 없는 파일: {src / 'index.html'}")
         return 2
-    new = {f.name: f.read_bytes() for f in sorted(src.iterdir()) if f.is_file() and f.name not in KEEP}
+    new = {f.name: f.read_bytes() for f in sorted(src.iterdir()) if f.is_file() and f.name not in KEEP and f.name not in PRIVATE}
     html = localize_fonts(new["index.html"].decode("utf-8", "replace"))
+    for n in PRIVATE:
+        html = html.replace(f'<script src="{n}"></script>', "")
     new["index.html"] = html.encode("utf-8")
     missing = [n for n in re.findall(r'<script[^>]+src="([^"]+)"', html) if "://" not in n and n not in new]
     if missing or b"window.BANK" not in new.get("bank.js", b""):

@@ -44,31 +44,10 @@ function quizSumText(s) {
   if (!s.tried) return '아직 안 풀었어요';
   return `통과 ${s.passed}단원 · 오늘 ${s.today}번${s.wrong ? ` · 오답 ${s.wrong}` : ''}`;
 }
-// 선행반 독해 교재(R9): 학원 교재 본문이라 저장소에 없어요. 사용자가 sunhaeng-r9.json을 한 번 불러오면 이 기기(localStorage)에만 저장되고,
-// 학습기(quiz/sunhaeng.js)가 읽어 독해 칸에 R9를 열어요. 같은 주소라 iframe과 localStorage를 같이 써요.
-function r9Count() {
-  try { const d = JSON.parse(localStorage.getItem('yp-sunhaeng-r9')); return d && d.U && d.U.id === 'R9' && Array.isArray(d.subs) ? d.subs.reduce((a, x) => a + x.q.length, 0) : 0; } catch (e) { return 0; }
-}
+// 선행반 독해 교재(R9)는 학원 교재 본문이라 공개 앱에 없고, 나만 볼 수 있는 영어 학습기(아티팩트)에서 바로 풀어요. 여기엔 여는 링크만 둠
 function r9Draw() {
   const box = document.getElementById('r9Bar'); if (!box) return;
-  box.innerHTML = '';
-  const n = r9Count(), div = document.createElement('div');
-  div.className = 'quiz-sub'; div.style.cssText = 'padding:6px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px';
-  div.innerHTML = `<span id="r9Msg">${n ? `📚 선행반 독해 교재 ${n}문항이 이 기기에 있어요 (독해 › R9)` : '선행반 독해 교재 문항은 파일을 불러오면 열려요'}</span>
-    <label class="btn-quiz" style="cursor:pointer">📥 ${n ? '다시 불러오기' : '독해 교재 불러오기'}<input type="file" accept=".json,application/json" id="r9File" hidden></label>${n ? '<button class="btn-quiz" id="r9Del">지우기</button>' : ''}`;
-  box.appendChild(div);
-  const msg = t => { const m = document.getElementById('r9Msg'); if (m) m.textContent = t; };
-  const reload = () => { const f = document.getElementById('quizFrame'); if (f && f.contentWindow) f.contentWindow.location.reload(); };
-  div.querySelector('#r9File').onchange = async e => {
-    const file = e.target.files[0]; if (!file) return;
-    try {
-      const d = JSON.parse(await file.text());
-      if (!d.U || d.U.id !== 'R9' || !Array.isArray(d.subs) || !d.subs.every(x => Array.isArray(x.q))) throw new Error('형식');
-      localStorage.setItem('yp-sunhaeng-r9', JSON.stringify(d)); reload(); r9Draw();
-    } catch (err) { msg('불러오지 못했어요. sunhaeng-r9.json 파일이 맞는지 확인해 주세요'); }
-  };
-  const del = div.querySelector('#r9Del');
-  if (del) del.onclick = () => { localStorage.removeItem('yp-sunhaeng-r9'); reload(); r9Draw(); };
+  box.innerHTML = '<div class="quiz-sub" style="padding:6px 12px;font-size:12.5px">📚 선행반 독해 교재 문항(독해 › R9)은 <a href="https://claude.ai/artifact/GHGLLNZT2CS9DxwT1PjxjL" target="_blank" rel="noopener">영어 학습기에서 열기</a></div>';
 }
 function quizRenderSum() {
   const s = quizSummary(), box = document.getElementById('quizSumBody');
