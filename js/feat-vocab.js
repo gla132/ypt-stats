@@ -116,6 +116,11 @@ function vcStartPicked() {
 }
 const vcStartText = P => !P.parts.length ? '챕터를 고르세요' : !P.n ? '모르는 단어가 없어요' : `▶ ${vcOpt().unknownOnly ? '모르는 ' : ''}${P.n}단어 ${P.parts.length > 1 ? '한번에 학습' : '학습'}`;
 
+const vcResumeBtn = () => {
+  const ses = vcGet('yp-voc-ses', null);
+  return ses && ses.i < ses.keys.length ? `<button class="vc-resume" data-v="resume">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${ses.keys.length}</button>` : '';
+};
+
 // ---- 학습 탭의 어휘 카드
 function vcRender() {
   vcPickDraw();
@@ -124,12 +129,13 @@ function vcRender() {
     box.innerHTML = vcLoadFail ? '<p class="vc-empty">단어장을 불러오지 못했어요. 인터넷에 연결한 뒤 다시 눌러 주세요.</p><button class="vc-start" data-v="reload">다시 불러오기</button>' : '<p class="vc-empty">단어장을 불러오는 중…</p>';
     return;
   }
-  const P = vcPicked(), ses = vcGet('yp-voc-ses', null);
+  const P = vcPicked();
+  // 순서: 이어서 하기(있으면 항상 맨 위) → 챕터 시작 → 목차 고르기 → (독해 파트별을 골랐을 때만) 독해 연습
   box.innerHTML = `
-    <button class="vc-pick" data-v="pick"><span><b>목차 고르기</b><small>${P.parts.length ? vcEsc(P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ')) : '여러 목차를 골라 한 번에'}</small></span><em>›</em></button>
+    ${vcResumeBtn()}
     <button class="vc-start" data-v="start" ${P.n ? '' : 'disabled'}>${vcStartText(P)}</button>
-    ${ses && ses.i < ses.keys.length ? `<button class="vc-resume" data-v="resume">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${ses.keys.length}</button>` : ''}
-    ${vcReadBtn()}
+    <button class="vc-pick" data-v="pick"><span><b>목차 고르기</b><small>${P.parts.length ? vcEsc(P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ')) : '여러 목차를 골라 한 번에'}</small></span><em>›</em></button>
+    ${vcChosen().includes('read') ? vcReadBtn() : ''}
     ${vxPanel()}
     ${vcMine() ? '<button class="vc-del" data-v="del">담은 단어 모두 지우기</button>' : ''}`;
 }
@@ -197,7 +203,9 @@ function vcPickDraw() {
   const el = document.getElementById('vcPick'); if (!el || !vcBase) return;
   const o = vcOpt(), on = vcChosen(), tabs = vcOpenTabs(), P = vcPicked(), list = el.querySelector('.vp-list'), y = list.scrollTop;
   const full = tabs.length && tabs.every(t => vcSel(t).length === vcChapters(t).length);
+  el.querySelector('.vp-top [data-v="read"]').style.visibility = on.includes('read') ? '' : 'hidden';
   list.innerHTML = `
+    ${vcResumeBtn()}
     <div class="vp-groups" role="group" aria-label="목차">${vcGroups().map(g => `<button data-v="group" data-id="${g.id}" role="checkbox" aria-checked="${on.includes(g.id)}" ${g.tabs.length ? '' : 'disabled'}><b>${g.name}</b><i></i><small>${vcEsc(g.sub)}</small></button>`).join('')}</div>
     <div class="vp-row"><span>고른 목차만 아래에 · 누른 채 끌면 여러 개</span>${tabs.length ? `<button data-v="all">${full ? '전체 풀기' : '전체 선택'}</button>` : ''}</div>
     ${tabs.map(vcSection).join('') || '<p class="vc-empty">위에서 목차를 고르세요.</p>'}`;
@@ -217,6 +225,7 @@ function vcPickClick(e) {
   if (v === 'close') { if (history.state && history.state.vcp) history.back(); else vcPickClose(); return; }
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
   if (v === 'start') { vxUnlock(); vcStartPicked(); return; }
+  if (v === 'resume') { vxUnlock(); vcResume(); return; }
   if (b.classList.contains('vc-ch')) {   // 손가락·마우스는 아래 vcDrag가 처리, 여기는 키보드(Enter·Space)
     if (e.detail) return;
     const x = +b.dataset.n, sel = vcSel(tab);

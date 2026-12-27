@@ -60,7 +60,7 @@ html.vp-lock, html.vp-lock body { overflow: hidden; }
 #vcPick .vc-modes button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, transparent); }
 #vcPick .vc-start, .vc .vc-start, #vcStudy .vc-start { display: block; width: 100%; min-height: 54px; margin-top: 8px; border: 0; border-radius: 15px; background: var(--blue); color: #fff; font-weight: 800; font-size: 16px; }
 .vc .vc-start:disabled { opacity: .45; cursor: default; }
-.vc .vc-resume, #vcStudy .vc-resume { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; background: none; font-weight: 700; font-size: 14px; }
+#vcPick .vc-resume, .vc .vc-resume, #vcStudy .vc-resume { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; background: none; font-weight: 700; font-size: 14px; }
 .vc-empty { color: var(--mute); line-height: 1.6; word-break: keep-all; }
 .vc-msg { font-size: 13px; color: var(--good); margin: 8px 0 0; }
 
@@ -145,12 +145,14 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vr-pick span { font-size: 13px; color: var(--ink2); }
 #vcRead .vr-pick button { flex: none; min-height: 44px; border: 0; border-radius: 13px; background: var(--blue); color: #fff; padding: 0 14px; font-size: 14px; font-weight: 700; }
 #vcRead > .vs-help { margin: 8px 0 0; }
+.vs-result li .vx-li { flex: none; min-width: 44px; min-height: 44px; margin: -10px 0; border: 0; background: none; }
+.vs-result li .vx-li + b { margin-right: auto; }
+#vcPick .vc-modes b { color: var(--warn); }
+#vcPick .vc-start { color: #fff; }
+#vcPick .vc-resume { margin: 0 0 8px; }
+.vc #vcBody > :first-child { margin-top: 0; }
 .vx-src { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .vc .vx-src button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 14px; background: none; font-weight: 700; font-size: 14px; }
 .vc .vx-src button[data-v="vxdrop"] { flex: none; padding: 0 16px; }
 .vx-src p { width: 100%; margin: 0; color: var(--mute); font-size: 12px; word-break: keep-all; }
 .vx-src p:empty { display: none; }
-.vs-result li .vx-li { flex: none; min-width: 44px; min-height: 44px; margin: -10px 0; border: 0; background: none; }
-.vs-result li .vx-li + b { margin-right: auto; }
-#vcPick .vc-modes b { color: var(--warn); }
-#vcPick .vc-start { color: #fff; }
