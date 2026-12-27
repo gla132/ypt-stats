@@ -5,7 +5,7 @@
 //   다른 파일에서 새 카드를 넣을 땐 data-page="study" data-sub="math" 처럼 쓰면 그 토글에 들어감
 // - 토글 바꿀 때마다 window 'tabsub' 이벤트 {page, sub}
 // - 학습 맨 위 🇬🇧 영어 · ➗ 수학 카드(A안) + ✏️ 학습 탭을 길게 누르면 '바로 풀기' 판(C안)
-// - 저장: yp-t5 {sub:{페이지:토글}, patMore, homeBooks, sched(편입 일정), toeic(토익 일정)}
+// - 저장: yp-t5 {sub:{페이지:토글}, patMore, homeBooks, sched(편입 일정 표시), toeic(토익 일정)}
 const T5_ALIAS = {
   timetable: ['todo', 'tt'], pattern: ['stats', 'pat'], calendar: ['stats', 'cal'], rank: ['stats', 'rank'],
   cheer: ['stats', 'st', 't5Cheer'], quiz: ['study', 'en'], mathq: ['study', 'math'], books: ['todo', 'bk'],
@@ -14,7 +14,7 @@ const T5_SUBS = {
   todo: [['plan', '📝 할 일'], ['bk', '📚 교재·강의'], ['tt', '🗓️ 시간표']],
   study: [['en', '🇬🇧 영어'], ['math', '➗ 수학']],
   stats: [['st', '통계'], ['pat', '패턴'], ['cal', '달력'], ['rank', '순위'], ['learn', '📒 공부']],
-  goals: [['stage', '단계'], ['school', '학교·기출'], ['sched', '일정'], ['score', '점수']],
+  goals: [['stage', '단계'], ['school', '학교·기출'], ['score', '점수']],
 };
 const T5_NOSEG = { stats: ['cal', 'rank', 'learn'] };   // 기간(오늘·7일…) 고르기가 필요 없는 토글
 function t5Get() { try { return JSON.parse(localStorage.getItem('yp-t5')) || {}; } catch { return {}; } }
@@ -61,9 +61,10 @@ function t5Retag() {
   // 시험 시간 적응 · 컨디션과 공부 → 패턴 맨 아래 '더 보기' (⑥)
   ['secExam', 'secMood'].forEach(x => { const el = byId(x); if (el) { el.classList.add('t5-more'); el.dataset.ord = 28 + (x === 'secMood' ? .1 : 0); } });
   add(`<button class="t5-morebtn" id="t5PatMore" data-page="stats" data-sub="pat" data-ord="27.9"></button>`);
-  // 🎓 편입: 단계 · 학교·기출 · 일정 · 점수 (목표·디데이 플래너는 늘 보임)
+  // 🎓 편입: 단계 · 학교·기출 · 점수 (목표·디데이 플래너는 늘 보임)
   tag(byId('rmStage'), 'goals', 'stage', 1); tag(byId('rmSchools'), 'goals', 'school', 2); tag(byId('rmPast'), 'goals', 'school', 2.1);
-  tag(byId('rmToeic'), 'goals', 'sched', 3); tag(byId('rmTerm'), 'goals', 'sched', 3.1); tag(byId('secScore'), 'goals', 'score', 4);
+  tag(byId('secScore'), 'goals', 'score', 4);
+  t5CalBuild();   // 토익·학교 시험 기간·편입 일정 카드는 📊 기록 › 달력 안으로
   ['goalCard', 'ddayCard'].forEach((x, i) => { const el = byId(x); if (el) el.dataset.ord = 8 + i; });
 }
 
@@ -185,7 +186,7 @@ function t5RenderLearn() {
           <div class="t5l-s">통과 ${Q.passed}/${Q.ready || '-'}${s.wrong ? ` · 오답 ${s.wrong}` : ''}${last ? ` · ${last}` : ''}</div>${weak}
           <button class="t5l-go" id="t5lEn">▶ ${s.tried ? '이어 풀기' : '풀어 보기'}</button></div>
         <div class="t5l ma${mOn ? '' : ' wait'}"><div class="t5l-k">➗ 수학</div><div class="t5l-n">${mOn ? (esc(mt) || '수학') : '준비 중'}</div>
-          <div class="t5l-s">${mOn ? '공식·개념 확인' : '수학 기능이 들어올 자리'}</div>
+          <div class="t5l-s">${mOn ? '공식집 · 유형 · 오답' : '수학 기능이 들어올 자리'}</div>
           <button class="t5l-go" id="t5lMa" ${mOn ? '' : 'disabled'}>${mOn ? '▶ 열기' : '곧 추가'}</button></div>
       </div>`;
     box.querySelector('#t5lEn').onclick = () => t5QuizDo(Q.next ? 'flow' : 'toc', Q.next);
@@ -253,20 +254,78 @@ if (typeof rmEvents === 'function') {
 }
 const T5_VIEW = [['sched', 't5Sched', '🎓 편입 일정', '원서·시험·발표·학원 모의고사'], ['toeic', 't5Toeic', '📝 토익 일정', '접수 마감·시험·성적 발표'],
   ['marks', 't5Marks', '📝 모의고사 · 🎯 디데이', '내가 넣은 점수·디데이 표시'], ['rest', 't5Rest', '🌿 쉬는 날', '쉬는 날로 정한 요일 표시'], ['done', 't5Done', '③ 끝낸 할 일 수', '날짜 칸 아래 숫자']];
+// 12-27 A안: 일정(편입 › 일정)과 기록 달력을 하나로 — 날짜 칸에 공부시간+일정, 누르면 그날 것
+function t5CalBuild() {
+  const grid = document.getElementById('calGrid'), cal = grid && grid.closest('section');
+  if (!cal || document.getElementById('t5View')) return;
+  const el = x => document.getElementById(x), h2 = cal.querySelector('h2');
+  h2.removeAttribute('style'); h2.classList.add('t5-calh');
+  h2.insertAdjacentHTML('beforeend', `<span class="t5-calbtns"><button type="button" class="btn primary" id="t5Add" aria-expanded="false">＋ 일정</button><button type="button" class="btn" id="t5ViewH">⚙️ 보기</button></span>`);
+  h2.insertAdjacentHTML('afterend', `<div class="t5-view" id="t5View"><div id="t5ViewB" hidden>${T5_VIEW.map(([, id, name, why]) => `<label><span><b>${name}</b><small>${why}</small></span><input type="checkbox" class="sw" id="${id}" aria-label="${name} 보기"></label>`).join('')}</div></div>
+    <div id="t5AddB" hidden></div>`);
+  ['rmToeic', 'rmTerm'].forEach(x => { const c = el(x); if (c) { delete c.dataset.page; c.classList.add('t5-inner'); el('t5AddB').appendChild(c); } });
+  el('t5AddB').insertAdjacentHTML('beforeend', `<div class="t5-addgo"><button type="button" class="btn" data-go="ddayCard">🎯 디데이 바꾸기 ›</button><button type="button" class="btn" data-go="secScore">📝 모의고사 점수 넣기 ›</button></div>`);
+  el('t5AddB').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { t5SetSub('goals', 'score'); t5Focus = b.dataset.go; location.hash = '#goals'; });
+  el('t5Add').onclick = () => { const b = el('t5AddB'); b.hidden = !b.hidden; el('t5Add').setAttribute('aria-expanded', !b.hidden); el('t5Add').textContent = b.hidden ? '＋ 일정' : '✕ 닫기'; };
+  const rc = el('rmCal');
+  if (rc) {
+    delete rc.dataset.page; rc.classList.add('t5-inner');
+    cal.insertAdjacentHTML('beforeend', '<button type="button" class="t5-goal" id="t5Goal" aria-expanded="false"></button>');
+    cal.appendChild(rc); rc.classList.add('t5-off');
+    el('t5Goal').onclick = () => { const o = rc.classList.toggle('t5-off'); el('t5Goal').setAttribute('aria-expanded', !o); };
+  }
+}
+const t5EvName = e => e.c === 'ap' ? '접수' : e.c === 'ex' ? '시험' : e.c === 'rs' ? '발표' : e.c === 'tc' ? '토익' : /설명회/.test(e.title) ? '설명회' : '모의';
+const t5DayEvents = day => typeof rmEvents === 'function' ? rmEvents().filter(e => !e.month && e.day === day) : [];
+const t5Term = day => typeof rmTermOn === 'function' && rmTermOn(day);
+function t5CalDecorate(d, ym, map, pending) {
+  const grid = document.getElementById('calGrid'), today = d.period.end, marks = typeof calMarks === 'function' ? calMarks(d) : {};
+  grid.querySelectorAll('button[data-d]').forEach(b => {
+    const day = b.dataset.d, E = t5DayEvents(day), M = t5SchOn('marks') ? marks[day] || {} : {}, m = pending ? 0 : map[day] || 0, term = t5Term(day);
+    const n = +b.firstChild.textContent, extra = (M.score ? 1 : 0) + (M.dday ? 1 : 0);
+    b.firstChild.textContent = '';
+    b.insertAdjacentHTML('afterbegin', `<em>${n}</em>${m ? `<s>${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}</s>` : ''}`);
+    const lab = E.length ? `<u class="ev ${E[0].c}">${t5EvName(E[0])}${E.length + extra > 1 ? `+${E.length + extra - 1}` : ''}</u>` : !extra && term ? '<u class="ev term">학교</u>' : '';
+    if (lab) { b.insertAdjacentHTML('beforeend', lab); const mk = b.querySelector('.mk'); if (mk) mk.remove(); }
+    if (E.length || extra || term) { b.disabled = false; b.classList.add('has'); b.setAttribute('aria-label', `${b.getAttribute('aria-label')} ${[...E.map(e => e.title), M.score && '모의고사', M.dday && '디데이', term && '학교 시험 기간'].filter(Boolean).join(', ')}`); }
+  });
+  const base = grid.onclick;
+  grid.onclick = e => {
+    const b = e.target.closest('button'); if (!b || b.disabled || pending) return;
+    base(e); t5CalDay(d, b.dataset.d);
+  };
+  const gb = document.getElementById('t5Goal');
+  if (gb) {
+    const cnt = typeof rmEvents === 'function' ? rmEvents().filter(x => x.day.slice(0, 7) === ym).length : 0;
+    gb.innerHTML = `<span>🎯 ${+ym.slice(5)}월 목표 · 이번 달 일정 ${cnt}개</span><b>▾</b>`;
+  }
+  // 처음 열면 오늘 것을 아래에 보여 줌
+  if (!pending) { const s = grid.querySelector(`button[data-d="${calSel || today}"]`); if (s && !s.disabled) s.click(); }
+}
+// 누른 날 아래 칸: 일정 줄 붙이기 (앞으로 올 날은 D-며칠)
+function t5CalDay(d, day) {
+  const box = document.getElementById('calDetail'), today = d.period.end, E = t5DayEvents(day);
+  if (day > today) {
+    const mk = typeof calMarks === 'function' && t5SchOn('marks') ? calMarks(d)[day] || {} : {};
+    box.innerHTML = `<div class="dd-head"><b>${+day.slice(5, 7)}/${+day.slice(8)} (${wdOf(day)})</b><b>D-${Math.round((Date.parse(day) - Date.parse(today)) / 86400e3)}</b></div>` +
+      (mk.dday ? `<div class="dd-time cd-mark">🎯 ${esc(mk.dday.title || '디데이')}</div>` : '') + (mk.score ? `<div class="dd-time cd-mark">📝 ${esc(mk.score.name)}</div>` : '');
+  }
+  const rows = E.map(e => `<div class="t5-ev"><i class="rm-dot ${e.c}"></i><span>${esc(e.title)}${e.ok ? '' : ' <small class="rm-guess">예상</small>'}</span>${e.sid ? `<button type="button" class="t5-evgo" data-sid="${e.sid}">자세히 ›</button>` : ''}</div>`).join('') +
+    (t5Term(day) ? `<div class="t5-ev"><i class="rm-dot term"></i><span>학교 시험 기간 · 하루 목표 ${rmGet().term.pct}%</span></div>` : '');
+  if (!rows) return;
+  box.querySelector('.dd-head').insertAdjacentHTML('afterend', `<div class="t5-evs">${rows}</div>`);
+  box.querySelectorAll('[data-sid]').forEach(x => x.onclick = () => rmSchoolSheet(x.dataset.sid));
+}
 function t5SchedInit() {
   const grid = document.getElementById('calGrid'), cal = grid && grid.closest('section'); if (!cal) return;
-  if (!document.getElementById('t5View')) cal.insertAdjacentHTML('afterbegin', `<div class="t5-view" id="t5View">
-    <button type="button" class="t5-view-h" id="t5ViewH"><span>⚙️ 보기 설정</span><small></small></button>
-    <div id="t5ViewB">${T5_VIEW.map(([, id, name, why]) => `<label><span><b>${name}</b><small>${why}</small></span><input type="checkbox" class="sw" id="${id}" aria-label="${name} 보기"></label>`).join('')}</div></div>`);
-  const head = document.getElementById('t5ViewH'), rc = document.getElementById('rmCal');
-  if (rc && rc.parentNode !== cal) { cal.appendChild(rc); rc.classList.add('t5-inner'); }
-  if (rc) { delete rc.dataset.sub; rc.classList.remove('t5-off'); }
+  t5CalBuild();
+  const head = document.getElementById('t5ViewH');
   const paint = () => {
     const open = !!t5Get().viewOpen, off = T5_VIEW.filter(([k]) => !t5SchOn(k)).length;
     T5_VIEW.forEach(([k, id]) => { document.getElementById(id).checked = t5SchOn(k); });
     document.getElementById('t5ViewB').hidden = !open;
     head.setAttribute('aria-expanded', open);
-    head.querySelector('small').textContent = `${off ? `${off}개 끔` : '모두 켬'} ${open ? '▴' : '▾'}`;
+    head.textContent = `⚙️ 보기${off ? ` · ${off}끔` : ''}`;
     ['marks', 'rest', 'done'].forEach(k => cal.classList.toggle('t5-no' + k, !t5SchOn(k)));
     document.body.classList.toggle('t5-nosched', !t5SchOn('sched') && !t5SchOn('toeic'));
   };
@@ -383,5 +442,5 @@ if (typeof renderHomeCard === 'function') {
 }
 if (typeof drawCal === 'function') {
   const t5Cal0 = drawCal;
-  drawCal = function () { const r = t5Cal0.apply(this, arguments); try { t5SchedInit(); } catch (e) { console.error(e); } return r; };
+  drawCal = function (d, ym, map, pending) { const r = t5Cal0.apply(this, arguments); try { t5SchedInit(); t5CalDecorate(d, ym, map, pending); } catch (e) { console.error(e); } return r; };
 }
