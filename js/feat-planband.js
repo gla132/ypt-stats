@@ -65,7 +65,7 @@
   box.addEventListener('input', e => { if (e.target.id === 'pbOp') { localStorage.setItem('yp-pb-op2', e.target.value); applyOp(); e.target.nextElementSibling.textContent = e.target.value + '%'; } });
   box.addEventListener('click', e => {
     if (e.target.closest('[data-pbmulti]')) { localStorage.setItem('yp-pb-color', pbMulti() ? 'single' : 'subject'); applyOp(); return drawBox(); }
-    if (e.target.closest('[data-paint]')) { paint = !paint; cells = null; drawPlan(); return drawBox(); }
+    if (e.target.closest('[data-paint]')) { paint = !paint; cells = null; if (paint && tool == null && last) tool = subjList(last)[0] || null; drawPlan(); return drawBox(); }
     const t = e.target.closest('[data-tool]'); if (t) { tool = t.dataset.tool; drawBox(); }
   });
   new MutationObserver(() => { opened = !hv.hidden; box.hidden = hv.hidden; if (hv.hidden) { paint = false; cells = null; } else drawBox(); drawPlan(); }).observe(hv, { attributes: true, attributeFilter: ['hidden'] });
