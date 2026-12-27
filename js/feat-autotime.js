@@ -94,7 +94,7 @@ function atHookCard(id = 'secMathq', src = 'mc') {
   let n = 0;
   const tryHook = () => { const a = atHook('quizFrame', 'en'), b = atHook('mnFrame', 'ma'), c = atHookCard('rmIdiom', 'id'); atHookCard(); if (!(a && b && c) && ++n < 20) setTimeout(tryHook, 500); };
   tryHook();
-  // 퀴즈·공식 노트·숙어 카드 아래 안내 한 줄
+  // 퀴즈·공식 노트·숙어 카드 아래 '꺼져 있어요 · 켜기' 줄(켜져 있으면 숨김)
   [['secQuiz', 'en'], ['secMathNote', 'ma'], ['rmIdiom', 'id']].forEach(([id]) => {
     const sec = document.getElementById(id); if (!sec || sec.querySelector('.at-line')) return;
     const p = document.createElement('p'); p.className = 'quiz-note at-line';
@@ -216,12 +216,13 @@ function atTodayMin() {
   const o = atMerge(raw || { tls: {}, wide: {}, me: {}, end: day }).byDay[day];
   return o ? o.minutes - (o.src.tm || 0) : 0;   // 공부 타이머 시간은 빼고 퀴즈 시간만
 }
+// 켜져 있을 땐 안내 줄을 안 보임(Yoon 12-27). 꺼 둔 기기에서만 다시 켤 수 있게 한 줄을 남김
 function atLine() {
-  const m = atOn() ? atTodayMin() : 0;
-  const txt = atOn()
-    ? `⏱️ 퀴즈·어휘 학습 시간을 재서 순공에 넣어요${m ? ` · 오늘 <b>${m}분</b> 들어감` : ''} (3분 넘게 손 안 대면 멈춤) · <button type="button" class="linkbtn" data-at-toggle>끄기</button>`
-    : `⏱️ 퀴즈·어휘 시간 자동 기록이 꺼져 있어요 · <button type="button" class="linkbtn" data-at-toggle>켜기</button>`;
-  document.querySelectorAll('.at-line').forEach(p => { p.innerHTML = txt; });
+  const on = atOn();
+  document.querySelectorAll('.at-line').forEach(p => {
+    p.hidden = on;
+    p.innerHTML = on ? '' : `⏱️ 퀴즈·어휘 시간 자동 기록이 꺼져 있어요 · <button type="button" class="linkbtn" data-at-toggle>켜기</button>`;
+  });
 }
 let atStale = false;   // 퀴즈 기록이 바뀌었는데 아직 통계를 다시 계산하지 않음
 function atRedraw() { atStale = false; if (raw && typeof show === 'function') { try { show(); } catch (e) { console.warn(e); } } }
