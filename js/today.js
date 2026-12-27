@@ -84,7 +84,7 @@ function renderTodayList(d) {
   const sugg = S ? S.out[end].filter(x => x.kind !== 'rep' && x.why !== '진도표' && !have.has(x.title)) : [];
   box.innerHTML = (items.length ? `<div class="gb-text" style="margin-bottom:4px"><span>${done}/${items.length} 완료</span><span>${isRest(end) ? '🌿 쉬는 날' : ''}</span></div>
       <div class="gb-track" style="margin-bottom:6px"><i class="${!left ? 'done' : ''}" style="width:${items.length ? done / items.length * 100 : 0}%"></i></div>${typeof tdEstLine === 'function' ? tdEstLine(d, items) : ''}${typeof mvWarnHtml === 'function' ? mvWarnHtml(d, items) : ''}` + items.map(it => itemRow(it, true)).join('') + (typeof estCmpHtml === 'function' ? estCmpHtml(d) : '')
-    : `<div class="empty">${isRest(end) ? '🌿 쉬는 날이에요. 오늘 할 일이 없어요.' : '오늘 할 일이 아직 없어요. 아래 "더 넣기"에서 골라 담아 보세요.'}</div>`) +
+    : `<div class="empty">${isRest(end) ? '🌿 쉬는 날이에요. 오늘 할 일이 없어요.' : '오늘 할 일이 아직 없어요. 파트 칸 아래 "추천"에서 골라 담아 보세요.'}</div>`) +
     `<div class="gb-text" style="margin-top:8px"><span>복습 예정: 내일 ${nx[0]}개 · 모레 ${nx[1]}개</span></div>
     <div class="td-btns">${typeof moveAllHtml === 'function' ? moveAllHtml(d, items) : ''}<button class="btn" id="tdCopy">📋 복사</button><button class="btn" id="tdRpt">${repeatOpen ? '닫기' : `🔁 반복 할 일${repeats().length ? ` ${repeats().length}개` : ''}`}</button><button class="btn" id="tdMore">${todayMoreOpen ? '닫기' : `＋ 더 넣기 (제안 ${sugg.length}개)`}</button></div>
     ${repeatPanelHtml(d)}

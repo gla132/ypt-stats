@@ -113,7 +113,7 @@ function bindReview(d) {
   document.querySelectorAll('#rvSeg button').forEach(b => b.onclick = () => { rvMode = b.dataset.rv; renderReport(d); });
 }
 function reviewHtml(R) {
-  return R.good.map(x => `<div class="rv">👍 ${x}</div>`).join('') + R.bad.map(x => `<div class="rv">🤔 ${x}</div>`).join('') + `<div class="rv">➡️ ${R.next}</div>`;
+  return R.good.map(x => `<div class="rv">👍 ${x}</div>`).join('') + R.bad.map(x => `<div class="rv">🤔 ${x}</div>`).join('');
 }
 
 // ---- 작은 추이선 (스파크라인)
@@ -158,7 +158,7 @@ function renderKeys(d) {
   K('rank', [[`${esc(r.category_name || '분야')} 순위`, rc ? rc.rank.toLocaleString() + '위' : '-'], ['상위', rc && rc.total ? Math.max(1, Math.round(rc.rank / rc.total * 100)) + '%' : '-'], ['전체 순위', ro ? ro.rank.toLocaleString() + '위' : '-']]);
 }
 
-// ---- 밤 정리: 밤 11시 ~ 새벽 5시에는 홈 맨 위에 오늘 정리 + 내일 제안
+// ---- 밤 정리: 밤 11시 ~ 새벽 5시에는 홈 맨 위에 오늘 정리 + 내일 시간표
 function renderNight(d) {
   const h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
   const force = new URLSearchParams(location.search).has('night');
@@ -166,36 +166,20 @@ function renderNight(d) {
   const sunday = wdOf(d.period.end) === '일' && (h >= 21 || h < DAY_START);
   if (!(force || sunday || h >= 23 || h < DAY_START)) { box.hidden = true; return; }
   const t = d.today, g = dayGoal(d, d.period.end), ex = execFor(d, d.period.end);
-  const S = (() => { try { return buildSuggestions(d); } catch { return null; } })();
   const T = (() => { try { return buildTimetable(d, 1); } catch { return null; } })();
-  const R = dailyReview(d), low = (R.lowSubs || [])[0], tom = S ? S.out[S.days[1]].slice(0, 3) : [];
+  const R = dailyReview(d);
   const W = sunday || new URLSearchParams(location.search).has('review') ? weeklyReview(d) : null;
   box.hidden = false;
   // 하루 마무리: 잘한 점 1줄 · 부족한 점 1줄 → 부족한 과목은 버튼 하나로 내일 계획에
   box.innerHTML = `<h3>🌙 하루 마무리</h3>
     <p>오늘 <b>${hm(t.minutes)}</b> 공부했어요${g ? ` (목표의 ${Math.round(t.minutes / g * 100)}%)` : ''}.${ex ? ` 내 시간표는 ${Math.round(ex.rate * 100)}% 해냈어요.` : ''}</p>
     ${R.good[0] ? `<p class="rv">👍 ${R.good[0]}</p>` : ''}${R.bad[0] ? `<p class="rv">🤔 ${R.bad[0]}</p>` : ''}
-    ${low && !isRest(addDays(d.period.end, 1)) ? `<div class="step" id="nightAct"><span>오늘 부족했던 <b>${esc(low.sub)}</b>(${hm(low.have)}/${hm(low.need)})${jo(low.sub, '을/를')} 내일 먼저 할까요?</span>
-      <span style="display:flex;gap:4px;flex-shrink:0"><button class="btn" data-na="tt">시간표 첫 교시로</button><button class="btn" data-na="todo">할 일에</button></span></div>` : ''}
     <p class="more-link"><a href="#stats" data-rv="day">잘한 점·부족한 점 전체 보기 ›</a></p>
     <h3 style="margin-top:12px">내일은</h3>
     ${isRest(addDays(d.period.end, 1)) && !(T && T.rows.length) ? '<p>🌿 내일은 쉬는 날이에요. 오늘 한 걸 가볍게 훑어보고 푹 쉬어요.</p>' : ''}
     ${T && T.rows.length ? `<p>${tclock(T.rows[0].s)}에 시작해서 ${T.rows.filter(r => !r.rest).length}교시 (${hm(T.studied)}) · <a href="#timetable">시간표 보기</a></p>` : ''}
-    ${tom.map(x => `<div class="sug"><span class="pri p${x.pri}">${PRI[x.pri]}</span><span><i class="dot" style="background:${subjectColor(x.subject)};margin-right:5px"></i>${esc(x.title)}</span></div>`).join('')}
-    ${tom.length ? '<p class="more-link"><a href="#todo">할 일 제안 전체 보기 ›</a></p>' : ''}
     ${W ? `<h3 style="margin-top:12px">📝 이번 주 회고</h3>${W.good[0] ? `<p class="rv">👍 ${W.good[0]}</p>` : ''}${W.bad[0] ? `<p class="rv">🤔 ${W.bad[0]}</p>` : ''}<p class="more-link"><a href="#stats" data-rv="week">이번 주 회고 전체 보기 ›</a></p>` : ''}`;
   box.querySelectorAll('a[data-rv]').forEach(a => a.onclick = () => { rvMode = a.dataset.rv; });
-  box.querySelectorAll('[data-na]').forEach(b => b.onclick = () => {
-    const day = addDays(d.period.end, 1), lack = Math.max(30, Math.round((low.need - low.have) / 10) * 10);
-    let msg;
-    if (b.dataset.na === 'tt') msg = putFirst(d, day, low.sub) ? `내일 시간표 첫 교시를 <b>${esc(low.sub)}</b>${jo(low.sub, '으로/로')} 바꿨어요. <a href="#timetable">시간표 보기</a>` : '내일 시간표를 만들 기록이 부족해요.';
-    else {
-      const p = myPlan(), title = `${low.sub} 보충 ${hm(lack)}`;
-      p[day] = p[day] || []; if (!p[day].some(x => x.title === title)) p[day].push({ title, subject: low.sub, done: false }); savePlan(p);
-      msg = `내일 할 일에 <b>${esc(title)}</b>${jo(title, '을/를')} 넣었어요. <a href="#todo">할 일 보기</a>`;
-    }
-    $('nightAct').innerHTML = `<span>✓ ${msg}</span>`;
-  });
   if (typeof moodNight === 'function') moodNight(d, box);   // 컨디션 한 줄
 }
 // 그날 내 시간표의 첫 교시를 이 과목으로 (없으면 틀 → 추천 시간표로 먼저 채움). 과목 시간이 줄지 않게 서로 바꿈

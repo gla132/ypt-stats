@@ -356,18 +356,4 @@ function renderTodos(d, t) {
   if (yptOpen) moreify(box.querySelector('.ypt-box'), '.todo-item', 'todos');
 }
 
-// ---- 접기/펼치기 (상태는 기기에 저장)
-document.querySelectorAll('section[data-col]').forEach(sec => {
-  const key = 'yp-col-' + sec.dataset.col, h = sec.querySelector('h2');
-  const btn = document.createElement('button');
-  btn.className = 'chev'; btn.setAttribute('aria-label', '접기/펼치기'); btn.textContent = '▼';
-  h.querySelector('small') ? h.querySelector('small').after(btn) : h.appendChild(btn);
-  if (localStorage.getItem(key) === '1') sec.classList.add('collapsed');
-  h.addEventListener('click', e => {
-    if (e.target.closest('a, input')) return;
-    sec.classList.toggle('collapsed');
-    localStorage.setItem(key, sec.classList.contains('collapsed') ? '1' : '0');
-    if (!sec.classList.contains('collapsed') && data) render(data);   // 펼칠 때 그래프 크기 다시 계산
-  });
-});
 

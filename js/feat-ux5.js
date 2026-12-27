@@ -27,7 +27,7 @@ function ux5WeekCard(d) {
   const diff = w.lastWeekSame ? w.total - w.lastWeekSame : null;
   const wdS = wdOf(ws), wdE = wdOf(end), md = x => `${+x.slice(5, 7)}/${+x.slice(8)}`;
   let R = null; try { R = weeklyReview(d, true); } catch (e) { console.warn(e); }
-  const tip = R ? [R.good[0] && '👍 ' + R.good[0], R.bad[0] && '🤔 ' + R.bad[0]].filter(Boolean).slice(0, 2).map(x => `<div class="ux5-tip">${x}</div>`).join('') + (R.next ? `<div class="ux5-tip">➡️ ${R.next}</div>` : '') : '';
+  const tip = R ? [R.good[0] && '👍 ' + R.good[0], R.bad[0] && '🤔 ' + R.bad[0]].filter(Boolean).slice(0, 2).map(x => `<div class="ux5-tip">${x}</div>`).join('') : '';
   // 원래 리포트 글·할 일 결산·회고를 '자세히' 안으로 옮김
   const det = document.createElement('details'); det.className = 'ux5-more'; det.open = ux5Open.rep;
   det.innerHTML = '<summary>📝 글 리포트·회고 자세히</summary>';

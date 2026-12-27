@@ -177,8 +177,13 @@ if (typeof renderHomeCard === 'function') {
 function hpTodo(d) {
   const box = document.getElementById('todayBody'); if (!box) return;
   const items = todayItems(d), rows = [...box.querySelectorAll(':scope > .ti-row')];
-  if (!items.length || !rows.length) { hpSeen = { day: d.period.end, t: new Set() }; return; }
+  // 💡 파트별 학습 추천 (feat-suggest.js)
+  const S = typeof sgFor === 'function' ? sgFor(d, items) : {}, hasS = k => !!(S[k] && S[k].length);
+  if (!items.length) hpSeen = { day: d.period.end, t: new Set() };
+  if ((!items.length || !rows.length) && !Object.keys(S).some(hasS)) return;
+  const note = typeof sgWeekNote === 'function' ? sgWeekNote(d) : null;
   const G = hpGroups(items), now = hpNow(d, items).it;
+  if (hasS('etc') && !G.some(g => g.k === 'etc')) G.push({ k: HP_ETC[0], name: HP_ETC[1], color: HP_ETC[2], L: [], done: 0, pct: 0 });
   const added = hpSeen && hpSeen.day === d.period.end ? items.filter(x => x.src === 'plan' && !hpSeen.t.has(x.title)) : [];
   added.forEach(x => { hpSel = hpPartOf(x); hpSeeAll.add(hpSel); });
   hpSeen = { day: d.period.end, t: new Set(items.map(x => x.title)) };
@@ -190,11 +195,11 @@ function hpTodo(d) {
   const asking = G.find(asks), askKey = asking ? asking.k : '';
   if (askKey && askKey !== hpAsked) hpSel = askKey;
   hpAsked = askKey;
-  const has = k => G.some(g => g.k === k && g.L.length);
-  const sel = has(hpSel) ? hpSel : now ? hpPartOf(now) : G.find(g => g.L.length).k;
+  const has = k => G.some(g => g.k === k && (g.L.length || hasS(k)));
+  const sel = has(hpSel) ? hpSel : now ? hpPartOf(now) : (G.find(g => g.L.length) || G.find(g => hasS(g.k))).k;
   const wrap = document.createElement('div'); wrap.className = 'hp-todo';
   wrap.innerHTML = '<div class="hp-tabs" role="tablist"></div>';
-  rows[0].before(wrap);
+  if (rows.length) rows[0].before(wrap); else box.prepend(wrap);
   const tabs = wrap.firstChild;
   const show = k => {
     wrap.querySelectorAll('.hp-sec').forEach(x => x.classList.toggle('open', x.dataset.k === k));
@@ -202,14 +207,14 @@ function hpTodo(d) {
   };
   G.forEach(g => {
     const tab = document.createElement('button');
-    tab.type = 'button'; tab.dataset.k = g.k; tab.disabled = !g.L.length; tab.setAttribute('role', 'tab'); tab.style.setProperty('--c', g.color);
+    tab.type = 'button'; tab.dataset.k = g.k; tab.disabled = !has(g.k); tab.setAttribute('role', 'tab'); tab.style.setProperty('--c', g.color);
     tab.innerHTML = `<span>${g.name}</span><b>${g.L.length ? `${g.done}/${g.L.length}` : '–'}</b>`;
     tab.onclick = () => { hpSel = g.k; show(g.k); };
     tabs.appendChild(tab);
-    if (!g.L.length) return;
+    if (!has(g.k)) return;
     const go = HP_GO.find(x => x[0] === g.k);
     const sec = document.createElement('div'); sec.className = 'hp-sec'; sec.dataset.k = g.k; sec.style.setProperty('--c', g.color);
-    sec.innerHTML = `<div class="hp-h"><i></i><b>${g.name} ${g.done}/${g.L.length}</b>${go ? `<button type="button">${go[1]} ›</button>` : ''}</div><div class="hp-body ux5-td"></div>`;
+    sec.innerHTML = `<div class="hp-h"><i></i><b>${g.name}${g.L.length ? ` ${g.done}/${g.L.length}` : ''}</b>${go ? `<button type="button">${go[1]} ›</button>` : ''}</div><div class="hp-body ux5-td"></div>`;
     const body = sec.querySelector('.hp-body');
     if (go) sec.querySelector('.hp-h button').onclick = () => hpGo(g.k);
     box.querySelectorAll(':scope > .ti-row').forEach(r => {
@@ -224,10 +229,11 @@ function hpTodo(d) {
       more.onclick = () => { hpSeeAll.add(g.k); over.forEach(x => x.classList.remove('hp-over')); more.remove(); };
       body.appendChild(more);
     }
+    if (typeof sgDraw === 'function') sgDraw(sec, g.k, S[g.k] || [], note, d);
     wrap.appendChild(sec);
   });
   show(sel);
-  box.classList.add('hp-on');   // 위의 진행 막대·개수 줄은 파트 탭과 겹쳐서 숨김 (걸릴 시간·복습 예정 줄은 그대로)
+  if (items.length) box.classList.add('hp-on');   // 위의 진행 막대·개수 줄은 파트 탭과 겹쳐서 숨김 (걸릴 시간·복습 예정 줄은 그대로)
 }
 if (typeof renderTodayList === 'function') {
   const hpTd0 = renderTodayList;

@@ -280,15 +280,6 @@ function rmLearnLine() {
     return `<span class="rm-lb${tot && n >= tot ? ' ok' : ''}">${esc(rmBookName(id))} <b>${n}/${tot}</b></span>`;
   }).join('')}</div>`;
 }
-// (12-21 제안 28) '몰랐어요'를 3번 이상 누른 카드 → 그 카드가 든 학습기 단원 퀴즈로 바로 (학습기에 있는 카드만, 단원 통과하면 안 보임)
-function rmMissLine(Q, c) {
-  const P = rmIdiomPassed(), M = Q.ALL.filter(x => x.u && x.b && (Q.S[x.id] || {}).miss >= 3 && !P.has(x.u));
-  if (!M.length) return '';
-  const by = {}; M.forEach(x => { const k = x.b + '|' + x.u; (by[k] = by[k] || { b: x.b, u: x.u, un: x.un, n: 0 }).n++; });
-  const top = Object.values(by).sort((a, b) => b.n - a.n), cur = c && c.u && (Q.S[c.id] || {}).miss >= 3 ? by[c.b + '|' + c.u] : null, g = cur || top[0];
-  return `<div class="rm-miss"><span>😵 '몰랐어요' 3번 넘은 카드 <b>${M.length}</b>개${top.length > 1 ? ` · ${top.length}단원` : ''}</span>
-    <button class="btn rm-sm" data-book="${esc(g.b)}" data-unit="${esc(g.u)}">📘 ${esc(rmBookName(g.b))} ${esc(g.u)}${g.un ? ' ' + esc(g.un) : ''} 단원 퀴즈 (${g.n}개) ›</button></div>`;
-}
 let rmFlip = false, rmIdiomMsg = '', rmIdiomForm = false;
 function renderRmIdiom(d) {
   const box = rmBody('rmIdiom'); if (!box) return; rmIdiomD = d;
@@ -305,7 +296,6 @@ function renderRmIdiom(d) {
     ${c ? `<div class="rm-flash" id="rmFlash"><div class="rm-e">${esc(c.e)}</div>${rmFlip ? `<div class="rm-k">${esc(c.k)}</div>` : '<div class="rm-mute">눌러서 뜻 보기</div>'}<div class="rm-src">${src(c)}</div></div>
       ${rmFlip ? '<div class="rm-btns"><button class="btn" id="rmNo">✗ 몰랐어요</button><button class="btn" id="rmYes">✓ 알았어요</button></div>' : ''}`
       : `<div class="rm-done">오늘 ${word} 끝! 👏 내일 또 나와요.</div>`}
-    ${rmMissLine(Q, c)}
     ${rmLearnLine()}
     <div class="rm-mute" style="margin-top:6px">카드 ${A.length}장 = 학습기 숙어 ${nQi} + 학습기 어휘 ${nQv} + 앱 기본 숙어 ${nBase} + 내가 넣은 ${nMine} · 겹친 ${A.dup}개는 한 장으로 합침${A.cut ? ` · 편입 기출 출처를 못 찾은 앱 기본 숙어 ${A.cut}개는 뺌` : ''} · 잘 외운 것 ${known}개${Q.quizKnown.length ? `(학습기 퀴즈 통과 ${Q.quizKnown.length})` : ''} · 맞히면 1·3·7·14·30일 뒤 다시</div>
     <button class="btn primary rm-go" id="rmQuizGo">📘 학습기에서 어휘·숙어 퀴즈 풀기</button>
@@ -314,7 +304,6 @@ function renderRmIdiom(d) {
     ${rmIdiomMsg ? `<div class="rm-mute rm-msg">${rmIdiomMsg}</div>` : ''}`;
   box.querySelectorAll('[data-in]').forEach(x => x.onclick = () => { rmSet({ idiomN: Math.max(5, Math.min(40, rmGet().idiomN + +x.dataset.in)) }); render(d); });
   box.querySelectorAll('[data-kind]').forEach(x => x.onclick = () => { rmSet({ idiomKind: x.dataset.kind }); rmFlip = false; render(d); });
-  box.querySelectorAll('[data-unit]').forEach(x => x.onclick = () => { if (typeof quizOpenUnit === 'function') quizOpenUnit(x.dataset.book, x.dataset.unit); });
   $('rmQuizGo').onclick = () => { if (typeof quizOpenCat === 'function') quizOpenCat('어휘·숙어'); else location.hash = 'quiz'; };
   if (c) {
     $('rmFlash').onclick = () => { rmFlip = !rmFlip; renderRmIdiom(d); };

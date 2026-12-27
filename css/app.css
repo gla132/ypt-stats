@@ -186,10 +186,6 @@ button.q { font: inherit; font-size: 18px; background: none; border: 0; color: v
 .todo-item.done .tt { color: var(--mute); text-decoration: line-through; }
 .todo-item .dt { color: var(--mute); font-size: 11px; white-space: nowrap; }
 .subhead { font-size: 12px; color: var(--mute); margin: 12px 0 4px; }
-.chev { font: inherit; background: none; border: 0; color: var(--mute); cursor: pointer; padding: 0 0 0 8px; font-size: 14px; transition: transform .15s; }
-.card.collapsed .chev { transform: rotate(-90deg); }
-.card.collapsed > :not(h2) { display: none !important; }
-.card[data-col] > h2 { cursor: pointer; user-select: none; }
 .seg.small { margin: 0 0 10px; } .seg.small button { padding: 5px 0; }
 .plan-day { margin-bottom: 12px; }
 .plan-day .pd-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
