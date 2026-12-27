@@ -158,13 +158,44 @@ details.fold{margin-top:12px;border:1px solid var(--line);border-radius:16px;bac
 .anx.stop{color:var(--mut,#777)}.anx.stop i{animation:none;transform:scaleX(0)}
 .dayq{font-size:12px;font-weight:700;color:var(--mut,#777);margin:0 0 6px}
 .qban{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--ok2,#e6f4ea);color:var(--ok,#1d6b35);font-size:13px;font-weight:700}
+/* 목차 B안(12-27): 분야별 성취도 + 번호 칸. 칸을 누르면 바로 시작, 끌면 여러 단원을 골라 한 번에 풀기 */
+#cats,header .prog{display:none}
+body.full header{display:none}
+body.land header .sub,body.land header .book,body.land header .save{display:none}body.land .wrap{padding-bottom:6px}body.land header{padding-top:0}
+body.full[data-v=toc] .nav,body.full[data-v=quiz] .nav,body.full[data-v=cards] .nav,body.full[data-v=fdone] .nav,body.full[data-v=result] .nav{display:none}
+body.full .wrap{padding-top:8px}
+.tg-top{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.tg-top button{min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;padding:0 12px;font-weight:600}
+.tg-top .x{min-width:44px;font-size:22px;padding:0}
+.tg-top .bk2{flex:1;border:0;background:transparent;text-align:left;padding:0;font-size:13px;color:var(--mut);font-weight:500;line-height:1.3;overflow:hidden}
+.tg-top .bk2 b{display:block;font-size:19px;color:var(--ink)}
+.tg-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.tg-cats button{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:8px 9px 10px;text-align:left;cursor:pointer}
+.tg-cats button[aria-pressed=true]{border:2px solid var(--omr);padding:7px 8px 9px}
+.tg-cats span{display:block;font-size:12px;color:var(--mut);white-space:nowrap}.tg-cats b{display:block;font-size:20px;line-height:1.4}
+.tg-cats i{display:block;height:5px;border-radius:3px;background:var(--omr2);overflow:hidden}.tg-cats i::after{content:"";display:block;height:100%;width:var(--p);background:var(--omr)}
+.tg-resume{display:block;width:100%;min-height:52px;margin-top:11px;border:0;border-radius:16px;background:var(--omr);color:#fff;font-weight:700;font-size:16px;cursor:pointer;padding:8px 12px}
+.tg-chips{display:flex;gap:7px;margin-top:8px}.tg-chips button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:600;font-size:13.5px;cursor:pointer}
+.tg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:11px;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media (min-width:640px){.tg-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.tg{position:relative;min-height:72px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(to top,var(--omr2) var(--p),var(--card) var(--p));padding:5px 3px;cursor:pointer;line-height:1.3;text-align:center}
+.tg b{display:block;font-size:15px;color:var(--omr)}.tg span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;word-break:keep-all;overflow-wrap:anywhere}.tg small{display:block;font-size:11.5px;color:var(--mut)}
+.tg.next{border:2px solid var(--omr)}
+.tg[aria-pressed=true]{background:var(--omr);border-color:var(--omr)}.tg[aria-pressed=true] *{color:#fff}
+.tg:disabled{opacity:.4;cursor:default}
+.tg-hint{text-align:center;margin:10px 0 0;font-size:12.5px;color:var(--mut)}
+.tg-foot{display:flex;justify-content:center;gap:16px;margin-top:6px}.tg-foot button{border:0;background:none;color:var(--mut);text-decoration:underline;font-size:12.5px;min-height:40px;cursor:pointer}
+.tg-bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:7px;max-width:720px;margin:0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 14px rgba(0,0,0,.1)}
+.tg-bar button{min-height:48px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:700;font-size:14px;cursor:pointer;padding:0 12px;white-space:nowrap}
+.tg-bar .go2{flex:1;background:var(--omr);border-color:var(--omr);color:#fff;white-space:normal;line-height:1.25}
+.tg-pad{height:84px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
 <h1>편입 영어 단계 퀴즈</h1>
-<p class="mut sm sub" style="margin:0">도서 목차 순서대로, 목표 이상 맞히면 다음 단원이 열려요.</p>
+<p class="mut sm sub" style="margin:0">단원마다 카드 → 이론 → 연습 → 기출형을 한 번에 풀어요.</p>
 <div class="cats" id="cats" role="tablist" aria-label="카테고리"></div>
 <div class="prog"><span id="progT">0 / 9 통과</span><div class="bar"><i id="progB" style="width:0"></i></div></div>
 <div class="book"><span>사용 도서</span><b id="bookT"></b><button class="mini" data-v="books" id="bookB">도서 목록</button></div>
@@ -339,6 +370,7 @@ function states(){
 
 /* ---------- 화면 ---------- */
 function render(){
+  fullSync();
   for(const b of document.querySelectorAll(".nav button"))b.setAttribute("aria-current",b.dataset.v===view||(view==="unit"||view==="bank"||view==="quiz"||view==="result"||view==="cards"||view==="fdone")&&b.dataset.v==="toc"||(view==="mq"||view==="mres")&&b.dataset.v==="mem");
   $("#bookT").textContent=bookOf(BOOK).title;
   const curCat=EMPTYCAT||catOf(bookOf(BOOK));
@@ -362,7 +394,96 @@ function wrongBox(vis){
   if(!ks.length)return"";const tot=ks.reduce((a,k)=>a+by[k].length,0);
   return`<div class="wbox"><div class="wh"><div><b>✗ 틀린 것 ${tot}개 남음</b><span>${ks.length}단원 · 다시 맞히면 빠져요</span></div><button class="btn pri wa" data-act="wrongall">${tot>15?"15문제 ":""}모두 풀기</button></div><div class="wc">${ks.map(k=>`<button data-act="wrongu" data-id="${k}">${esc(unit(k).name)} <b style="display:inline;font-size:13px">${by[k].length}</b></button>`).join("")}</div></div>`;
 }
+/* ---------- 목차 B안: 분야별 성취도 + 번호 칸 ---------- */
+let FULL=false,SEL=new Set(),SELBOOK="";
+let SHUF=LS.get("gq2-shuffle")===true;
+function setFull(v){FULL=v;if(!v)SEL.clear()}
+function fullSync(){document.body.classList.toggle("full",FULL);
+  queueMicrotask(()=>{const land=!FULL&&view==="toc"&&!editing;document.body.classList.toggle("land",land);
+    try{if(window.parent!==window)window.parent.postMessage({gqFull:FULL,gqH:land?document.querySelector(".wrap").offsetHeight:0},location.origin)}catch(e){}})}
+function unitPct(id){const p=S.progress[id];if(p&&p.passed)return 100;const u=unit(id);if(!u)return 0;const v=unitProg(id).v.filter(x=>x!=null);return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):0}
+/* 분야 성취도 = 그 분야에서 지금(마지막으로) 쓰는 도서의 단원 평균 */
+function catPct(c){
+  let b=BOOK;
+  if(catOf(bookOf(BOOK))!==c){const bs=(window.BOOKS||[]).filter(x=>catOf(x)===c);if(!bs.length)return 0;const last=(LS.get("gq2-catbook")||{})[c];b=(bs.find(x=>x.id===last)||bs[0]).id}
+  const keepS=S,keepB=BOOK;
+  try{if(b!==BOOK){const st=LS.get(lsKey(b));if(!st)return 0;BOOK=b;S=st;S.progress=S.progress||{};S.custom=S.custom||{};S.hidden=S.hidden||[];S.order=S.order||[];S.excluded=S.excluded||[]}
+    const ids=visible().filter(id=>unit(id).kind!=="mock");return ids.length?Math.round(ids.reduce((a,id)=>a+unitPct(id),0)/ids.length):0}
+  catch(e){return 0}finally{S=keepS;BOOK=keepB}
+}
+const unitNo=(u,id)=>u.book?id.split("-").pop():u.kind==="custom"?"+":id;
+function catBoxes(){const cur2=catOf(bookOf(BOOK));return`<div class="tg-cats">${CATS.map(c=>{const p=catPct(c);return`<button data-act="tcat" data-c="${esc(c)}" aria-pressed="${FULL&&c===cur2}" aria-label="${esc(c)} 성취도 ${p}%"><span>${esc(c)}</span><b>${p}%</b><i style="--p:${p}%"></i></button>`}).join("")}</div>`}
+function rTocGrid(){
+  if(SELBOOK!==BOOK){SEL.clear();SELBOOK=BOOK}
+  const st=states(),vis=visible(),next=vis.find(id=>st[id]==="open"),d=dueList(),rq=rqDueItems().length,by=wrongByUnit(),nw=vis.reduce((a,k)=>a+(by[k]?by[k].length:0),0),cat=catOf(bookOf(BOOK));
+  const resume=next?`<button class="tg-resume" data-act="tresume" data-id="${next}">▶ 이어서 학습 · ${esc(unitNo(unit(next),next))} ${esc(unit(next).name)}</button>`:"";
+  const chips=d.length||rq?`<div class="tg-chips">${d.length?`<button data-act="rev" data-id="${d[0]}">오늘 복습 ${d.length}단원</button>`:""}${rq?`<button data-act="rq">다시 볼 문제 ${Math.min(15,rq)}개</button>`:""}</div>`:"";
+  if(!FULL){V.innerHTML=catBoxes()+resume+chips+`<p class="tg-hint">분야를 누르면 단원 목차가 새 화면으로 열려요.</p>`;return}
+  const sel=vis.filter(id=>SEL.has(id));
+  V.innerHTML=`<div class="tg-top"><button class="x" data-act="tclose" aria-label="목차 닫기">‹</button><button class="bk2" data-act="tbook"><b>${esc(cat)}</b>${esc(bookOf(BOOK).title||"")} ▾</button><button data-act="tnote">✗ 오답${nw?" "+nw:""}</button></div>
+  ${catBoxes()}${resume}${chips}
+  <div class="tg-grid">${vis.map(id=>{const u=unit(id),ok=u.ready||(u.book&&sample),p=u.ready?unitPct(id):0,prog=S.progress[id];const txt=!u.ready?(u.status==="gen"?"만드는 중":"문항 없음"):p?p+"%"+(prog&&prog.passed?" ✓":""):"–";
+    return`<button class="tg${id===next?" next":""}" data-u="${id}" style="--p:${p}%" aria-pressed="${SEL.has(id)}" aria-label="${esc(u.name)} ${txt}" ${ok?"":"disabled"}><b>${esc(unitNo(u,id))}${freq(id)>=3?" ★":""}</b><span>${esc(u.name)}</span><small>${txt}</small></button>`}).join("")}</div>
+  <p class="tg-hint">${sel.length?"칸을 눌러 더하거나 빼요.":"칸을 누르면 바로 시작해요. 누른 채 끌면 여러 단원을 골라요."}</p>
+  <div class="tg-foot"><button data-act="edit">목차 편집</button></div>
+  ${sel.length?`<div class="tg-pad"></div><div class="tg-bar"><button data-act="tshuf" aria-label="풀기 순서: ${SHUF?"섞기":"순서대로"}. 누르면 바뀌어요">${SHUF?"🔀 섞기":"→ 순서대로"}</button><button class="go2" data-act="tgo">▶ 한 번에 풀기 · ${sel.length}단원${SHUF?" "+sel.reduce((a,id)=>a+mixCount(id),0)+"문제":""}</button><button data-act="tclear" aria-label="선택 해제">✕</button></div>`:""}`;
+}
+function tapUnit(id){
+  if(SEL.size){SEL.has(id)?SEL.delete(id):SEL.add(id);rToc();return}
+  if(!unit(id).ready){genBank(id);return}
+  flowStart(id);
+}
+/* 섞어 풀기: 단원마다 TEST와 같은 문항 수를 뽑아 모두 섞고 20문제씩. 단원 문항을 다 풀면 그 단원 점수로 반영 */
+const mixCount=id=>Math.min(quizN(id),pool(id).length);
+function flowMany(ids){
+  ids=ids.filter(id=>unit(id)&&unit(id).ready);if(!ids.length)return;
+  const names=ids.map(id=>unitNo(unit(id),id)).join("·"),title=ids.length>4?`${ids.length}단원`:names;
+  let steps=[],need={};
+  if(SHUF){
+    let all=[];for(const id of ids){const it=pick(id,mixCount(id));need[id]=it.length;all.push(...it.map(q=>({...q,mu:id})))}
+    all=shuf(all);for(let i=0;i<all.length;i+=20){const part=all.slice(i,i+20);steps.push({t:"mx",items:part,n:part.length,nm:`${title} 섞어 풀기`})}
+  }else for(const id of ids){let st=flowPlan(id,false);if(!st.length)st=flowPlan(id,true);const nm=`${unitNo(unit(id),id)} ${unit(id).name}`;steps.push(...st.map(x=>({...x,id,nm:x.nm?`${nm} · ${x.nm}`:nm})))}
+  if(!steps.length)return;
+  SEL.clear();FLOW={id:ids[0],ids,title,mix:SHUF,need,got:{},steps,i:-1,wrong:[]};flowNext();
+}
+function mixApply(answers){
+  const F=FLOW;if(!F)return;
+  answers.forEach((r,i)=>{const id=Q.items[i].mu,g=F.got[id]=F.got[id]||{r:0,t:0};g.t++;if(r.ok)g.r++;
+    if(g.t!==F.need[id]||unit(id).kind==="mock")return;
+    const p=S.progress[id]||{},now=Date.now(),passed=g.r>=needFor(id,g.t),np={...p,best:Math.max(p.best||0,g.r),total:g.t,passed:!!(p.passed||passed),tries:(p.tries||0)+1,last:now};
+    if(passed&&!p.passed){const d0=dayStart(now);np.rev={base:d0,step:0,next:d0+REV[0]*DAY}}
+    S.progress[id]=np});
+  saveState();
+}
+/* 끌어서 고르기(어휘 챕터와 같은 방식): 마우스는 다른 칸으로 끌면, 손가락은 0.22초 누르거나 옆으로 밀면 시작 */
+(function(){
+  let d=null;
+  const tiles=()=>[...V.querySelectorAll(".tg")];
+  const at=(x,y)=>{const g=V.querySelector(".tg-grid");if(!g)return null;const r=g.getBoundingClientRect(),L=tiles();if(y>r.bottom)return L[L.length-1];if(y<r.top)return L[0];
+    const el=document.elementFromPoint(Math.min(Math.max(x,r.left+2),r.right-2),y);return el&&el.closest(".tg")};
+  const paint=to=>{const L=tiles(),ids=L.map(e=>e.dataset.u),a=ids.indexOf(d.from),b=ids.indexOf(to);if(a<0||b<0)return;const sel=new Set(d.base);
+    for(let i=Math.min(a,b);i<=Math.max(a,b);i++){if(L[i].disabled)continue;d.on?sel.add(ids[i]):sel.delete(ids[i])}
+    d.sel=sel;L.forEach(e=>e.setAttribute("aria-pressed",sel.has(e.dataset.u)))};
+  const tick=()=>{if(!d||!d.live)return;const v=d.y>innerHeight-100?9:d.y<60?-9:0;if(v){scrollBy(0,v);const el=at(d.x,d.y);if(el)paint(el.dataset.u)}d.raf=requestAnimationFrame(tick)};
+  const begin=()=>{if(!d||d.live)return;d.live=true;if(d.type!=="mouse"&&navigator.vibrate)navigator.vibrate(12);paint(d.from);tick()};
+  const stop=()=>{if(!d)return;clearTimeout(d.timer);cancelAnimationFrame(d.raf);d=null};
+  V.addEventListener("pointerdown",e=>{const t=e.target.closest(".tg");if(!t||t.disabled||e.button)return;stop();
+    d={id:e.pointerId,type:e.pointerType,from:t.dataset.u,base:new Set(SEL),on:!SEL.has(t.dataset.u),x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
+    if(e.pointerType==="mouse")e.preventDefault();else d.timer=setTimeout(begin,220)});
+  addEventListener("pointermove",e=>{if(!d||e.pointerId!==d.id)return;d.x=e.clientX;d.y=e.clientY;
+    if(!d.live){const dx=Math.abs(d.x-d.x0),dy=Math.abs(d.y-d.y0);
+      if(d.type==="mouse"){const el=at(d.x,d.y);if(el&&el.dataset.u!==d.from)begin();else return}
+      else{if(dx>10&&dx>dy){clearTimeout(d.timer);begin()}else if(dy>10){stop();return}else return}}
+    const el=at(d.x,d.y);if(el)paint(el.dataset.u)});
+  addEventListener("pointerup",e=>{if(!d||e.pointerId!==d.id)return;const was=d;stop();
+    if(was.live){SEL=was.sel||SEL;rToc()}else tapUnit(was.from)});
+  addEventListener("pointercancel",e=>{if(!d||e.pointerId!==d.id)return;const was=d;stop();if(was.live){SEL=was.sel||SEL;rToc()}});
+  V.addEventListener("touchmove",e=>{if(d&&d.live)e.preventDefault()},{passive:false});
+  V.addEventListener("contextmenu",e=>{if(e.target.closest(".tg"))e.preventDefault()});
+  V.addEventListener("click",e=>{const t=e.target.closest(".tg");if(t&&!e.detail)tapUnit(t.dataset.u)});   // 키보드 Enter·Space
+})();
 function rToc(){
+  if(!editing){try{gqSum()}catch(e){}rTocGrid();return}
   const st=states(),vis=visible();try{gqSum()}catch(e){}
   const label={pass:"통과",open:"열림",lock:"잠김",wait:"준비 중"};
   V.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>목차</h2><button class="edit" data-act="edit">${editing?"편집 끝내기":"목차 편집"}</button></div><p class="mut sm" style="margin:0">통과: ${S.settings.count}문항 중 ${S.settings.pass}개 이상${BOOK==="kimyoung"?` (★★★ 빈출 단원은 ${Math.min(S.settings.count,S.settings.pass+1)}개)`:""} · 통과하면 1·3·7일 뒤 복습</p>
@@ -392,6 +513,14 @@ V.addEventListener("click",e=>{
   if(FLOW&&(a==="quit"||a==="open"||a==="toc"||a==="fexit")){FLOW=null;if(a==="quit"||a==="fexit"){go("toc");return}}
   if(b.dataset.und&&Q&&Q.items&&Q.items[Q.pos])rqAdd(Q.items[Q.pos].id,"und",3);
   if(a==="rq"){rqQuiz();return}
+  if(a==="tcat"){setFull(true);SEL.clear();switchCat(b.dataset.c);return}
+  if(a==="tclose"){setFull(false);go("toc");return}
+  if(a==="tresume"){setFull(true);flowStart(id);return}
+  if(a==="tbook"){go("books");return}
+  if(a==="tnote"){go("note");return}
+  if(a==="tshuf"){SHUF=!SHUF;LS.set("gq2-shuffle",SHUF);rToc();return}
+  if(a==="tclear"){SEL.clear();rToc();return}
+  if(a==="tgo"){flowMany(visible().filter(x=>SEL.has(x)));return}
   if(a==="flow"){flowStart(id);return}
   if(a==="wrongu"){const it=wrongByUnit()[id]||[];pointQuiz(it,`${unit(id).name} · 틀린 것 ${it.length}문제`);return}
   if(a==="wrongall"){const by=wrongByUnit(),ks=visible().filter(k=>by[k]);const it=ks.flatMap(k=>by[k]);pointQuiz(it,`틀린 것 모두 · ${ks.length}단원 ${Math.min(15,it.length)}문제`);return}
@@ -420,7 +549,7 @@ V.addEventListener("click",e=>{
   else if(a==="anxstop"){clearTimeout(ANX.t);ANX.stop=Q.pos;rQuiz()}
   else if(a==="notequiz")noteQuiz();
   else if(a==="quit"){go(["test","retry","review","sub","theory"].includes(Q.mode)?"unit":"toc")}
-  else if(a==="edit"){editing=!editing;rToc()}
+  else if(a==="edit"){editing=!editing;SEL.clear();rToc();window.scrollTo({top:0})}
   else if(a==="book"){switchBook(b.dataset.b)}
   else if(a==="ptq"){const h=hotFor(b.dataset.u)[+b.dataset.p];const ids=new Set(h.q);pointQuiz(pool(b.dataset.u).filter(x=>ids.has(x.id)),"포인트: "+h.t)}
   else if(a==="sugq"){const set=new Set(JSON.parse(b.dataset.q));const items=[];for(const id of set){const it=findItem(id);if(it&&!S.excluded.includes(id))items.push(it)}pointQuiz(items,b.dataset.t)}
@@ -821,8 +950,9 @@ function flowStart(id){
 }
 function flowNext(){
   const F=FLOW;if(!F)return;F.i++;
-  if(F.i>=F.steps.length){FLOW_LAST={id:F.id,steps:F.steps,wrong:F.wrong,carry:F.carry||[],orig:F.orig||[]};FLOW=null;cur=F.id;go("fdone");return}
-  const x=F.steps[F.i],id=F.id;
+  if(F.i>=F.steps.length){FLOW_LAST={id:F.id,title:F.title,multi:!!F.ids,steps:F.steps,wrong:F.wrong,carry:F.carry||[],orig:F.orig||[]};FLOW=null;cur=F.id;go("fdone");return}
+  const x=F.steps[F.i],id=x.id||F.id;
+  if(x.t==="mx"){cur=F.id;Q={unit:"MIX",title:x.nm,items:mix(x.items),pos:0,ans:{},mode:"mix"};go("quiz");return}
   if(x.t==="k1"){openCards(id,x.k);return}
   if(x.t==="k2"){theoryQuiz(id,x.k);if(view!=="quiz")flowNext();return}
   if(x.t==="k3"){subQuiz(id,x.k);if(view!=="quiz")flowNext();return}
@@ -832,17 +962,17 @@ function flowBar(){const F=FLOW;if(!F)return"";const x=F.steps[F.i]||{};const c=
   return`<div class="flowbar">${KIND.filter(k=>c[k[0]]).map(k=>{const sts=F.steps.filter(s=>s.t===k[0]),d=sts.filter(s=>F.steps.indexOf(s)<F.i).length;return`<span class="fs ${k[0]}${x.t===k[0]?" on":d===sts.length?" ok":""}">${k[1]} ${k[2]} ${c[k[0]]}</span>`}).join("")}<span class="fn">${F.i+1} / ${F.steps.length}${x.nm?" · "+esc(x.nm):""}</span></div>`}
 function rFlowDone(){
   const L=FLOW_LAST;if(!L){go("toc");return}gqPing("flowdone",L.id);const u=unit(L.id),p=S.progress[L.id]||{},nm={k1:"📇 카드",k2:"💡 이론",k3:"✏️ 연습",k4:"🎯 기출형 TEST"};
-  const nextOpen=p.passed&&(()=>{const vis=visible(),i=vis.indexOf(L.id);return vis.slice(i+1).find(x=>states()[x]==="open")})();
-  V.innerHTML=`<div class="quiz"><div class="qh"><span>이어 풀기 끝</span><span>${esc(u.name)}</span></div><div class="qb">
-  <ul class="list" style="margin:0 0 10px">${L.steps.map(s=>`<li class="sm" style="padding:4px 0">${nm[s.t]}${s.nm?" · "+esc(s.nm):""} — ${s.t==="k1"?`${s.n}장 봄`:s.r?`${s.r.right}/${s.r.total}${s.t==="k4"?(s.r.passed?" 통과 ✓":" 미통과"):s.r.right/s.r.total>=.8?" ✓":""}`:"건너뜀"}</li>`).join("")}</ul>
+  const nextOpen=!L.multi&&p.passed&&(()=>{const vis=visible(),i=vis.indexOf(L.id);return vis.slice(i+1).find(x=>states()[x]==="open")})();
+  V.innerHTML=`<div class="quiz"><div class="qh"><span>${L.multi?"한 번에 풀기 끝":"이어 풀기 끝"}</span><span>${esc(L.multi?L.title:u.name)}</span></div><div class="qb">
+  <ul class="list" style="margin:0 0 10px">${L.steps.map(s=>`<li class="sm" style="padding:4px 0">${nm[s.t]||"🔀"}${s.nm?" · "+esc(s.nm):""} — ${s.t==="k1"?`${s.n}장 봄`:s.r?`${s.r.right}/${s.r.total}${s.t==="k4"?(s.r.passed?" 통과 ✓":" 미통과"):s.r.right/s.r.total>=.8?" ✓":""}`:"건너뜀"}</li>`).join("")}</ul>
   ${L.wrong.length?`<p style="margin:0;font-weight:700">틀린 문제 ${L.wrong.length}개</p>`+L.wrong.map(q=>wrongBlock(q,null)).join(""):`<p class="a">틀린 문제가 없어요.</p>`}
-  <div class="row">${L.wrong.length?`<button class="btn pri" data-act="fretry">틀린 것만 다시 · 맞히면 진행률 반영</button>`:""}${nextOpen?`<button class="btn pri" data-act="flow" data-id="${nextOpen}">다음 단원 이어 풀기</button>`:""}<button class="btn" data-act="open" data-id="${L.id}">단원 자세히</button><button class="btn" data-act="toc">목차로</button></div></div></div>`;
+  <div class="row">${L.wrong.length?`<button class="btn pri" data-act="fretry">틀린 것만 다시 · 맞히면 진행률 반영</button>`:""}${nextOpen?`<button class="btn pri" data-act="flow" data-id="${nextOpen}">다음 단원 이어 풀기</button>`:""}<button class="btn" data-act="toc">목차로</button></div></div></div>`;
 }
 let TOCX=null;
 function rCards(){
   const c=CS.cards[CS.i],n=CS.cards.length,pk=CS.ans[CS.i],ch=c.check,last=CS.i===n-1;
   {const p=S.progress[CS.uid]=S.progress[CS.uid]||{};p.cs=p.cs||{};if((p.cs[CS.k]||0)<CS.i+1){p.cs[CS.k]=Math.min(n,CS.i+1);saveState()}}
-  V.innerHTML=`${flowBar()}<div class="quiz"><div class="qh k1"><span>📇 규칙 카드 · ${esc(CS.title)}</span><span>${CS.i+1} / ${n}<button class="x2" data-act="open" data-id="${CS.uid}">나가기</button></span></div><div class="qb">
+  V.innerHTML=`${flowBar()}<div class="quiz"><div class="qh k1"><span>📇 규칙 카드 · ${esc(CS.title)}</span><span>${CS.i+1} / ${n}<button class="x2" data-act="${FLOW?"fexit":"open"}" data-id="${CS.uid}">나가기</button></span></div><div class="qb">
   <div class="cprog">${CS.cards.map((_,i)=>`<i class="${i<=CS.i?"on":""}"></i>`).join("")}</div>
   <div class="rcard"><p class="rule">${esc(c.rule)}</p>${c.why?`<p class="why">${esc(c.why)}</p>`:""}
   ${c.ok?`<p class="ex good">${esc(c.ok)}</p>`:""}${c.bad?`<p class="ex badx">${esc(c.bad)}${c.fix?`<small>${esc(c.fix)}</small>`:""}</p>`:c.fix&&!c.bad?`<p class="ex"><small>${esc(c.fix)}</small></p>`:""}
@@ -1055,6 +1185,7 @@ function finish(){
   const a={book:BOOK,bookTitle:bookOf(BOOK).title,ts:Date.now(),date:new Date().toLocaleString("ko-KR"),unit:Q.unit,unitName:Q.title||unit(Q.unit).name,levelPath:Q.auto?Q.auto.path:undefined,mode:Q.mode,level:Q.level||"all",counted:!!Q.counted,score:right,total:items.length,passRule:`${S.settings.pass}/${S.settings.count}`,passed:!!passed,
     answers,wrong:wrong.map(i=>{const q=items[i];return{qid:q.id,type:q.t,level:q.d,question:strip(q.s),my:strip(q.o[Q.ans[i]]),answer:strip(q.o[q.a]),explain:strip(q.e)}})};
   saveAttempt(a);rqAfter(answers);
+  if(Q.mode==="mix")mixApply(answers);
   const carry=Q.carry?carryApply(answers):null;
   if(Q.mode==="test"&&Q.counted){const p=S.progress[Q.unit]||{};const np={...p,best:Math.max(p.best||0,right),total:items.length,passed:!!(p.passed||passed),tries:(p.tries||0)+1,last:a.ts,rev:p.rev};
     if(passed&&!p.passed&&unit(Q.unit).kind!=="mock"){const d0=dayStart(a.ts);np.rev={base:d0,step:0,next:d0+REV[0]*DAY}}
@@ -1223,10 +1354,10 @@ function gqSum(){if(BOOK!=="kimyoung")return;const st=states(),vis=visible(),n=v
 window.GQ={
   async ensure(){if(BOOK!=="kimyoung")await switchBook("kimyoung");gqSum()},
   info(){gqSum();return Object.assign(LS.get("gq2-today")||{},{due:dueList(),wrong:noteItems().length,rq:rqDueItems().length})},
-  flow(id){const st=states();id=id||visible().find(x=>st[x]==="open");if(!id)return false;flowStart(id);return true},
-  review(id){id=id||dueList()[0];if(!id){if(rqDueItems().length){FLOW=null;rqQuiz();return true}return false}FLOW=null;startReview(id);return true},
-  point(u,name){const h=hotFor(u).find(x=>x.t===name);if(!h)return false;const ids=new Set(h.q),it=pool(u).filter(x=>ids.has(x.id));if(!it.length)return false;FLOW=null;pointQuiz(it,"함정: "+h.t);return true},
-  points(list){const seen=new Set(),it=[];(list||[]).forEach(([u,name])=>{const h=hotFor(u).find(x=>x.t===name);if(!h)return;const ids=new Set(h.q);pool(u).filter(x=>ids.has(x.id)&&!seen.has(x.id)).forEach(x=>{seen.add(x.id);it.push(x)})});if(!it.length)return false;FLOW=null;pointQuiz(it,"자주 걸리는 함정 모아 풀기");return true},
+  flow(id){const st=states();id=id||visible().find(x=>st[x]==="open");if(!id)return false;setFull(true);flowStart(id);return true},
+  review(id){setFull(true);id=id||dueList()[0];if(!id){if(rqDueItems().length){FLOW=null;rqQuiz();return true}return false}FLOW=null;startReview(id);return true},
+  point(u,name){const h=hotFor(u).find(x=>x.t===name);if(!h)return false;const ids=new Set(h.q),it=pool(u).filter(x=>ids.has(x.id));if(!it.length)return false;FLOW=null;setFull(true);pointQuiz(it,"함정: "+h.t);return true},
+  points(list){const seen=new Set(),it=[];(list||[]).forEach(([u,name])=>{const h=hotFor(u).find(x=>x.t===name);if(!h)return;const ids=new Set(h.q);pool(u).filter(x=>ids.has(x.id)&&!seen.has(x.id)).forEach(x=>{seen.add(x.id);it.push(x)})});if(!it.length)return false;FLOW=null;setFull(true);pointQuiz(it,"자주 걸리는 함정 모아 풀기");return true},
   toc(){go("toc")}
 };
 boot();

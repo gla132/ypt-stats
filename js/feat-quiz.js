@@ -83,6 +83,7 @@ function quizTheme() {
     (doc.head || doc.documentElement).appendChild(st);
   }
 }
+let QZ_LAND_H = 0;
 function quizFit() {
   const f = document.getElementById('quizFrame');
   if (!f || f.offsetParent === null) return;
@@ -91,7 +92,7 @@ function quizFit() {
   const top = document.querySelector('.top'), tb = document.getElementById('tenBar');
   const cover = (top ? top.offsetHeight : 0) + (tb && tb.offsetParent ? tb.offsetHeight + 8 : 0);
   const h = window.innerHeight - (bar ? bar.offsetHeight : 0) - cover - 12;
-  f.style.height = Math.max(420, h) + 'px';
+  f.style.height = (QZ_LAND_H || Math.max(420, h)) + 'px';   // 목차 첫 화면은 내용 높이만큼만(빈 곳에서 스크롤이 갇히지 않게)
 }
 function quizShow() {
   const on = location.hash.slice(1) === 'quiz';
@@ -101,6 +102,28 @@ function quizShow() {
     requestAnimationFrame(quizFit);
   } else quizRenderSum();
 }
+// (12-27) 영어 학습기 목차·풀이는 새 화면처럼 앱 전체를 덮음 → 스크롤은 하나만
+function quizFull(on) {
+  const f = document.getElementById('quizFrame'); if (!f) return;
+  const sec = document.getElementById('secQuiz');
+  on = on && !!sec && sec.offsetParent !== null;   // 학습 › 영어에 학습기가 보일 때만
+  if (!document.getElementById('qzFullStyle')) {
+    const st = document.createElement('style'); st.id = 'qzFullStyle';
+    st.textContent = '#quizFrame.qz-full{position:fixed!important;left:0;top:env(safe-area-inset-top,0px);width:100%!important;max-width:none;height:calc(100% - env(safe-area-inset-top,0px))!important;margin:0;border:0;border-radius:0;z-index:9999;background:var(--bg);box-shadow:0 -80px 0 var(--bg)} html.qz-lock,html.qz-lock body{overflow:hidden} html.qz-lock .page{animation:none!important;transform:none!important}';
+    document.head.appendChild(st);
+  }
+  f.classList.toggle('qz-full', on);
+  document.documentElement.classList.toggle('qz-lock', on);
+}
+window.addEventListener('message', e => {
+  const f = document.getElementById('quizFrame');
+  if (f && e.source === f.contentWindow && e.origin === location.origin && e.data && 'gqFull' in e.data) { QZ_LAND_H = +e.data.gqH || 0; quizFull(!!e.data.gqFull); quizFit(); }
+});
+function quizFullSync() {
+  const f = document.getElementById('quizFrame'), d = f && f.contentDocument;
+  quizFull(!!(d && d.body && d.body.classList.contains('full')));
+}
+['hashchange', 'tabsub'].forEach(ev => window.addEventListener(ev, () => setTimeout(quizFullSync, 0)));
 window.addEventListener('hashchange', quizShow);
 window.addEventListener('resize', quizFit);
 window.addEventListener('storage', e => { if (e.key && e.key.startsWith('gq2-')) quizRenderSum(); });   // 퀴즈에서 풀면 바로 반영
