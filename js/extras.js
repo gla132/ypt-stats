@@ -130,6 +130,12 @@ function bookTestToday(d, b) {
   const P = bookPace(d, b), cur = Math.min(b.total, b.done + Math.max(0, (P.per || 0) - P.todayN));
   return bookTest(b, cur, d.period.end, P.per || Math.max(1, Math.round(b.total / 30)));
 }
+// 다음 회독: 처음부터, 마감일은 지난 회독 걸린 날의 60% 뒤 (최소 7일). '○회독 시작' 버튼과 어휘 학습 자동 연동(feat-vocabbook.js)이 같이 씀
+function bkStartRound(b, end) {
+  const r = b.round || 1, from = (b.rounds || []).slice(-1)[0], took = Math.max(7, Math.round((Date.parse(end) - Date.parse((from && from.at) || b.start || addDays(end, -30))) / 86400e3));
+  b.rounds = (b.rounds || []).concat({ r, at: end }); b.round = r + 1; b.done = 0; delete b.marks; b.due = addDays(end, Math.max(7, Math.ceil(took * 0.6)));
+  b.plan = { from: end, done: 0, due: b.due };
+}
 let bookFormOpen = false, bookEdit = null;
 function renderBooks(d) {
   const box = $('bookBody'); if (!box) return;
@@ -195,12 +201,7 @@ function renderBooks(d) {
     const id = el.dataset.id, upd = fn => { const B2 = books(), b = B2.find(x => x.id === id); if (b) { fn(b); saveBooks(B2); } if (data) render(data); };
     el.querySelectorAll('[data-bn]').forEach(btn => btn.onclick = () => { bookAdd(id, +btn.dataset.bn, end); if (data) render(data); });
     const u = el.querySelector('[data-bundo]'); if (u) u.onclick = () => { bookUndo(id, end); if (data) render(data); };
-    const rd = el.querySelector('[data-bround]'); if (rd) rd.onclick = () => upd(b => {
-      // 다음 회독: 처음부터, 마감일은 지난 회독 걸린 날의 60% 뒤 (최소 7일)
-      const r = b.round || 1, from = (b.rounds || []).slice(-1)[0], took = Math.max(7, Math.round((Date.parse(end) - Date.parse((from && from.at) || b.start || addDays(end, -30))) / 86400e3));
-      b.rounds = (b.rounds || []).concat({ r, at: end }); b.round = r + 1; b.done = 0; delete b.marks; b.due = addDays(end, Math.max(7, Math.ceil(took * 0.6)));
-      b.plan = { from: end, done: 0, due: b.due };
-    });
+    const rd = el.querySelector('[data-bround]'); if (rd) rd.onclick = () => upd(b => bkStartRound(b, end));
     el.querySelector('[data-bedit]').onclick = () => { bookEdit = bookEdit === id ? null : id; renderBooks(d); };
     const sv = el.querySelector('[data-bsave]'); if (sv) sv.onclick = () => { const v = k => el.querySelector(`[data-be="${k}"]`).value; bookEdit = null; upd(b => {
       const nd = Math.max(0, +v('done') || 0), nt = Math.max(1, +v('total') || b.total);
