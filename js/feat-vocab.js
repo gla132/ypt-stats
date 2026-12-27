@@ -43,10 +43,12 @@ function vcPrivMerge(d) {
   const own = new Map(d.sets.map(s => [s.id, s]));
   vcBase = [...vcBase.map(s => own.get(s.id) || s), ...d.sets.filter(s => !vcBase.some(b => b.id === s.id))];
 }
+let vcBk = null;     // 이 폰에만 넣은 교재 어원·동의어 {w:{단어:{pre,root,o,y,a,der,rel…}}, pre, nu} (IndexedDB 'etym', 교재 사진 묶음). 기존 자료와 다르면 이것이 우선
 let vcAnto = null;   // 이 폰에만 넣은 교재 반의어 {w:{단어:[반의어…]}, m:{반의어:뜻}} (홈 '한 번에 넣기'가 IndexedDB 'anto' 에 저장)
 async function vcPrivLoad() {
   vcPrivMerge(await vcPrivGet());
   try { const a = await vcPrivReq('readonly', st => st.get('anto')); vcAnto = a && a.w ? a : null; } catch (x) { vcAnto = null; }
+  try { const b = await vcPrivReq('readonly', st => st.get('etym')); vcBk = b && b.w ? b : null; } catch (x) { vcBk = null; }
 }
 const vcCount = s => s.total != null ? s.total : s.ch.reduce((a, c) => a + c.w.length, 0);
 
@@ -467,18 +469,24 @@ function vcExtra(c, o) {
   if (!o.etym && !o.syn) return '';
   if (!vcEt) { vcEtLoad(); return ''; }
   const wk = String(c.t || '').toLowerCase().trim(), pa = vcAnto && vcAnto.w && vcAnto.w[wk];
-  const e = vcEt.w[wk] || (pa && pa.length ? {} : null);
+  const bk = vcBk && vcBk.w[wk], e = vcEt.w[wk] || ((pa && pa.length) || bk ? {} : null);
   if (!e) return '<div class="vs-extra"><p class="vs-none">이 단어는 어원·동의어 정보가 아직 없어요</p></div>';
   let h = '';
-  if (o.etym && e.p) {
+  if (o.etym && bk && bk.pre) {   // 교재 어원(비공개 묶음): 접두어·어근·유래·파생어
+    const fs = `font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px`, pm = vcBk.pre && vcBk.pre[bk.pre[0] + '-'], rt = bk.root ? ` + <i>${vcEsc(bk.root[0])}</i>(${vcEsc(bk.root[1])})` : '';
+    h += `<div class="vs-et" style="${fs}"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(bk.pre[0])}</i>(${vcEsc(bk.pre[1])})${rt}</span>${bk.o ? `<p>${vcEsc(bk.o)}</p>` : ''}${pm ? `<p><b>${vcEsc(bk.pre[0])}-</b> ${vcEsc(pm.m)}</p>` : ''}`
+      + `${bk.der && bk.der.length ? `<p><b>파생어</b> ${bk.der.map(x => vcEsc(x[0]) + ' ' + vcEsc(x[2])).join(' · ')}</p>` : ''}${bk.rel && bk.rel.length ? `<p><b>어근관련</b> ${bk.rel.map(x => vcEsc(x[0]) + ' ' + vcEsc(x[1])).join(' · ')}</p>` : ''}</div>`;
+  } else if (o.etym && e.p) {
     const pi = vcEt.pre[e.k] || ['', ''];
     h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
       <p><b>${vcEsc(e.p)}-</b> ${vcEsc(pi[0])}</p>${e.r ? `<p><b>${vcEsc(e.r[0])}</b> ${vcEsc(e.r[1])}</p>` : ''}<p class="vs-tip">💡 ${vcEsc(pi[1])}</p></div>`;
-  } else if (o.etym && !e.o) h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>`;
-  if (o.etym && e.o) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>${e.p ? '유래' : '어원'}</b> ${vcEsc(e.o)}</div>`;   // 유래 한 줄 (Wiktionary, tools/add_origin.py)
-  if (o.syn && e.y) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${e.y.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
+  } else if (o.etym && !e.o && !(vcBk && vcBk.nu && vcBk.nu[wk])) h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>`;
+  if (o.etym && vcBk && vcBk.nu && vcBk.nu[wk]) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>뉘앙스</b> ${vcEsc(vcBk.nu[wk])}</div>`;
+  if (o.etym && !(bk && bk.pre) && e.o) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>${e.p ? '유래' : '어원'}</b> ${vcEsc(e.o)}</div>`;   // 유래 한 줄 (Wiktionary, tools/add_origin.py)
+  const yy = bk && bk.y && bk.y.length ? bk.y : e.y;   // 교재 동의어 우선
+  if (o.syn && yy) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${yy.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> <span class="vs-none">없음</span></div>`;
-  const an = [...new Set([...(e.a || []), ...(pa || [])])];
+  const an = [...new Set(pa && pa.length ? pa : (e.a || []))];   // 교재 반의어가 있으면 그것만
   if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   return `<div class="vs-extra">${h}</div>`;
 }
