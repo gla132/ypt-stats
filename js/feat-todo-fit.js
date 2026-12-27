@@ -104,6 +104,58 @@
       return r;
     };
   }
+
+  // ---------- 내일 범위 조정: 오늘 한 양 + 컨디션(홈 😫~😄, yp-mood) ----------
+  // 오늘 한 양 ≥ 목표: 컨디션 4~5 → 1.2배, 3·안 누름 → 1.0배, 1~2 → 0.7배 / 목표의 절반 미만 + 컨디션 1~2 → 0.7배 / 그 밖엔 1.0배
+  // 기준 양 = 목표 이상이면 한 양(목표의 2배까지), 아니면 목표. 올림, 1 이상, 남은 양 이하.
+  function tfMult(done, goal, cond) {
+    const r = goal ? done / goal : 0;
+    if (r >= 1) return cond >= 4 ? 1.2 : cond && cond <= 2 ? 0.7 : 1;
+    return r < 0.5 && cond && cond <= 2 ? 0.7 : 1;
+  }
+  function tfTomorrow(d) {
+    const end = d.period.end, cond = (xGet('yp-mood', {})[end] || {}).m || 0, out = [];
+    books().forEach(b => {
+      if (b.done >= b.total) return;
+      const P = bookPace(d, b); if (!P.per) return;
+      const goal = P.per, done = P.todayN, m = tfMult(done, goal, cond);
+      const base = done >= goal ? Math.min(done, goal * 2) : goal;
+      const left = Math.max(0, b.total - b.done - Math.max(0, goal - done));   // 오늘 남은 몫을 뺀 뒤
+      const n = Math.min(left, Math.max(1, Math.ceil(base * m)));
+      if (n <= 0) return;
+      const start = b.done + Math.max(0, goal - done) + 1;
+      out.push({ b, goal, done, m, n, start, end: start + n - 1, cond, plain: Math.min(left, goal) });
+    });
+    return out;
+  }
+  function tfTomorrowCard(d) {
+    const box = document.getElementById('planBody'); if (!box || typeof planRange === 'undefined' || planRange !== 1) return;
+    const old = box.querySelector('.tf-tom'); if (old) old.remove();
+    const T = tfTomorrow(d); if (!T.length) return;
+    const day = addDays(d.period.end, 1), plan = myPlan(), MO = [, '😫', '😕', '😐', '🙂', '😄'];
+    const cond = T[0].cond, mood = typeof moodButtons === 'function' ? moodButtons(d.period.end) : '';
+    const rows = T.slice(0, 6).map(t => {
+      const title = `${t.b.name} ${bkSpan(t.b, t.start, t.end, true)}`, added = (plan[day] || []).some(p => p.title === title);
+      const why = t.m === 1 ? '오늘 한 양 그대로' : `오늘 ${t.done}/${t.goal}${cond ? ' · 컨디션 ' + MO[cond] : ''} → ${t.done >= t.goal ? '한 양' : '목표'}의 ${t.m}배`;
+      return `<div class="tf-row"><span><i class="dot" style="background:${subjectColor(t.b.sub || '기타')}"></i> ${esc(title)}<small>${t.n}${t.m !== 1 ? ` (기본 ${t.plain}에서 ${t.n > t.plain ? '+' : ''}${t.n - t.plain})` : ''} · ${esc(why)}</small></span>
+        <button type="button" data-tft="${esc(title)}" data-s="${esc(t.b.sub || '')}" class="${added ? 'added' : ''}" aria-label="내일 계획에 담기">${added ? '✓' : '＋'}</button></div>`;
+    }).join('');
+    box.insertAdjacentHTML('afterbegin', `<div class="tf-tom"><div class="tf-h">📐 내일 범위 <small>오늘 한 양과 컨디션을 반영</small></div>
+      ${cond ? '' : '<div class="tf-ask">오늘 컨디션을 눌러 주면 내일 양에 반영해요</div>'}<div class="tf-mood">${mood}</div>${rows}</div>`);
+    const c = box.querySelector('.tf-tom');
+    if (typeof bindMood === 'function') bindMood(c, d.period.end);
+    c.querySelectorAll('[data-tft]').forEach(b => b.onclick = () => {
+      const p = myPlan(), t = b.dataset.tft; p[day] = p[day] || [];
+      const i = p[day].findIndex(x => x.title === t);
+      if (i >= 0) p[day].splice(i, 1); else p[day].push({ title: t, subject: b.dataset.s, done: false });
+      if (!p[day].length) delete p[day]; savePlan(p); renderPlan(d);
+    });
+  }
+  if (typeof renderPlan === 'function') {
+    const rp0 = renderPlan;
+    renderPlan = function (d) { const r = rp0.apply(this, arguments); try { tfTomorrowCard(d); } catch (e) { console.error(e); } return r; };
+  }
+  window.tfTomorrow = tfTomorrow;
   window.tfFit = tfFit; window.tfUndo = tfUndo;
   if (typeof BK_NAMES === 'object') BK_NAMES['yp-todo-fit'] = '내 계획';
 })();
