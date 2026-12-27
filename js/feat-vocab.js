@@ -469,9 +469,11 @@ function vcExtra(c, o) {
     const pi = vcEt.pre[e.k] || ['', ''];
     h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
       <p><b>${vcEsc(e.p)}-</b> ${vcEsc(pi[0])}</p>${e.r ? `<p><b>${vcEsc(e.r[0])}</b> ${vcEsc(e.r[1])}</p>` : ''}<p class="vs-tip">💡 ${vcEsc(pi[1])}</p></div>`;
-  } else if (o.etym) h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>`;
-  if (o.syn && e.y) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>뜻이 비슷한 단어</b> ${e.y.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
-  else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>뜻이 비슷한 단어</b> <span class="vs-none">없음</span></div>`;
+  } else if (o.etym && !e.o) h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>`;
+  if (o.etym && e.o) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>${e.p ? '유래' : '어원'}</b> ${vcEsc(e.o)}</div>`;   // 유래 한 줄 (Wiktionary, tools/add_origin.py)
+  if (o.syn && e.y) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${e.y.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
+  else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> <span class="vs-none">없음</span></div>`;
+  if (o.syn && e.a) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${e.a.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   return `<div class="vs-extra">${h}</div>`;
 }
 function vcDraw(enter) {
@@ -484,7 +486,7 @@ function vcDraw(enter) {
   el.innerHTML = `
     <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.i + 1} / ${total}</b>
       <button data-v="menu" aria-label="설정" aria-expanded="false">${VC_ICON.gear}</button></div>
-    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="etym" role="switch" aria-checked="${o.etym}">어원 보기 <i></i></button><button data-v="syn" role="switch" aria-checked="${o.syn}">동의어 보기 <i></i></button>${[['size', '본문 글씨 크기'], ['esz', '어원 글씨 크기'], ['ysz', '동의어 글씨 크기']].map(([k, nm]) => `<div class="vs-size" role="group" aria-label="${nm}"><span>${nm}</span>${Object.entries(k === 'size' ? VC_SIZES : VC_XS).map(([z, x]) => `<button data-v="size" data-k="${k}" data-s="${z}" aria-pressed="${o[k] === z}">${x[0]}</button>`).join('')}</div>`).join('')}</div>
+    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="etym" role="switch" aria-checked="${o.etym}">어원 보기 <i></i></button><button data-v="syn" role="switch" aria-checked="${o.syn}">동의어 보기 <i></i></button>${[['size', '본문 글씨 크기'], ['esz', '어원 글씨 크기'], ['ysz', '동의어·반의어 글씨 크기']].map(([k, nm]) => `<div class="vs-size" role="group" aria-label="${nm}"><span>${nm}</span>${Object.entries(k === 'size' ? VC_SIZES : VC_XS).map(([z, x]) => `<button data-v="size" data-k="${k}" data-s="${z}" aria-pressed="${o[k] === z}">${x[0]}</button>`).join('')}</div>`).join('')}</div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
     <div class="vs-count"><span class="l" aria-label="모르는 단어 수 ${nl}">${nl}</span><span class="k" aria-label="아는 단어 수 ${nk}">${nk}</span></div>
     <div class="vs-stage">
@@ -631,7 +633,7 @@ function vcStudyClick(e) {
   else if (v === 'shuffle') vcToggleShuffle();
   else if (v === 'size') {
     const k = b.dataset.k || 'size'; vcSetOpt({ [k]: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (k === 'size') vcFit(); else document.querySelectorAll('#vcStudy .' + (k === 'esz' ? 'vs-et' : 'vs-sy')).forEach(x => { x.style.fontSize = VC_XS[b.dataset.s][1] + 'px'; });
+    if (k === 'size') vcFit(); else document.querySelectorAll('#vcStudy ' + (k === 'esz' ? '.vs-et' : '.vs-sy')).forEach(x => { x.style.fontSize = VC_XS[b.dataset.s][1] + 'px'; });
   }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
   else if (v === 'etym' || v === 'syn') { vcSetOpt({ [v]: !vcOpt()[v] }); if (vcOpt()[v]) vcEtLoad(); vcDraw(); const m = document.querySelector('#vcStudy .vs-menu'); if (m) { m.hidden = false; const mb = document.querySelector('#vcStudy [data-v="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'true'); } }

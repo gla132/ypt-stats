@@ -1,0 +1,9 @@
+.tf-note{display:block;color:#13a52b;font-size:12px;margin-top:3px;text-decoration:none!important}
+.tf-undo{margin-left:6px;font-size:12px;padding:3px 9px;min-height:28px;border:1px solid #13a52b;border-radius:8px;background:transparent;color:#13a52b;text-decoration:none}
+.tf-tom{background:var(--card2,#eef2fb);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.tf-h{font-weight:700;margin-bottom:6px}.tf-h small{font-weight:400;opacity:.7;margin-left:6px;font-size:12px}
+.tf-ask{font-size:12px;opacity:.8;margin:2px 0}.tf-mood{margin:4px 0 8px}
+.tf-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(128,128,128,.2)}.tf-row>span{flex:1;font-size:14px}
+.tf-row small{display:block;opacity:.7;font-size:12px;margin-top:2px}
+.tf-row button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(128,128,128,.4);background:transparent;font-size:18px;color:inherit}
+.tf-row button.added{background:#13a52b;color:#fff;border-color:#13a52b}

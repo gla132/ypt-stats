@@ -16,10 +16,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 QUIZ = ROOT / "quiz"
-KEEP = {"README.md", "source.json", "catmap.json", "idiomlist.json"}
+KEEP = {"README.md", "source.json", "catmap.json", "idiomlist.json", "reading-r9.js"}   # reading-r9.js = 앱 전용 자작 R9
 # 학원 교재 본문(선행반 독해 R9)은 비공개 아티팩트에만 둠. 공개 저장소로 가져오지 않고, index.html 의 불러오는 줄도 뺌
 # hanyang2023.js = 2023 한양대 영어 기출 본문(저작물)
-PRIVATE = {"sunhaeng-data.js", "hanyang2023.js"}
+PRIVATE = {"sunhaeng-data.js", "sunhaeng.js", "hanyang2023.js"}
 SLUG = "GHGLLNZT2CS9DxwT1PjxjL"
 
 
@@ -47,10 +47,12 @@ def main() -> int:
         return 2
     new = {f.name: f.read_bytes() for f in sorted(src.iterdir()) if f.is_file() and f.name not in KEEP and f.name not in PRIVATE}
     html = localize_fonts(new["index.html"].decode("utf-8", "replace"))
+    # 학원 교재 R9 자리(sunhaeng.js)에는 앱의 자작 R9(reading-r9.js)를 불러옴
+    html = html.replace('<script src="sunhaeng.js"></script>', '<script src="reading-r9.js"></script>')
     for n in PRIVATE:
         html = html.replace(f'<script src="{n}"></script>', "")
     new["index.html"] = html.encode("utf-8")
-    missing = [n for n in re.findall(r'<script[^>]+src="([^"]+)"', html) if "://" not in n and n not in new]
+    missing = [n for n in re.findall(r'<script[^>]+src="([^"]+)"', html) if "://" not in n and n not in new and n not in KEEP]
     if missing or b"window.BANK" not in new.get("bank.js", b""):
         print("! 퀴즈 파일 모양이 예전과 달라요(빠진 파일: %s). 앱 연결(js/feat-quiz.js)을 사람이 확인해야 해요." % ", ".join(missing))
         return 3
