@@ -105,7 +105,7 @@ function ux5Labels(scope) {
 function ux5Todo() {
   const box = document.getElementById('todayBody'); if (!box) return;
   box.classList.add('ux5-td');
-  box.querySelectorAll(':scope > .ti-row').forEach(row => {
+  box.querySelectorAll(':scope > .ti-row, .hp-body > .ti-row').forEach(row => {
     const c = row.querySelector('input[data-tk]'), k = c && c.dataset.tk;
     const t = row.querySelector('.t');
     if (t && !t.querySelector(':scope > .ux5-nm')) {   // 이름만 한 줄로 자르려고 감쌈 (⏱ 걸릴 시간은 아래 줄 그대로)
@@ -123,7 +123,7 @@ function ux5Todo() {
   new MutationObserver(() => { try { ux5Todo(); } catch (e) { console.error(e); } }).observe(box, { childList: true });
   box.addEventListener('click', e => {
     if (e.defaultPrevented) return;
-    const row = e.target.closest('.ti-row'); if (!row || row.parentNode !== box) return;
+    const row = e.target.closest('.ti-row'); if (!row || (row.parentNode !== box && !row.parentNode.classList.contains('hp-body'))) return;
     if (e.target.closest('input, button, a, select, .score-ask')) return;
     e.preventDefault();   // 줄 누르기 = 체크가 아니라 펼치기 (체크는 체크 칸으로)
     const c = row.querySelector('input[data-tk]'), k = c && c.dataset.tk;

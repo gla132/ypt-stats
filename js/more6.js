@@ -114,10 +114,11 @@ let tdDrag = null, tdNoClick = 0;
 function bindTdDrag(box, d) {
   if (box.dataset.drag) return; box.dataset.drag = '1';
   const end = () => d.period.end;
-  const rowsOf = () => [...box.querySelectorAll(':scope > .ti-row:not(.done)')];
+  const inList = el => el === box || el.classList.contains('hp-body');   // 파트 묶음 안에서는 그 묶음끼리
+  const rowsOf = p => [...p.querySelectorAll(':scope > .ti-row:not(.done)')];
   box.addEventListener('pointerdown', e => {
-    const row = e.target.closest('.ti-row'); if (!row || row.parentNode !== box || row.classList.contains('done') || e.target.closest('button')) return;
-    if ((e.pointerType === 'mouse' && e.button !== 0) || box.querySelector('.score-ask') || rowsOf().length < 2) return;
+    const row = e.target.closest('.ti-row'); if (!row || !inList(row.parentNode) || row.classList.contains('done') || e.target.closest('button')) return;
+    if ((e.pointerType === 'mouse' && e.button !== 0) || box.querySelector('.score-ask') || rowsOf(row.parentNode).length < 2) return;
     const st = { row, x: e.clientX, y: e.clientY, cy: e.clientY, on: false };
     st.t = setTimeout(() => {
       st.on = true; st.y0 = st.cy; st.top0 = row.offsetTop; row.classList.add('dragging'); box.classList.add('dragging-list');
@@ -130,9 +131,9 @@ function bindTdDrag(box, d) {
     st.cy = e.clientY;
     if (!st.on) { if (Math.abs(e.clientX - st.x) > 8 || Math.abs(e.clientY - st.y) > 8) { clearTimeout(st.t); tdDrag = null; } return; }
     e.preventDefault();
-    const row = st.row, L = rowsOf(), i = L.indexOf(row), prev = L[i - 1], next = L[i + 1], mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
-    if (prev && e.clientY < mid(prev)) box.insertBefore(row, prev);
-    else if (next && e.clientY > mid(next)) box.insertBefore(row, next.nextSibling);
+    const row = st.row, p = row.parentNode, L = rowsOf(p), i = L.indexOf(row), prev = L[i - 1], next = L[i + 1], mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+    if (prev && e.clientY < mid(prev)) p.insertBefore(row, prev);
+    else if (next && e.clientY > mid(next)) p.insertBefore(row, next.nextSibling);
     row.style.transform = `translateY(${e.clientY - st.y0 - (row.offsetTop - st.top0)}px)`;
   }, { passive: false });
   const stop = () => {
@@ -140,7 +141,7 @@ function bindTdDrag(box, d) {
     if (!st.on) return;
     st.row.classList.remove('dragging'); box.classList.remove('dragging-list'); st.row.style.transform = '';
     tdNoClick = Date.now();
-    const keys = [...box.querySelectorAll(':scope > .ti-row [data-tk]')].map(c => c.dataset.tk);
+    const keys = [...box.querySelectorAll('.ti-row [data-tk]')].map(c => c.dataset.tk);
     tdOrderSave(end(), keys);
     if (data) render(data);
   };
