@@ -100,6 +100,7 @@ function vcGroups() {
     { id: 'md33', name: 'MD33000', tabs: of(/^MD33000/i), sub: '빈출어·접두어' },
     { id: 'mdsn', name: 'MD 수능', tabs: of(/^MD 수능/) },
     { id: 'voca', name: '보카바이블', tabs: of(/^VOCABIBLE/i) },
+    { id: 'topic', name: '주제별 핵심', tabs: of(/^주제별 핵심/), sub: '6분야' },
     { id: 'vser', name: 'V101~601', tabs: v, sub: v.length > 3 ? `${v.length}권` : `지금 ${v.map(t => t.id).join('·')}` },
     { id: 'read', name: '독해 파트별', tabs: read, sub: read[0] ? `${vcChapters(read[0]).length}분야` : '' },
     { id: 'rdbk', name: '독해 교재 단어', tabs: rdbk, sub: rdbk[0] ? `${vcChapters(rdbk[0]).length}챕터` : '' },   // 선행반 독해 교재 챕터 1~5 (학습기 독해 R9와 같은 챕터)
