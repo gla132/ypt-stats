@@ -36,20 +36,35 @@ function vxPack(idx, n) {
   }
   return vxPacks.get(n);
 }
-const vxBlob = async (idx, [n, at, len]) => new Blob([(await vxPack(idx, n)).slice(at, at + len)], { type: 'audio/mpeg' });
-async function vxWarm(words) {   // 곧 읽을 단어의 묶음을 미리 받아 둠
-  const idx = await vxIndex(); if (!idx) return;
-  for (const w of words) { const rec = idx.words[w.toLowerCase()]; if (rec) vxPack(idx, rec.en[0]).catch(() => {}); }
+// 한 소리 = 묶음에서 잘라 낸 조각의 주소(blob:). 넘길 때 만들면 화면이 걸리니 미리 만들어 두고 다시 쓴다 (최근 40개만 유지)
+const vxUrls = new Map();
+async function vxBlob(idx, ref) {
+  const [n, at, len] = ref, key = n + ':' + at;
+  if (vxUrls.has(key)) { const u = vxUrls.get(key); vxUrls.delete(key); vxUrls.set(key, u); return u; }
+  const u = URL.createObjectURL(new Blob([(await vxPack(idx, n)).slice(at, at + len)], { type: 'audio/mpeg' }));
+  vxUrls.set(key, u);
+  while (vxUrls.size > 40) { const [k, old] = vxUrls.entries().next().value; vxUrls.delete(k); if (old !== vxAudio.src) URL.revokeObjectURL(old); }
+  return u;
+}
+// 곧 읽을 카드의 묶음·조각을 미리 준비. 첫 카드의 묶음이 오면 바로 끝나고(→ 읽기 시작), 나머지는 한가할 때 만듦
+async function vxWarm(cards) {
+  const idx = await vxIndex(); if (!idx || !cards.length) return;
+  const refs = card => ['en', 'ko'].flatMap(lang => vxFind(idx.words[card.t.toLowerCase()], card, lang) || []);
+  const first = refs(cards[0]);
+  if (first.length) await vxPack(idx, first[0][0]).catch(() => {});
+  const run = () => cards.forEach(c => refs(c).forEach(r => vxBlob(idx, r).catch(() => {})));
+  window.requestIdleCallback ? requestIdleCallback(run, { timeout: 800 }) : setTimeout(run, 250);
 }
 // 예전 '원본 발음 파일 넣기'로 기기에 저장한 것은 지워 공간을 비움
 try { indexedDB.deleteDatabase('yp-voice'); } catch (x) {}
 
 // ---- 재생 (소리는 한 번에 하나)
 const vxAudio = new Audio();
-let vxRun = 0, vxUrl = '', vxUtter = null, vxBusy = false;   // vxBusy: 음성을 받는 중 (자동 넘기기가 기다림)
+let vxRun = 0, vxUtter = null, vxBusy = false, vxSpoke = false;   // vxBusy: 음성을 받는 중 (자동 넘기기가 기다림)
 function vxStop() {
-  vxRun++; vxBusy = false; vxAudio.onended = vxAudio.onerror = null; vxAudio.pause();
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  vxRun++; vxBusy = false; vxAudio.onended = vxAudio.onerror = null;
+  if (!vxAudio.paused) vxAudio.pause();
+  if (vxSpoke && window.speechSynthesis) { vxSpoke = false; speechSynthesis.cancel(); }   // 기기 음성을 쓴 적 없으면 건드리지 않음(폰에서 느림)
 }
 const vxTalking = () => vxBusy || !vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking);   // 소리 나는 중(받는 중 포함)
 // 폰은 누른 순간에 한 번 열어 둬야 나중에 저절로 재생됨
@@ -68,14 +83,12 @@ function vxTts(text, lang, run) {
   const list = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
   const v = list.find(v => v.lang.replace('_', '-') === lang && v.localService) || list.find(v => v.lang.replace('_', '-') === lang) || list[0];
   if (v) u.voice = v;
-  speechSynthesis.speak(u);
+  vxSpoke = true; speechSynthesis.speak(u);
 }
-function vxPlayBlobs(blobs, run, fallback) {
+function vxPlayBlobs(urls, run, fallback) {
   const next = i => {
-    if (run !== vxRun || i >= blobs.length) return;
-    if (vxUrl) URL.revokeObjectURL(vxUrl);
-    vxUrl = URL.createObjectURL(blobs[i]);
-    vxAudio.src = vxUrl;
+    if (run !== vxRun || i >= urls.length) return;
+    if (vxAudio.src !== urls[i]) vxAudio.src = urls[i]; else vxAudio.currentTime = 0;
     vxAudio.onended = () => next(i + 1);
     vxAudio.play().catch(() => { if (run === vxRun) fallback(); });
   };
@@ -105,6 +118,9 @@ function vxSay(card, lang) {   // card {s,n,t,d}, lang 'en' | 'ko'
     if (!refs) return tts();
     vxBusy = true;
     const blobs = await Promise.all(refs.map(r => vxBlob(idx, r)));
-    if (run === vxRun) { vxBusy = false; vxPlayBlobs(blobs, run, tts); }
+    if (run !== vxRun) return;
+    // 카드가 넘어가고 뒤집히는 움직임이 먼저 그려진 뒤에 소리를 시작 (소리 시작이 움직임을 붙잡지 않게)
+    const go = () => { if (run === vxRun) { vxBusy = false; vxPlayBlobs(blobs, run, tts); } };
+    document.hidden ? go() : requestAnimationFrame(() => setTimeout(go, 0));
   }).catch(() => { vxBusy = false; tts(); });
 }

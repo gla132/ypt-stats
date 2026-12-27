@@ -473,7 +473,7 @@ function vcDraw(enter) {
   vcFit();
   if (enter) vcAnim(el.querySelector('.vs-card'), [{ transform: 'scale(.95)' }, { transform: 'none' }], 180);
   vcTick();
-  vxWarm(vcS.keys.slice(vcS.i, vcS.i + 4).map(k => vcS.m.get(k).t)).then(() => { if (o.voice && vcS && vcS.m.get(vcS.keys[vcS.i]) === c) vcSayCard(); });
+  vxWarm(vcS.keys.slice(vcS.i, vcS.i + 4).map(k => vcS.m.get(k))).then(() => { if (o.voice && vcS && vcS.m.get(vcS.keys[vcS.i]) === c) vcSayCard(); });
 }
 // 글씨 크기: 보통 = 퀴즐렛과 같은 30px. 긴 단어·뜻은 카드 안에 들어올 때까지 줄임
 const VC_SIZES = { s: ['작게', 25], m: ['보통', 30], l: ['크게', 37] };
