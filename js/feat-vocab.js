@@ -30,12 +30,44 @@ const vcStarred = c => !!(vcStars[c.s] || {})[c.k];
 function vcStar(c) { const m = vcStars[c.s] = vcStars[c.s] || {}; if (m[c.k]) delete m[c.k]; else m[c.k] = 1; vcPut('yp-voc-star', vcStars); }
 if (typeof BK_NAMES === 'object') BK_NAMES['yp-voc-star'] = '어휘 학습';
 
+// ---- 내 교재 단어장(LOGIC TREE V101~V601): 학원 교재라 공개 저장소·공개 앱엔 없음. 내가 고른 파일(30_내단어장_V101-V601.json)을 이 기기 IndexedDB(yp-vocpriv)에만 넣음.
+// 같은 id 의 세트는 이 파일 것으로 바뀌고(아는·모르는 기록 yp-voc-st 는 그대로 이어짐), 없는 id 는 뒤에 붙음. 지우면 앱에 든 것만 남음
+const vcPrivDB = () => new Promise((res, rej) => { const r = indexedDB.open('yp-vocpriv', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const vcPrivReq = (mode, f) => vcPrivDB().then(db => new Promise((res, rej) => { const t = db.transaction('kv', mode), q = f(t.objectStore('kv')); t.oncomplete = () => { db.close(); res(q && q.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; }));
+const vcPrivGet = () => vcPrivReq('readonly', st => st.get('sets')).catch(() => null);
+const vcPrivOK = d => d && Array.isArray(d.sets) && d.sets.length && d.sets.every(s => s && s.id && Array.isArray(s.ch) && s.ch.every(c => c && Array.isArray(c.w)));
+let vcPrivHas = false;
+function vcPrivMerge(d) {
+  vcPrivHas = !!(vcPrivOK(d) && d.sets.length);
+  if (!vcPrivHas) return;
+  const own = new Map(d.sets.map(s => [s.id, s]));
+  vcBase = [...vcBase.map(s => own.get(s.id) || s), ...d.sets.filter(s => !vcBase.some(b => b.id === s.id))];
+}
+async function vcPrivLoad() { vcPrivMerge(await vcPrivGet()); }
+function vcPrivPick() {
+  const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+  f.onchange = async () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    let d; try { d = JSON.parse(await file.text()); } catch (x) {}
+    if (!vcPrivOK(d)) { alert('단어장 파일이 아니에요. 30_내단어장_V101-V601.json 을 골라 주세요.'); return; }
+    try { await vcPrivReq('readwrite', st => st.put(d, 'sets')); } catch (x) { alert('이 기기에 저장하지 못했어요.'); return; }
+    vcDropSes(); await vcLoad();
+  };
+  f.click();
+}
+async function vcPrivDrop() {
+  if (!confirm('불러온 교재 단어장을 이 기기에서 지울까요? (아는·모르는 기록은 남아요)')) return;
+  try { await vcPrivReq('readwrite', st => st.delete('sets')); } catch (x) {}
+  vcDropSes(); await vcLoad();
+}
+
 const vcCount = s => s.total != null ? s.total : s.ch.reduce((a, c) => a + c.w.length, 0);
 
 async function vcLoad() {
   try {
     const r = await fetch('vocab/words.json'); if (!r.ok) throw new Error(r.status);
     const d = await r.json(); vcBase = d.sets; vcBaseRead = d.read; vcLoadFail = false;
+    await vcPrivLoad();
     // 예전에 직접 넣은 md는 지워 저장 공간을 비움 (아는·모르는 단어 기록 yp-voc-st 는 그대로 이어짐)
     const mine = vcStored().filter(s => s.id === VC_MINE);
     if (mine.length !== vcStored().length) vcPut('yp-voc-sets', mine);
@@ -79,13 +111,13 @@ function vcCards(tab, nums) {
 const vcWords = list => list.reduce((a, t) => a + t.sets.reduce((x, s) => x + vcCount(s), 0), 0);
 function vcGroups() {
   const tabs = vcTabs(), of = re => tabs.filter(t => re.test(t.id));
-  const v = of(/^V[1-5]01$/), read = of(/^독해 파트별/), rdbk = of(/^독해 교재 단어/), freq = of(/^빈출 파트별/), mine = tabs.filter(t => t.id === VC_MINE);
+  const v = of(/^V[1-6]0[12]( TEST)?$/), read = of(/^독해 파트별/), rdbk = of(/^독해 교재 단어/), freq = of(/^빈출 파트별/), mine = tabs.filter(t => t.id === VC_MINE);
   const idiom = of(/^숙어·어휘 카드$/), D = idiom.length && rmIdiomDeck();
   return [
     { id: 'md33', name: 'MD33000', tabs: of(/^MD33000/i), sub: '빈출어·접두어' },
     { id: 'mdsn', name: 'MD 수능', tabs: of(/^MD 수능/) },
     { id: 'voca', name: '보카바이블', tabs: of(/^VOCABIBLE/i) },
-    { id: 'vser', name: 'V101~501', tabs: v, sub: `지금 ${v.map(t => t.id).join('·')}` },
+    { id: 'vser', name: 'V101~601', tabs: v, sub: v.length > 3 ? `${v.length}권` : `지금 ${v.map(t => t.id).join('·')}` },
     { id: 'read', name: '독해 파트별', tabs: read, sub: read[0] ? `${vcChapters(read[0]).length}분야` : '' },
     { id: 'rdbk', name: '독해 교재 단어', tabs: rdbk, sub: rdbk[0] ? `${vcChapters(rdbk[0]).length}챕터` : '' },   // 선행반 독해 교재 챕터 1~5 (학습기 독해 R9와 같은 챕터)
     { id: 'freq', name: '빈출 파트별', tabs: freq },   // 원본 파일이 오면 '빈출 파트별 …' 세트로 넣으면 켜짐
@@ -223,7 +255,8 @@ function vcPickDraw() {
     <div class="vp-groups" role="group" aria-label="목차">${vcGroups().map(g => `<button data-v="group" data-id="${g.id}" role="checkbox" aria-checked="${on.includes(g.id)}" ${g.tabs.length ? '' : 'disabled'}><b>${g.name}</b><i></i><small>${vcEsc(g.sub)}</small></button>`).join('')}</div>
     <div class="vp-row"><span>고른 목차만 아래에 · 누른 채 끌면 여러 개</span>${tabs.length ? `<button data-v="all">${full ? '전체 풀기' : '전체 선택'}</button>` : ''}</div>
     ${tabs.map(vcSection).join('') || '<p class="vc-empty">위에서 목차를 고르세요.</p>'}
-    ${vcMine() && on.includes('mine') ? '<button class="vp-more" data-v="del">담은 단어 모두 지우기</button>' : ''}`;
+    ${vcMine() && on.includes('mine') ? '<button class="vp-more" data-v="del">담은 단어 모두 지우기</button>' : ''}
+    <button class="vp-more" data-v="privload">📂 내 교재 단어장 불러오기 (V101~V601 파일)</button>${vcPrivHas ? '<button class="vp-more" data-v="privdel">불러온 교재 단어장 지우기</button>' : ''}`;
   list.scrollTop = y;
   el.querySelector('.vp-foot').innerHTML = `
     ${P.parts.length ? `<div class="vp-chips">${P.parts.map(p => `<button data-v="clear" data-id="${vcEsc(p.tab.id)}" aria-label="${vcEsc(vcShort(p.tab, p.sel))} 빼기">${vcEsc(vcShort(p.tab, p.sel))} ✕</button>`).join('')}</div>` : ''}
@@ -243,6 +276,8 @@ function vcPickClick(e) {
   if (v === 'stars') { vxUnlock(); vcStartStars(); return; }
   if (v === 'resume') { vxUnlock(); vcResume(); return; }
   if (v === 'del') { vcDropMine(); return; }
+  if (v === 'privload') { vcPrivPick(); return; }
+  if (v === 'privdel') { vcPrivDrop(); return; }
   if (b.closest('.vp-idiom')) { rmIdiomTool(v, b); return; }
   if (b.classList.contains('vc-ch')) {   // 손가락·마우스는 아래 vcDrag가 처리, 여기는 키보드(Enter·Space)
     if (e.detail) return;
