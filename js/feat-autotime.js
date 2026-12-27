@@ -307,7 +307,7 @@ function atVtHtml(it) {
     const m = Math.floor((Date.now() - r.s) / 60e3);
     return `<div class="at-vt quiz-note">⏱ 재는 중 · <b>${m}분</b> (${new Date(r.s).toTimeString().slice(0, 5)} 시작) · 점수를 넣으면 순공에 들어가요 · <button type="button" class="linkbtn" data-at-vt-stop>그만</button></div>`;
   }
-  return `<div class="at-vt quiz-note"><button type="button" class="linkbtn" data-at-vt="${esc(it.key)}">⏱ 시간 재며 풀기</button>${r ? ' (다른 테스트를 재는 중)' : ''}</div>`;
+  return '';   // '⏱ 시간 재며 풀기' 시작 버튼은 뺌(Yoon 2026-12-27). 이미 재는 중인 것·지난 기록·걸린 시간 표시는 그대로
 }
 if (typeof itemRow === 'function') {
   const _atItemRow = itemRow;
