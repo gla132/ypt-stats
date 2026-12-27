@@ -18,7 +18,19 @@ function progressLine(d) {
     return `${b.name} ${at} (${ex.join(', ')})`;
   });
   const g = goals(), wk = d.week && d.week.total != null ? ` | 이번 주 ${hm(d.week.total)}${g.weekly ? `/목표 ${hm(g.weekly)}` : ''}` : '';
-  return `[진도 ${+end.slice(5, 7)}/${+end.slice(8)}] ` + parts.join(' · ') + wk;
+  return `[진도 ${+end.slice(5, 7)}/${+end.slice(8)}] ` + parts.join(' · ') + wk + appTimeText(d);
+}
+// 이번 주 앱에서만 잰 시간(타이머·퀴즈·단어 테스트). 열품타에는 없어서 코치가 따로 알아야 함. 위 '이번 주' 합계에 이미 들어 있음
+function appTimeText(d) {
+  if (!d.week || !d.week.start) return '';
+  let min = 0; const by = {};
+  Object.entries(d.autoQuiz || {}).forEach(([day, o]) => {
+    if (day < d.week.start || day > d.period.end) return;
+    min += o.minutes;
+    Object.entries(o.sub).forEach(([k, v]) => by[k] = (by[k] || 0) + v);
+  });
+  const subs = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${hm(v)}`).join(', ');
+  return ` | 이번 주 앱에서만 잰 시간 ${hm(min)}${subs ? ` (${subs})` : ''}, 열품타에는 없음`;
 }
 async function copyProgress(btn) {
   const t = data ? progressLine(data) : ''; if (!t) { btn.textContent = '교재가 없어요'; return; }
