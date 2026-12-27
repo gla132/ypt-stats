@@ -10,6 +10,13 @@ function pgRows() {
     return { ic, nm, sub: `${b.done}/${b.total}${(b.round || 1) > 1 ? ` · ${b.round}회독` : ''}`, p: pct(b.done, b.total), color };
   };
   const rows = [one('🇬🇧', '문법 이론', 'kim-grammar', '#3b8df0'), one('📖', '30 CODE 구문독해', 'kim-code30', '#b95fd3'), one('🔤', '어휘 MD33000', 'md-33000', '#13a52b')];
+  // 12-27 학습기 합치기: 학습기 목차의 분야별 성취도(gq2-catpct, 학습기가 목차를 그릴 때 저장)를 같은 줄에 붙임. 논리는 교재가 없어 따로 한 줄
+  let cp = null; try { cp = (JSON.parse(localStorage.getItem('gq2-catpct')) || {}).p || null; } catch { cp = null; }
+  if (cp) {
+    const tag = (r, c) => { if (r && cp[c] != null) r.sub += ` · 퀴즈 성취 ${cp[c]}%`; };
+    tag(rows[0], '문법'); tag(rows[1], '독해'); tag(rows[2], '어휘·숙어');
+    if (cp['논리'] != null) rows.splice(2, 0, { ic: '🧩', nm: '논리 퀴즈', sub: `퀴즈 성취 ${cp['논리']}%`, p: cp['논리'], color: '#e0902b', go: 'study|en' });
+  }
   const jh = B.filter(b => /^jh-/.test(b.toc || ''));
   if (jh.length) { const d = jh.reduce((a, b) => a + b.done, 0), t = jh.reduce((a, b) => a + b.total, 0); rows.push({ ic: '➗', nm: '수학 THE 개념', sub: `${d}/${t}`, p: pct(d, t), color: '#c04f12' }); }
   const P = typeof xGet === 'function' ? xGet('yp-rm-past', {}) : {}, mine = (R.schools || []).map(s => typeof rmSchool === 'function' ? rmSchool(s) : null).filter(Boolean);
