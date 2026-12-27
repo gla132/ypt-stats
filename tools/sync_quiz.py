@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 QUIZ = ROOT / "quiz"
 KEEP = {"README.md", "source.json", "catmap.json", "idiomlist.json"}
 # 학원 교재 본문(선행반 독해 R9)은 비공개 아티팩트에만 둠. 공개 저장소로 가져오지 않고, index.html 의 불러오는 줄도 뺌
-PRIVATE = {"sunhaeng-data.js"}
+# hanyang2023.js = 2023 한양대 영어 기출 본문(저작물)
+PRIVATE = {"sunhaeng-data.js", "hanyang2023.js"}
 SLUG = "GHGLLNZT2CS9DxwT1PjxjL"
 
 
