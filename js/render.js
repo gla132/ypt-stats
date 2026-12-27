@@ -24,7 +24,9 @@ function render(d) {
   const strip = $('strip'); strip.innerHTML = '';
   const dayStart = new Date(t.date + 'T05:00:00+09:00').getTime(), span = 24 * 3600e3;
   t.blocks.forEach(b => {
-    const s = (new Date(b.start).getTime() - dayStart) / span, e = (new Date(b.end).getTime() - dayStart) / span;
+    const s = (new Date(b.start).getTime() - dayStart) / span;
+    // 시작~끝 사이에 쉰 시간이 있으면(공부 분 < 구간) 쉰 만큼은 칠하지 않음: 공부한 분만큼만 칠함
+    const e = Math.min(new Date(b.end).getTime() - dayStart, new Date(b.start).getTime() - dayStart + b.minutes * 60e3) / span;
     const i = document.createElement('i');
     i.style.left = `${Math.max(0, s) * 100}%`;
     i.style.width = `max(2px, ${(Math.min(1, e) - Math.max(0, s)) * 100}%)`;
