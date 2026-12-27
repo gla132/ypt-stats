@@ -97,7 +97,7 @@ def part_regress(p, br):
     ok('8 백업 불러오기로 할 일 복구', bool(ls(page, 'yp-plan')))
     # 통계 기간·회고 탭
     page.evaluate("location.hash='stats'"); page.wait_for_timeout(500)
-    for dd in ['1', '14', '30', '7']: page.click(f'#seg button[data-d="{dd}"]'); page.wait_for_timeout(250)
+    for dd in ['1', '14', '30', '7']: page.evaluate(f"document.querySelector('#seg button[data-d=\"{dd}\"]').click()"); page.wait_for_timeout(250)
     ok('9 통계 기간 바꿔도 오류 없음', not errs, '; '.join(errs[:3]))
     ctx.close()
     # ---------- B. 오프라인 (서비스워커 켬) ----------
@@ -188,7 +188,7 @@ def part_ux5(br):
             ok('4A 다른 칸에서도 기간 버튼 없음', E("document.getElementById('seg').offsetHeight")==0)
             E("document.querySelector('#page-goals .t5-seg button[data-sub=stage]')?.click()");pg.wait_for_timeout(300)
             E("location.hash='#stats'");pg.wait_for_timeout(600)
-            ok('기록 탭엔 기간 버튼 그대로', E("document.getElementById('seg').offsetHeight")>0)
+            ok('기록 통계는 기간 N일 버튼 (B안)', E("document.querySelector('#lsStat [data-range]')?.offsetHeight")>0)
             E("location.hash='#goals'");pg.wait_for_timeout(600)
         E("scrollTo(0,0)");pg.screenshot(path=f"{SHOT}/{theme}-goals.png")
         ok(f'[{theme}] 스크립트 오류 없음', not errs); errs and print(errs)

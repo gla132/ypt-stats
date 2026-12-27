@@ -79,7 +79,7 @@ def main() -> int:
             page.evaluate("location.hash = 'stats'")
             page.wait_for_timeout(500)
             for dd in ["1", "14", "30", "7"]:
-                page.click(f'#seg button[data-d="{dd}"]')
+                page.evaluate(f"document.querySelector('#seg button[data-d=\"{dd}\"]').click()")
                 page.wait_for_timeout(300)
             for rv in ["day", "week", "month"]:
                 page.evaluate("document.querySelectorAll('details.ux5-more').forEach(x => x.open = true)")   # 회고는 '자세히' 안

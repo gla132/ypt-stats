@@ -2,7 +2,7 @@
 // - 카드마다 오른쪽 위 44px 접기 버튼, 접으면 제목 한 줄만. 탭마다 '모두 접기 · 모두 펼치기'. 상태는 yp-col-<카드> 에 저장.
 const FD_NAMES = { hero: '⏱ 오늘 공부시간', homeCard: '오늘 한눈에', nightCard: '🌙 하루 마무리', slumpCard: '🌱 가벼운 계획', t5Cheer: '💬 오늘의 응원', nowTodo: '📌 지금 할 일', secMonth: '이번 달 결산', secCal: '📅 달력' };
 // 이미 한 줄로 접히는 카드(목표)와 작은 순위 칸, 숨긴 카드는 빼기
-const fdSkip = s => s.matches('.rank, .ux5-gc, .t5-learn, .t5-gone') || !!s.parentElement.closest('section.card');
+const fdSkip = s => s.matches('.rank, .ux5-gc, .t5-learn, .t5-gone, .vc') || !!s.parentElement.closest('section.card');
 const fdKey = s => s.dataset.col || s.id || (s.classList.contains('hero') ? 'hero' : '');
 function fdTitle(s) {
   const k = fdKey(s); if (FD_NAMES[k]) return FD_NAMES[k];

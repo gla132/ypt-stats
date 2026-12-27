@@ -144,11 +144,14 @@ function vcRender() {
     return;
   }
   // 이어서 하기(하던 게 있을 때)와 목차 고르기만. 시작·독해 연습·담은 단어 지우기는 목차 고르기 안
-  const P = vcPicked();
+  // 12-27 B안: 지금 것·진도 → C안 버튼 줄(이어서 하기 | 목차 고르기) → 음성
+  const P = vcPicked(), ses = vcGet('yp-voc-ses', null), going = ses && ses.i < ses.keys.length;
+  const total = going ? ses.keys.length : P.cards.length, seen = going ? ses.i : P.cards.filter(c => vcStatus(c)).length;
+  const name = going ? ses.title : P.parts.length ? P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ') : '목차를 골라 주세요';
   box.innerHTML = `
-    ${vcResumeBtn()}
-    <button class="vc-pick" data-v="pick"><span><b>목차 고르기</b><small>${P.parts.length ? vcEsc(P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ')) : '여러 목차를 골라 한 번에'}</small></span><em>›</em></button>
-    <button class="vc-resume" data-v="vxset">🔊 음성 ${vcOpt().voice ? '켜짐' : '꺼짐'} · 목소리 바꾸기</button>`;
+    <div class="ls-top"><div><b>${vcEsc(name)}</b><small>${total ? `${total}단어 중 ${seen}개 봤어요` : '여러 목차를 골라 한 번에'}</small></div>${total ? `<em>${Math.round(seen / total * 100)}%</em>` : ''}</div>
+    <div class="ls-btns"><button class="ls-go" data-v="${going ? 'resume' : P.n ? 'start' : 'pick'}">▶ 이어서 하기</button><button class="ls-alt" data-v="pick">목차 고르기</button></div>
+    <button class="ls-voice" data-v="vxset">🔊 음성 ${vcOpt().voice ? '켜짐' : '꺼짐'} · 목소리 바꾸기</button>`;
 }
 function vcClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -159,6 +162,7 @@ function vcClick(e) {
   if (v === 'vxset') { vxSheetOpen(); return; }
   if (!vcTab()) return;
   if (v === 'pick') vcPickOpen();
+  if (v === 'start') vcStartPicked();
   if (v === 'resume') vcResume();
 }
 function vcDropMine() {
