@@ -65,7 +65,8 @@ function vxTts(text, lang, run) {
   const u = vxUtter = new SpeechSynthesisUtterance(text);
   u.lang = lang; u.rate = lang === 'en-US' ? .9 : 1;
   const list = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
-  const v = list.find(v => v.lang.replace('_', '-') === lang && v.localService) || list.find(v => v.lang.replace('_', '-') === lang) || list[0];
+  const v = list.find(v => v.voiceURI === vcOpt()[lang === 'en-US' ? 'vEn' : 'vKo'])
+    || list.find(v => v.lang.replace('_', '-') === lang && v.localService) || list.find(v => v.lang.replace('_', '-') === lang) || list[0];
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
@@ -98,6 +99,7 @@ function vxSay(card, lang) {   // card {s,n,t,d}, lang 'en' | 'ko'
   vxStop();
   const run = vxRun;
   const tts = () => { if (run === vxRun) lang === 'en' ? vxTts(vxTextEn(card.t), 'en-US', run) : vxTts(vxTextKo(card.d), 'ko-KR', run); };
+  if (vcOpt().orig === false) return tts();
   vxIndex().then(async idx => {
     const refs = idx && vxFind(idx.words[card.t.toLowerCase()], card, lang);
     if (run !== vxRun) return;
@@ -107,3 +109,49 @@ function vxSay(card, lang) {   // card {s,n,t,d}, lang 'en' | 'ko'
     if (run === vxRun) { vxBusy = false; vxPlayBlobs(blobs, run, tts); }
   }).catch(() => { vxBusy = false; tts(); });
 }
+
+// ---- 목소리 설정 창 (시작 화면·학습 화면 ⚙ 에서 엶)
+const VX_TRY = { s: 'MD33000 접두어', n: 1, t: 'abdicate', d: '퇴위하다, 포기하다' };
+function vxVoiceList(lang) {
+  const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  return all.filter(v => v.lang.toLowerCase().startsWith(lang));
+}
+function vxSheetDraw() {
+  const el = document.getElementById('vxSheet'); if (!el) return;
+  const o = vcOpt();
+  const sel = (key, lang, name) => `<label><span>${name}</span><select data-vx="${key}"><option value="">자동</option>${vxVoiceList(lang).map(v => `<option value="${vcEsc(v.voiceURI)}" ${v.voiceURI === o[key] ? 'selected' : ''}>${vcEsc(v.name)} (${vcEsc(v.lang)})</option>`).join('')}</select><button data-x="${lang}" aria-label="${name} 미리 듣기">▶</button></label>`;
+  el.firstElementChild.innerHTML = `
+    <div class="vx-head"><b>🔊 음성·목소리</b><button data-x="close" aria-label="닫기">✕</button></div>
+    <button class="vx-sw" data-x="voice" role="switch" aria-checked="${o.voice}"><span>음성 저절로 읽기</span><i></i></button>
+    <button class="vx-sw" data-x="orig" role="switch" aria-checked="${o.orig !== false}"><span>원본 음성 먼저 (접두어)</span><i></i></button>
+    <button class="vx-try" data-x="try">▶ 원본 음성 들어 보기</button>
+    <p>원본이 없는 단어를 읽는 기기 목소리</p>
+    ${sel('vEn', 'en', '영어')}${sel('vKo', 'ko', '한국어')}
+    ${vxVoiceList('en').length ? '' : '<p>이 기기에서 고를 수 있는 목소리를 찾지 못했어요.</p>'}`;
+}
+function vxSheetOpen() {
+  if (document.getElementById('vxSheet')) return;
+  const el = document.createElement('div');
+  el.id = 'vxSheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '음성·목소리');
+  el.innerHTML = '<div class="vx-box"></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', e => {
+    if (e.target === el) return vxSheetClose();
+    const b = e.target.closest('button'); if (!b) return;
+    const x = b.dataset.x;
+    vxUnlock();
+    if (x === 'close') return vxSheetClose();
+    if (x === 'voice' || x === 'orig') { vxStop(); vcSetOpt({ [x]: x === 'orig' ? vcOpt().orig === false : !vcOpt().voice }); vxSheetDraw(); el.querySelector(`[data-x="${x}"]`).focus(); if (typeof vcRender === 'function') vcRender(); }
+    if (x === 'try') { vxStop(); const run = vxRun; vxIndex().then(async i => { const bl = await Promise.all(vxFind(i.words[VX_TRY.t], VX_TRY, 'en').map(r => vxBlob(i, r))); if (run === vxRun) vxPlayBlobs(bl, run, () => {}); }).catch(() => {}); }
+    if (x === 'en' || x === 'ko') { vxStop(); x === 'en' ? vxTts('abdicate. to give up power', 'en-US', vxRun) : vxTts(VX_TRY.d, 'ko-KR', vxRun); }
+  });
+  el.addEventListener('change', e => { const k = e.target.dataset.vx; if (k) vcSetOpt({ [k]: e.target.value }); });
+  el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') vxSheetClose(); });
+  ['touchstart', 'touchmove', 'pointerdown'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  vxSheetDraw();
+  el.querySelector('[data-x="close"]').focus();
+}
+function vxSheetClose() { const el = document.getElementById('vxSheet'); if (el) { vxStop(); el.remove(); } }
+addEventListener('popstate', vxSheetClose);
+addEventListener('hashchange', vxSheetClose);
+if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', vxSheetDraw);
