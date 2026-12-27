@@ -21,4 +21,4 @@
 
 ## 반의어 자료 출처
 어휘 카드의 반의어는 Princeton WordNet 3.0 (tools/antonyms-wordnet.json, 넣는 법 tools/add_antonyms.py). 라이선스 고지는 vocab/NOTICE-WordNet.txt.
-유래 한 줄은 Wiktionary(CC BY-SA 4.0)를 참고해 요약 (넣는 법 tools/add_origin.py, 고지는 vocab/NOTICE-WordNet.txt).
+유래 한 줄은 Wiktionary(CC BY-SA 4.0)를 자동 요약, 미검수 (자료 tools/etymology-origin.json, 넣는 법 tools/add_origin.py, 고지는 vocab/NOTICE-WordNet.txt).
