@@ -11,6 +11,7 @@
 #strip:not(.pb-multi) > i:not(.pbp) { background: var(--actual, #3b4a6b) !important; }
 [data-theme=dark] #strip:not(.pb-multi) > i:not(.pbp), :root:not([data-theme=light]) #strip:not(.pb-multi) > i:not(.pbp) { background: var(--actual, #dbe4f5) !important; }
 #strip > i.pbp { opacity: var(--pbop, .4); border-radius: 0; }
+#strip:not(.pb-pmulti) > i.pbp { background: #f2a600 !important; }  /* 계획 단색: 연한 앰버 */
 #strip.pb-open > i:not(.pbp) { opacity: .82; }  /* 실제도 살짝 투명해서 계획과 겹친 곳이 색으로 보임 */
 #strip.paint { height: 40px; outline: 2px dashed var(--blue); outline-offset: 2px; touch-action: none; cursor: crosshair; }
 .pb-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; text-decoration: none; z-index: 2; }
