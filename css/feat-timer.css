@@ -1,5 +1,6 @@
 /* ⏱ 공부 타이머 (feat-timer.js) · 🔔 알림 설정 (feat-push.js) */
 .tm-fab { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 78px); z-index: 30; min-width: 56px; height: 56px; border-radius: 28px; border: 0; background: var(--blue); color: #fff; font: inherit; font-size: 22px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer; padding: 0; }
+.top-btns .tm-fab { position: static; flex: none; min-width: 44px; width: 44px; height: 44px; font-size: 17px; box-shadow: none; }
 .tm-fab.tm-pill { --tmc: var(--blue); background: var(--tmc); font-size: 15px; padding: 0 18px; height: 48px; font-variant-numeric: tabular-nums; }
 .tm-fab.tm-rest { background: var(--warn); color: #1a1200; }
 .tm-fab[hidden] { display: none; }
