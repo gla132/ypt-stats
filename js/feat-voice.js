@@ -1,6 +1,6 @@
-// 🔊 어휘 음성: 원본 단어장 음성(기기에 한 번 넣어 둠) 먼저, 없으면 기기 읽어 주기(speechSynthesis)
-// - 원본 음성은 공개 저장소에 올리지 않고 IndexedDB yp-voice 에만 둠. 단어장 HTML(<script id="data">)에서 뽑음
-// - 저장: 'w:'+소문자 단어 → {en:Blob, ch:{챕터:{en:Blob, ko:[[뜻,Blob]]}}}  · 켜기/끄기는 yp-voc-opt.voice
+// 🔊 어휘 음성: MD33000 접두어 원본 음성(vocab/audio/) 먼저, 없으면 기기 읽어 주기(speechSynthesis)
+// - vocab/audio/ 는 tools/make_audio.py 가 만듦: index.json(단어 → 위치) + p챕터.bin(MP3를 이어 붙인 묶음)
+// - 묶음은 쓸 때 챕터 단위로 받고 sw.js 가 ypt-audio-v1 에 저장 (앱을 새로 올려도 남음) · 켜기/끄기는 yp-voc-opt.voice
 
 // 읽어 줄 글 다듬기: 'cando(u)r' → candor, 'symmetric(al)' → symmetric, symmetrical
 function vxTextEn(w) {
@@ -24,99 +24,31 @@ function vxTextKo(m) {
 }
 const vxNorm = m => m.replace(/[\s;,·.]/g, '');
 
-// ---- 저장소
-let vxDbP = null;
-const vxDb = () => vxDbP || (vxDbP = new Promise((ok, no) => {
-  const r = indexedDB.open('yp-voice', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('a');
-  r.onsuccess = () => ok(r.result); r.onerror = () => { vxDbP = null; no(r.error); };
-}));
-const vxReq = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-const vxGet = async k => vxReq((await vxDb()).transaction('a').objectStore('a').get(k));
-let vxHave = 0;   // 원본 음성이 들어 있는 단어 수
-const vxCache = new Map();   // 곧 읽을 단어의 음성 (누르자마자 재생하려고 미리 꺼냄)
-async function vxWarm(words) {
-  if (!vxHave) return;
-  for (const w of words) {
-    const k = 'w:' + w.toLowerCase();
-    if (!vxCache.has(k)) try { vxCache.set(k, (await vxGet(k)) || null); } catch (x) { return; }
-    if (vxCache.size > 40) vxCache.delete(vxCache.keys().next().value);
+// ---- 원본 음성
+let vxIndexP = null;
+const vxIndex = () => vxIndexP || (vxIndexP = fetch('vocab/audio/index.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(() => { vxIndexP = null; return null; }));
+const vxPacks = new Map();   // 챕터 → 묶음을 받는 중이거나 받은 것
+function vxPack(idx, n) {
+  if (!vxPacks.has(n)) {
+    vxPacks.set(n, fetch(`vocab/audio/p${n}.bin?h=${idx.packs[n]}`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); })
+      .catch(e => { vxPacks.delete(n); throw e; }));
+    if (vxPacks.size > 8) vxPacks.delete(vxPacks.keys().next().value);
   }
+  return vxPacks.get(n);
 }
-
-// ---- 원본 단어장 HTML 넣기: 100MB가 넘어도 조각으로 읽어 카드 하나씩 뽑음
-async function vxParse(file, onCard) {
-  const re = /"t":"(?:[^"\\]|\\.)*","cards":\[|\{"w":"(?:[^"\\]|\\.)*","m":"(?:[^"\\]|\\.)*","a":"[^"]*"(?:,"k":"[^"]*")?\}/g;
-  const dec = new TextDecoder(), STEP = 2 << 20;
-  let buf = '', ch = 0, n = 0;
-  for (let at = 0; at < file.size; at += STEP) {
-    buf += dec.decode(await file.slice(at, at + STEP).arrayBuffer(), { stream: true });
-    let m, end = 0;
-    re.lastIndex = 0;
-    while ((m = re.exec(buf))) {
-      end = re.lastIndex;
-      if (m[0][0] === '"') ch++;
-      else { onCard(ch, JSON.parse(m[0])); n++; }
-    }
-    buf = buf.slice(Math.max(end, buf.length - (4 << 20)));
-    vxMsg(`음성 파일 읽는 중… ${Math.min(100, Math.round((at + STEP) / file.size * 100))}%`);
-  }
-  return n;
+const vxBlob = async (idx, [n, at, len]) => new Blob([(await vxPack(idx, n)).slice(at, at + len)], { type: 'audio/mpeg' });
+async function vxWarm(words) {   // 곧 읽을 단어의 묶음을 미리 받아 둠
+  const idx = await vxIndex(); if (!idx) return;
+  for (const w of words) { const rec = idx.words[w.toLowerCase()]; if (rec) vxPack(idx, rec.en[0]).catch(() => {}); }
 }
-const vxBlob = b => new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'audio/mpeg' });
-let vxMsgText = '';
-function vxMsg(t) { vxMsgText = t; const e = document.getElementById('vxMsg'); if (e) e.textContent = t; }
-async function vxImport(file) {
-  try {
-    const words = new Map();
-    const n = await vxParse(file, (ch, c) => {
-      const k = 'w:' + c.w.toLowerCase(), r = words.get(k) || { ch: {} };
-      words.set(k, r);
-      const x = r.ch[ch] || (r.ch[ch] = { ko: [] });
-      if (c.a) { x.en = vxBlob(c.a); r.en = r.en || x.en; }
-      if (c.k && !x.ko.some(y => y[0] === c.m)) x.ko.push([c.m, vxBlob(c.k)]);
-    });
-    if (!n) { vxMsg('이 파일에서는 음성을 찾지 못했어요. MD33000 음성 단어장 HTML을 골라 주세요.'); return; }
-    const db = await vxDb(), tx = db.transaction('a', 'readwrite'), st = tx.objectStore('a');
-    // 영어만 든 파일을 나중에 넣어도 먼저 넣은 한국어 음성은 남김
-    for (const [k, r] of words) {
-      const q = st.get(k);
-      q.onsuccess = () => {
-        const old = q.result;
-        if (old) for (const i in old.ch) if (r.ch[i] && !r.ch[i].ko.length) r.ch[i].ko = old.ch[i].ko;
-        st.put(r, k);
-      };
-    }
-    await new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = tx.onabort = () => no(tx.error); });
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    vxCache.clear(); await vxCount();
-    vxMsg(`원본 음성 ${words.size}단어를 이 기기에 넣었어요.`);
-  } catch (x) {
-    vxMsg('음성을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.');
-  }
-  vcRender();
-}
-async function vxCount() {
-  try { vxHave = await vxReq((await vxDb()).transaction('a').objectStore('a').count()); } catch (x) { vxHave = 0; }
-}
-function vxPick() {
-  const i = document.createElement('input');
-  i.type = 'file'; i.accept = '.html,text/html';
-  i.onchange = () => { if (i.files[0]) { vxMsg('음성 파일 읽는 중…'); vxImport(i.files[0]); } };
-  i.click();
-}
-async function vxDrop() {
-  if (!confirm('이 기기에 넣은 원본 음성을 지울까요? (단어와 기록은 그대로예요)')) return;
-  (await vxDb()).transaction('a', 'readwrite').objectStore('a').clear();
-  vxCache.clear(); vxHave = 0; vxMsg(''); vcRender();
-}
-const vxPanel = () => `<div class="vx-src"><button data-v="vximport">${vxHave ? `원본 음성 ${vxHave}단어 · 다시 넣기` : '원본 발음 파일 넣기'}</button>${vxHave ? '<button data-v="vxdrop">지우기</button>' : ''}<p id="vxMsg" role="status">${vcEsc(vxMsgText || (vxHave ? '' : '음성 단어장 HTML을 한 번 넣으면 원본 발음으로 읽어요. 없으면 기기 음성으로 읽어요.'))}</p></div>`;
+// 예전 '원본 발음 파일 넣기'로 기기에 저장한 것은 지워 공간을 비움
+try { indexedDB.deleteDatabase('yp-voice'); } catch (x) {}
 
 // ---- 재생 (소리는 한 번에 하나)
 const vxAudio = new Audio();
-let vxRun = 0, vxUrl = '', vxUtter = null;
+let vxRun = 0, vxUrl = '', vxUtter = null, vxBusy = false;   // vxBusy: 음성을 받는 중 (자동 넘기기가 기다림)
 function vxStop() {
-  vxRun++; vxAudio.onended = vxAudio.onerror = null; vxAudio.pause();
+  vxRun++; vxBusy = false; vxAudio.onended = vxAudio.onerror = null; vxAudio.pause();
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
 // 폰은 누른 순간에 한 번 열어 둬야 나중에 저절로 재생됨
@@ -129,11 +61,12 @@ function vxUnlock() {
 }
 function vxTts(text, lang, run) {
   if (run !== vxRun || !text) return;
-  if (!window.speechSynthesis) { vxMsg('이 브라우저는 읽어 주기를 지원하지 않아요.'); return; }
+  if (!window.speechSynthesis) return;
   const u = vxUtter = new SpeechSynthesisUtterance(text);
   u.lang = lang; u.rate = lang === 'en-US' ? .9 : 1;
   const list = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
-  const v = list.find(v => v.lang.replace('_', '-') === lang && v.localService) || list.find(v => v.lang.replace('_', '-') === lang) || list[0];
+  const v = list.find(v => v.voiceURI === vcOpt()[lang === 'en-US' ? 'vEn' : 'vKo'])
+    || list.find(v => v.lang.replace('_', '-') === lang && v.localService) || list.find(v => v.lang.replace('_', '-') === lang) || list[0];
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
@@ -164,11 +97,61 @@ function vxFind(rec, card, lang) {
 }
 function vxSay(card, lang) {   // card {s,n,t,d}, lang 'en' | 'ko'
   vxStop();
-  const run = vxRun, k = 'w:' + card.t.toLowerCase();
-  const tts = () => lang === 'en' ? vxTts(vxTextEn(card.t), 'en-US', run) : vxTts(vxTextKo(card.d), 'ko-KR', run);
-  const go = rec => { if (run !== vxRun) return; const b = vxFind(rec, card, lang); b ? vxPlayBlobs(b, run, tts) : tts(); };
-  if (!vxHave) go(null);
-  else if (vxCache.has(k)) go(vxCache.get(k));
-  else vxGet(k).then(go, () => go(null));
+  const run = vxRun;
+  const tts = () => { if (run === vxRun) lang === 'en' ? vxTts(vxTextEn(card.t), 'en-US', run) : vxTts(vxTextKo(card.d), 'ko-KR', run); };
+  if (vcOpt().orig === false) return tts();
+  vxIndex().then(async idx => {
+    const refs = idx && vxFind(idx.words[card.t.toLowerCase()], card, lang);
+    if (run !== vxRun) return;
+    if (!refs) return tts();
+    vxBusy = true;
+    const blobs = await Promise.all(refs.map(r => vxBlob(idx, r)));
+    if (run === vxRun) { vxBusy = false; vxPlayBlobs(blobs, run, tts); }
+  }).catch(() => { vxBusy = false; tts(); });
 }
-vxCount().then(() => { if (typeof vcRender === 'function') vcRender(); });
+
+// ---- 목소리 설정 창 (시작 화면·학습 화면 ⚙ 에서 엶)
+const VX_TRY = { s: 'MD33000 접두어', n: 1, t: 'abdicate', d: '퇴위하다, 포기하다' };
+function vxVoiceList(lang) {
+  const all = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  return all.filter(v => v.lang.toLowerCase().startsWith(lang));
+}
+function vxSheetDraw() {
+  const el = document.getElementById('vxSheet'); if (!el) return;
+  const o = vcOpt();
+  const sel = (key, lang, name) => `<label><span>${name}</span><select data-vx="${key}"><option value="">자동</option>${vxVoiceList(lang).map(v => `<option value="${vcEsc(v.voiceURI)}" ${v.voiceURI === o[key] ? 'selected' : ''}>${vcEsc(v.name)} (${vcEsc(v.lang)})</option>`).join('')}</select><button data-x="${lang}" aria-label="${name} 미리 듣기">▶</button></label>`;
+  el.firstElementChild.innerHTML = `
+    <div class="vx-head"><b>🔊 음성·목소리</b><button data-x="close" aria-label="닫기">✕</button></div>
+    <button class="vx-sw" data-x="voice" role="switch" aria-checked="${o.voice}"><span>음성 저절로 읽기</span><i></i></button>
+    <button class="vx-sw" data-x="orig" role="switch" aria-checked="${o.orig !== false}"><span>원본 음성 먼저 (접두어)</span><i></i></button>
+    <button class="vx-try" data-x="try">▶ 원본 음성 들어 보기</button>
+    <p>원본이 없는 단어를 읽는 기기 목소리</p>
+    ${sel('vEn', 'en', '영어')}${sel('vKo', 'ko', '한국어')}
+    ${vxVoiceList('en').length ? '' : '<p>이 기기에서 고를 수 있는 목소리를 찾지 못했어요.</p>'}`;
+}
+function vxSheetOpen() {
+  if (document.getElementById('vxSheet')) return;
+  const el = document.createElement('div');
+  el.id = 'vxSheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '음성·목소리');
+  el.innerHTML = '<div class="vx-box"></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', e => {
+    if (e.target === el) return vxSheetClose();
+    const b = e.target.closest('button'); if (!b) return;
+    const x = b.dataset.x;
+    vxUnlock();
+    if (x === 'close') return vxSheetClose();
+    if (x === 'voice' || x === 'orig') { vxStop(); vcSetOpt({ [x]: x === 'orig' ? vcOpt().orig === false : !vcOpt().voice }); vxSheetDraw(); el.querySelector(`[data-x="${x}"]`).focus(); if (typeof vcRender === 'function') vcRender(); }
+    if (x === 'try') { vxStop(); const run = vxRun; vxIndex().then(async i => { const bl = await Promise.all(vxFind(i.words[VX_TRY.t], VX_TRY, 'en').map(r => vxBlob(i, r))); if (run === vxRun) vxPlayBlobs(bl, run, () => {}); }).catch(() => {}); }
+    if (x === 'en' || x === 'ko') { vxStop(); x === 'en' ? vxTts('abdicate. to give up power', 'en-US', vxRun) : vxTts(VX_TRY.d, 'ko-KR', vxRun); }
+  });
+  el.addEventListener('change', e => { const k = e.target.dataset.vx; if (k) vcSetOpt({ [k]: e.target.value }); });
+  el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') vxSheetClose(); });
+  ['touchstart', 'touchmove', 'pointerdown'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+  vxSheetDraw();
+  el.querySelector('[data-x="close"]').focus();
+}
+function vxSheetClose() { const el = document.getElementById('vxSheet'); if (el) { vxStop(); el.remove(); } }
+addEventListener('popstate', vxSheetClose);
+addEventListener('hashchange', vxSheetClose);
+if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', vxSheetDraw);
