@@ -45,8 +45,8 @@ function calMarks(d) {
 }
 function calDetailMore(d, day) {
   const mk = calMarks(d)[day] || {}, M = moods()[day], em = M && M.m ? (MOODS.find(m => m[0] === M.m) || [])[1] : '';
-  return (mk.score ? `<div class="dd-time">📝 ${esc(mk.score.name)} ${mk.score.score}/${mk.score.max}</div>` : '') +
-    (mk.dday ? `<div class="dd-time">🎯 ${esc(mk.dday.title || '디데이')}</div>` : '') +
+  return (mk.score ? `<div class="dd-time cd-mark">📝 ${esc(mk.score.name)} ${mk.score.score}/${mk.score.max}</div>` : '') +
+    (mk.dday ? `<div class="dd-time cd-mark">🎯 ${esc(mk.dday.title || '디데이')}</div>` : '') +
     (em ? `<div class="dd-time">컨디션 ${em}${M.note ? ` · ${esc(M.note)}` : ''}</div>` : '');
 }
 
