@@ -2,6 +2,14 @@
 // '디데이 계획 ›'을 누르면 목표·도전과제 카드와 디데이 플래너(예전 편입 탭에 있던 것)가 카드 안에서 열림.
 // 진도는 새로 적는 게 아니라 이미 있는 교재 진도(yp-books)·기출 체크표(yp-rm-past)에서 읽기만 함. 저장: yp-pg {open}
 const pgGet = () => { try { return JSON.parse(localStorage.getItem('yp-pg')) || {}; } catch { return {}; } };
+// 앱 어휘 학습(feat-vocab.js)의 아는 단어 수: yp-voc-st {세트id:{'단어|뜻':'k'|'l'}}에서 'k'만 셈. 전체 수는 단어장(vcBase)이 불러와졌을 때만
+function pgVocKnown() {
+  let st = {}; try { st = JSON.parse(localStorage.getItem('yp-voc-st')) || {}; } catch { st = {}; }
+  let n = 0, t = 0; const base = typeof vcBase !== 'undefined' && Array.isArray(vcBase) ? vcBase : null;
+  Object.keys(st).forEach(id => { n += Object.values(st[id] || {}).filter(v => v === 'k').length; });
+  if (base && typeof vcCount === 'function') t = base.reduce((a, x) => a + vcCount(x), 0);
+  return { n, t };
+}
 function pgRows() {
   const B = (typeof books === 'function' ? books() : []), R = typeof rmGet === 'function' ? rmGet() : { schools: [], target: 2028 };
   const pct = (done, total) => total ? Math.round(done / total * 100) : 0;
@@ -15,6 +23,8 @@ function pgRows() {
   if (cp) {
     const tag = (r, c) => { if (r && cp[c] != null) r.sub += ` · 퀴즈 성취 ${cp[c]}%`; };
     tag(rows[0], '문법'); tag(rows[1], '독해'); tag(rows[2], '어휘·숙어');
+    // 12-28 어휘 합치기: 앱 어휘 학습에서 '알아요'로 한 단어 수(yp-voc-st, 읽기만)를 같은 줄에 붙임. 글자 수 때문에 % 는 안 붙임
+    const kn = pgVocKnown(); if (kn.n) rows[2].sub += ` · 아는 ${kn.n.toLocaleString()}단어`;
     if (cp['논리'] != null) rows.splice(2, 0, { ic: '🧩', nm: '논리 퀴즈', sub: `퀴즈 성취 ${cp['논리']}%`, p: cp['논리'], color: '#e0902b', go: 'study|en' });
   }
   const jh = B.filter(b => /^jh-/.test(b.toc || ''));
