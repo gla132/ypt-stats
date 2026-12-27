@@ -138,6 +138,7 @@ function renderHomeCard(d) {
     ${cheer ? `<a class="hc-cheer" href="#cheer">“${esc(cheer)}”</a>` : ''}`;
   bindItems($('hcTodo'), d, items);
   bindMood(box, end);
+  if (typeof lkTired === 'function') lkTired(d, box);
 }
 
 // ---- 9) 컨디션 한 줄
@@ -160,6 +161,7 @@ function moodNight(d, box) {
   box.insertAdjacentHTML('beforeend', `<h3 style="margin-top:12px">오늘 컨디션</h3><div class="hc-mood" style="display:flex;align-items:center;gap:8px">${moodButtons(day)}</div>
     <input type="text" class="mood-note" id="moodNote" maxlength="60" placeholder="한 줄 메모 (예: 잠을 못 자서 집중이 안 됨)" value="${esc(cur.note || '')}">`);
   bindMood(box, day);
+  if (typeof lkTired === 'function') lkTired(d, box);
   $('moodNote').onchange = e => { const M = moods(), c = M[day] || {}; c.note = e.target.value.trim().slice(0, 60); if (c.m || c.note) M[day] = c; else delete M[day]; xSet('yp-mood', M); };
 }
 function renderMood(d) {

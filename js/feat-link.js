@@ -5,6 +5,8 @@
 //  5 편입 기출 체크표에 적은 점수 → 모의고사 점수 그래프(yp-scores, id 'past:학교|연도')
 //  8 퀴즈를 끝까지 푼 만큼(통과 못 해도) → 오늘 그 단원 퀴즈 할 일 체크 + 문법은 교재 같은 Chapter 진도 (lkAttempt, 저장 yp-auto-st.attTs = 이미 본 풀이 시각)
 //  7 틀린 수학 공식·유형 → 할 일 › 수학 '💡 추천'
+//  9 영어 독해 R1~R7 단원 통과(학습기) → 30 CODE 구문독해 교재의 같은 Code 진도 (논리 L은 대응 교재가 없어 제외, R8은 자작 지문이라 제외)
+// 10 오늘 공부가 목표 절반 미만(저녁 8시 뒤)이거나 요즘 슬럼프면 컨디션 칸에 '😫 힘들었나요?' 한 줄 (탭 한 번 = 😫 기록 → 가벼운 계획)
 // 손으로 한 기록은 덮지 않음: 교재는 아직 안 한 단원만 더하고, 점수는 이 파일이 만든 줄만 고침
 // 저장: yp-auto-st.gram(이미 본 통과 단원) · .math(이미 본 외운 묶음) · .mathCh(교재에 옮긴 Chapter) · .past{체크표 칸: '점수/만점'}
 
@@ -159,7 +161,26 @@ function lkAttempt(d, L, S) {
   return ch || bch;
 }
 window.addEventListener('storage', e => { if (e.key === 'gq2-att' && data) render(data); });
-AU_MORE.push(lkGram, lkMathTodo, lkMathBook, lkPast, lkAttempt);
+// ---- 9) 독해 R1~R7 통과 → 30 CODE 진도 (교재 번호: Pre-Code 1~4 = 1~4번, Code n = 4+n번)
+const LK_READ = { R1: [1, 4], R2: [12, 15], R3: [16, 19], R4: [20, 22], R5: [23, 25], R6: [26, 28], R7: [29, 34] };   // 학습기 R단원 '출처 주제'(30 CODE 08~11 …)
+function lkRead(d, L, S) {
+  const end = d.period.end, now = auPassed('gq2-state-cat-reading').filter(id => LK_READ[id]);
+  if (!S.read) { S.read = now; return false; }
+  const fresh = now.filter(id => !S.read.includes(id)); if (!fresh.length) return false;
+  S.read = S.read.concat(fresh);
+  const B = books(), b = B.find(x => x.toc === 'kim-code30'), T = b && tocOf(b); if (!b || !T) return false;
+  const M = bkMarked(b); let ch = false;
+  fresh.forEach(id => {
+    const [a, z] = LK_READ[id], U = []; for (let i = a; i <= z; i++) if (i <= b.total && !M.has(i)) U.push(i);
+    if (!U.length) return;
+    U.forEach(u => M.add(u)); bkSetMarks(b, M);
+    b.log = (b.log || []).concat({ date: end, n: U.length, lid: null, u: U }).slice(-80); ch = true;
+    auAdd(L, end, 'chap', `${b.name} ${T[a - 1][0]}~${T[z - 1][0]} ${U.length}개 체크`, `독해 ${id} 통과`, { id: b.id, u: U, day: end });
+  });
+  if (ch) saveBooks(B);
+  return ch;
+}
+AU_MORE.push(lkGram, lkMathTodo, lkMathBook, lkPast, lkAttempt, lkRead);
 Object.assign(AU_KIND, { gram: '📘', chap: '📗', score: '📈' });
 
 // ---- 7) 틀린 수학 → 추천
@@ -173,4 +194,21 @@ function lkMathRows() {
   if (q) out.push({ part: 'math', title: `틀린 공식 ${q}개 다시 풀기`, why: '공식 노트 오답', go: go('wrong') });
   if (due) out.push({ part: 'math', title: `수학 오답 ${due}개 다시 보기`, why: `유형 오답노트 ${open.length}개 중 오늘 볼 것`, go: go(fresh ? 'notes' : 'wrong') });
   return out;
+}
+
+// ---- 10) 힘든 날 제안: 컨디션을 아직 안 골랐고, 저녁 8시 뒤 목표 절반 미만이거나 요즘 계속 부진이면 한 줄 (쉬는 날·😫 고른 뒤·그날 닫은 뒤엔 안 보임)
+function lkTired(d, box) {
+  try {
+    if (!box || box.querySelector('.lk-tired')) return;
+    const end = d.period.end, cur = moods()[end] || {};
+    if (cur.m || isRest(end) || SET.lkTiredNo === end || nowMin5() < 15 * 60) return;   // 5시 기준 15시간 뒤 = 저녁 8시
+    const g = dayGoal(d, end), t = (d.wide || {})[end] || 0, slump = typeof slumpFor === 'function' && slumpFor(d);
+    if (!g || !(t < g / 2 || slump)) return;
+    const row = box.querySelector('.hc-mood') || box.querySelector('.mood'), at = row && (row.closest('.hc-row') || row);
+    if (!at) return;
+    at.insertAdjacentHTML('afterend', `<div class="lk-tired" style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px"><span style="flex:1">${slump ? '요즘 공부가 줄었어요.' : `오늘 ${hm(t)} 했고, 목표의 절반이 안 돼요.`} 힘든 하루였나요?</span><button type="button" class="lk-yes" style="font-size:13px;padding:6px 10px;border-radius:10px;border:1px solid var(--blue);background:var(--chipon);color:inherit;cursor:pointer">😫 힘들었어요</button><button type="button" class="lk-no" aria-label="닫기" style="font-size:13px;padding:6px 10px;border:0;background:none;color:inherit;opacity:.6;cursor:pointer">✕</button></div>`);
+    const w = at.nextElementSibling;
+    w.querySelector('.lk-yes').onclick = () => { const M = moods(), c = M[end] || {}; c.m = 1; M[end] = c; xSet('yp-mood', M); if (data) render(data); };
+    w.querySelector('.lk-no').onclick = () => { saveSet({ lkTiredNo: end }); w.remove(); };
+  } catch (e) { console.warn(e); }
 }
