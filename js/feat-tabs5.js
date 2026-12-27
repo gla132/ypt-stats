@@ -14,7 +14,6 @@ const T5_SUBS = {
   todo: [['plan', '📝 할 일'], ['bk', '📚 교재·강의'], ['tt', '🗓️ 시간표']],
   study: [['en', '🇬🇧 영어'], ['math', '➗ 수학'], ['past', '📄 기출']],
   stats: [['st', '통계'], ['pat', '패턴'], ['cal', '달력'], ['rank', '순위'], ['learn', '📒 공부']],
-  goals: [['school', '학교'], ['score', '점수']],
 };
 const T5_NOSEG = { stats: ['cal', 'rank', 'learn'] };   // 기간(오늘·7일…) 고르기가 필요 없는 토글
 function t5Get() { try { return JSON.parse(localStorage.getItem('yp-t5')) || {}; } catch { return {}; } }
@@ -65,16 +64,16 @@ function t5Retag() {
   const stage = byId('rmStage'), home = byId('homeCard');
   if (stage && home) { delete stage.dataset.page; home.after(stage); }
   tag(byId('rmPast'), 'study', 'past', 6);
-  // 🎓 편입: 학교 · 점수 (목표·디데이 플래너는 늘 보임)
-  tag(byId('rmSchools'), 'goals', 'school', 2);
-  tag(byId('secScore'), 'goals', 'score', 4);
+  // 12-27 편입 탭 없앰: 목표 학교 → 학습 › 📄 기출 맨 위, 모의고사 점수 → 기록 › 📒 공부 맨 위, 목표·디데이 → 홈 '진도 상황' 카드(feat-progress.js)
+  tag(byId('rmSchools'), 'study', 'past', 5);
+  tag(byId('secScore'), 'stats', 'learn', -1);
   t5CalBuild();   // 토익·학교 시험 기간·편입 일정 카드는 📊 기록 › 달력 안으로
-  ['goalCard', 'ddayCard'].forEach((x, i) => { const el = byId(x); if (el) el.dataset.ord = 8 + i; });
 }
 
 // ---- 예전 주소 → 새 탭 + 토글 (app.js route 맨 앞에서 부름)
 let t5Focus = '';
 function t5Alias() {
+  if (location.hash.slice(1) === 'goals') { location.replace('#'); setTimeout(() => { if (typeof pgShowPlan === 'function') pgShowPlan(); }, 200); return true; }   // 옛 #goals(편입) → 홈 진도 카드의 디데이 계획
   const A = T5_ALIAS[location.hash.slice(1)]; if (!A) return false;
   t5Tmp[A[0]] = A[1]; t5Focus = A[2] || '';
   location.replace('#' + A[0]);
@@ -269,7 +268,7 @@ function t5CalBuild() {
     <div id="t5AddB" hidden></div>`);
   ['rmToeic', 'rmTerm'].forEach(x => { const c = el(x); if (c) { delete c.dataset.page; c.classList.add('t5-inner'); el('t5AddB').appendChild(c); } });
   el('t5AddB').insertAdjacentHTML('beforeend', `<div class="t5-addgo"><button type="button" class="btn" data-go="ddayCard">🎯 디데이 바꾸기 ›</button><button type="button" class="btn" data-go="secScore">📝 모의고사 점수 넣기 ›</button></div>`);
-  el('t5AddB').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { t5SetSub('goals', 'score'); t5Focus = b.dataset.go; location.hash = '#goals'; });
+  el('t5AddB').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go === 'ddayCard') { location.hash = ''; setTimeout(() => { if (typeof pgShowPlan === 'function') pgShowPlan(); }, 200); return; } t5SetSub('stats', 'learn'); t5Focus = b.dataset.go; location.hash = '#stats'; });
   el('t5Add').onclick = () => { const b = el('t5AddB'); b.hidden = !b.hidden; el('t5Add').setAttribute('aria-expanded', !b.hidden); el('t5Add').textContent = b.hidden ? '＋ 일정' : '✕ 닫기'; };
   const rc = el('rmCal');
   if (rc) {
@@ -423,7 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const sp = document.getElementById('secPaste'); if (sp) sp.classList.add('t5-pop');
   ['keys-todo', 'todoChips'].forEach(x => { const el = document.getElementById(x); if (el) el.dataset.sub = 'plan'; });   // 할 일 숫자·과목 칩은 할 일 토글에만
   window.addEventListener('hashchange', t5Route); t5Route();
-  ['todo', 'study', 'stats', 'goals'].forEach(p => t5Apply(p));
+  ['todo', 'study', 'stats'].forEach(p => t5Apply(p));
   const sb = document.getElementById('setBody');
   if (sb) new MutationObserver(t5SetFold).observe(sb, { childList: true });
   const sf = document.getElementById('setFind');
