@@ -5,10 +5,10 @@
 (() => {
   const L = (arr, unit) => arr.map((t, i) => [unit === '강' ? `${i + 1}강` : `${unit} ${i + 1}`, t]);
 
-  // MD VOCA 수능: 출판사 목차는 Part 1 다의어 · Part 2 어원 · Part 3 주제별 (Day 수는 공개 안 됨 → 50 Day로 추정)
+  // MD VOCA 수능: 앱 단어장(vocab/words.json 'MD 수능' 60챕터)과 같은 단위. 어휘 학습에서 한 챕터를 다 넘기면 같은 번호가 체크됨
   BOOK_TOC['md-suneung'] = Object.assign({}, BOOK_TOC['md-suneung'], {
-    items: [...Array(50)].map((_, i) => [`Day ${i + 1}`, i < 9 ? 'Part 1 다의어' : i < 35 ? 'Part 2 어원(접두사·접미사·어근)' : 'Part 3 주제별 어휘']),
-    note: 'Part 1 다의어 · Part 2 어원 · Part 3 주제별 어휘. 전체 Day 수는 추정(50)이라 책과 다르면 수정에서 전체 수를 고쳐 주세요.', guess: true,
+    items: [...Array(60)].map((_, i) => [`Day ${i + 1}`, `${i + 1}챕터`]),
+    note: '어휘 학습의 MD 수능 1~60챕터와 같은 번호예요.', guess: false,
   });
 
   // MD VOCA 33000 (문덕·지수, 2021 개정판 전2권): 본권 Part Ⅰ 주요 접두어편 1~42강 + Part Ⅱ 기타 접두어편 43~45강
@@ -96,6 +96,8 @@
     });
     CHAIN.forEach(c => { if (seen.includes(c[0])) return; seen.push(c[0]); changed = true; Q.push(c); });
     B.forEach(b => { if (b.seeded && b.toc === 'md-33000' && b.name === 'MD Vocabulary 33000') { b.name = 'MD VOCA 33000'; changed = true; } });   // 이름만 책 표지대로
+    // 처음에 추정(50)으로 넣은 MD 수능은 단어장에 맞춰 60으로 (한 기록은 그대로)
+    B.forEach(b => { if (b.seeded && b.toc === 'md-suneung' && b.total === 50) { b.total = 60; changed = true; } });
     if (changed) { xSet('yp-books', B); xSet('yp-books-seed', seen); xSet('yp-books-queue', Q); }
     fbkAdvance(today);
   } catch (e) { console.warn(e); }

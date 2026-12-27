@@ -52,18 +52,19 @@
 <link rel="stylesheet" href="css/feat-lec.css?v=ee67731e">
 <link rel="stylesheet" href="css/feat-print.css?v=b1dc1e34">
 <link rel="stylesheet" href="css/ui-home.css?v=4a20ac9c">
+<link rel="stylesheet" href="css/feat-hourview.css?v=16ea654d">
 <link rel="stylesheet" href="css/feat-roadmap.css?v=aa267d5e">
 <link rel="stylesheet" href="css/feat-coach.css?v=af5c6b05">
 <link rel="stylesheet" href="css/feat-mathcard.css?v=28496eb3">
 <link rel="stylesheet" href="css/learn-stats.css?v=c59ae8c1">
 <link rel="stylesheet" href="css/feat-quiz.css?v=9e8ebe44">
-<link rel="stylesheet" href="css/feat-tabs5.css?v=d98011ef">
+<link rel="stylesheet" href="css/feat-tabs5.css?v=f3ada2e0">
 <link rel="stylesheet" href="css/feat-ux5.css?v=ab8bb17e">
 <link rel="stylesheet" href="css/feat-auto.css?v=deba18ff">
 <link rel="stylesheet" href="css/feat-timer.css?v=d43e0faf">
-<link rel="stylesheet" href="css/feat-vocab.css?v=e0a2715a">
+<link rel="stylesheet" href="css/feat-vocab.css?v=9ff710e9">
 <link rel="stylesheet" href="css/feat-home-parts.css?v=bf3a5c67">
-<link rel="stylesheet" href="css/feat-fold.css?v=b39730dd">
+<link rel="stylesheet" href="css/feat-fold.css?v=718d55c0">
 <link rel="stylesheet" href="css/mobile-fit.css?v=fa97a903">
 <link rel="stylesheet" href="css/feat-list.css?v=2214eb9d">
 </head>
@@ -83,7 +84,7 @@
     <div class="label"><span id="todayLabel">오늘</span><span id="live" class="live" hidden></span></div>
     <div class="big" id="todayTotal">--:--</div>
     <div class="cmp" id="todayCmp"></div>
-    <div class="strip" id="strip" aria-hidden="true"></div>
+    <div class="strip" id="strip" role="button" tabindex="0" aria-expanded="false" aria-controls="hourView" aria-label="시간대별 집중 보기"></div>
     <div class="strip-axis axis24" aria-hidden="true"><span>5 AM</span><span>11 AM</span><span>5 PM</span><span>11 PM</span><span>5 AM</span></div>
     <div class="chips" id="todayChips"></div>
     <div class="goalbar" id="goalToday" hidden><div class="gb-track"><i id="goalTodayFill"></i></div><div class="gb-text" id="goalTodayText"></div></div>
@@ -303,9 +304,9 @@
 <script src="js/ypt-api.js?v=a82d31d4"></script>
 <script src="js/cheers.js?v=1e24a842"></script>
 <script src="js/booktoc.js?v=4995b4ff"></script>
-<script src="js/extras.js?v=3f6bd435"></script>
-<script src="js/feat-books.js?v=1db1e1ad"></script>
-<script src="js/today.js?v=29976a4e"></script>
+<script src="js/extras.js?v=f8659c95"></script>
+<script src="js/feat-books.js?v=741bc5ea"></script>
+<script src="js/today.js?v=46c42914"></script>
 <script src="js/more5.js?v=6b8894db"></script>
 <script src="js/more6.js?v=b74e1494"></script>
 <script src="js/more7.js?v=b8e692cb"></script>
@@ -318,15 +319,16 @@
 <script src="js/feat-now.js?v=51fdeaca"></script>
 <script src="js/feat-cards.js?v=1ea0fee0"></script>
 <script src="js/feat-quiz.js?v=7a381b80"></script>
-<script src="js/feat-voice.js?v=13f571f7"></script>
-<script src="js/feat-vocab.js?v=932048a8"></script>
+<script src="js/feat-voice.js?v=a6a2ec73"></script>
+<script src="js/feat-vocab.js?v=02d779cb"></script>
+<script src="js/feat-vocabbook.js?v=027a9a98"></script>
 <script src="js/mathcard-data.js?v=ac11f98c"></script>
 <script src="js/feat-mathcard.js?v=46773372"></script>
 <script src="js/feat-mathnote.js?v=7d956a4f"></script>
-<script src="js/learn-stats.js?v=39fb6c72"></script>
+<script src="js/learn-stats.js?v=800b7544"></script>
 <script src="js/ui-home.js?v=97e0d745"></script>
 <script src="js/feat-home-books.js?v=a689a9f3"></script>
-<script src="js/changelog.js?v=63474268"></script>
+<script src="js/changelog.js?v=7ee6f77f"></script>
 <script src="js/feat-idioms.js?v=6c257979"></script>
 <script src="js/feat-roadmap.js?v=4619618d"></script>
 <script src="js/feat-coach.js?v=74bcaf01"></script>
@@ -336,9 +338,10 @@
 <script src="js/feat-print.js?v=12b39c5c"></script>
 <script src="js/merge9.js?v=4b2304cb"></script>
 <script src="js/feat-rec5.js?v=3222ef78"></script>
-<script src="js/feat-tabs5.js?v=0e144640"></script>
-<script src="js/feat-ux5.js?v=aec7ee34"></script>
-<script src="js/feat-autotime.js?v=91bc7415"></script>
+<script src="js/feat-tabs5.js?v=fcce71b0"></script>
+<script src="js/feat-ux5.js?v=3de25b40"></script>
+<script src="js/feat-autotime.js?v=b1847e0b"></script>
+<script src="js/feat-hourview.js?v=2db2e7fb"></script>
 <script src="js/feat-timer.js?v=084215b0"></script>
 <script src="js/feat-tmedit.js?v=374b7191"></script>
 <script src="js/feat-push.js?v=d49a98fa"></script>

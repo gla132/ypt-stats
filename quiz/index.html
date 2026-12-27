@@ -214,7 +214,7 @@ body.full .wrap{padding-top:8px}
 <script src="subs.js"></script>
 <script src="examrefs.js"></script>
 <script src="v5data.js"></script>
-<script src="boost.js"></script>
+<script src="boost.js"></script><script src="combo.js"></script>
 <script src="whyx.js"></script><script src="whyx2.js"></script>
 <script src="starter.js"></script>
 <script>
@@ -400,9 +400,16 @@ function wrongBox(vis){
   return`<div class="wbox"><div class="wh"><div><b>✗ 틀린 것 ${tot}개 남음</b><span>${ks.length}단원 · 다시 맞히면 빠져요</span></div><button class="btn pri wa" data-act="wrongall">${tot>15?"15문제 ":""}모두 풀기</button></div><div class="wc">${ks.map(k=>`<button data-act="wrongu" data-id="${k}">${esc(unit(k).name)} <b style="display:inline;font-size:13px">${by[k].length}</b></button>`).join("")}</div></div>`;
 }
 /* ---------- 목차 B안: 분야별 성취도 + 번호 칸 ---------- */
-let FULL=false,SEL=new Set(),SELBOOK="";
+let FULL=false,SEL=new Set(),SELBOOK="",CMB=false;
+/* 🧩 복합 문제: 단원 2개가 함께 들어간 문항(combo.js). 고른 범위에 두 단원이 모두 있는 문항만, 한 판 20문제 */
+function comboItems(){return(window.COMBO||[]).filter(x=>!S.excluded.includes(x.id)).map(x=>({id:x.id,cu:x.u,t:x.t,d:x.d,s:x.s,raw:x.s.replace(/<[^>]+>/g,""),o:x.o,a:x.a,e:x.e.replace(" / 함정:",`<br><span class="mut">🧩 ${x.u.map(u=>u+" "+unit(u).name).join(" + ")} · 자작 문항${x.ref?" · 같은 포인트 기출: "+x.ref:""}</span> / 함정:`)}))}
+const comboIn=()=>comboItems().filter(x=>x.cu.every(u=>SEL.has(u)));
+const comboCnt=id=>{const n=comboItems().filter(x=>x.cu.includes(id)&&(!SEL.size||x.cu.every(u=>u===id||SEL.has(u)))).length;return n?`🧩 ${n}`:"–"};
+function comboQuiz(){const it=fresh(comboIn()).slice(0,20);if(!it.length)return;CMB=false;SEL.clear();FLOW=null;cur=null;Q={unit:"CX",title:`🧩 복합 문제 ${it.length}개`,items:mix(shuf(it)),pos:0,ans:{},mode:"combo"};go("quiz")}
+const comboRow=()=>BOOK==="kimyoung"&&window.COMBO&&!CMB?`<div class="tg-chips"><button data-act="cmb">🧩 복합 문제 · 단원 섞인 문항</button></div>`:"";
+const comboBar=()=>{const n=comboIn().length;return`<div class="tg-pad"></div><div class="tg-bar"><button data-act="cmball">전 단원</button><button class="go2" data-act="cmbgo" ${n?"":"disabled style=\"opacity:.55\""}>${n?`🧩 복합 ${Math.min(20,n)}문제 풀기${n>20?` / ${n}`:""}`:SEL.size<2?"단원 2개 이상 고르기":"이 조합은 문제 없음"}</button><button data-act="cmb" aria-label="복합 문제 닫기">✕</button></div>`};
 let SHUF=LS.get("gq2-shuffle")===true;
-function setFull(v){FULL=v;if(!v)SEL.clear()}
+function setFull(v){FULL=v;if(!v){SEL.clear();CMB=false}}
 function fullSync(){if(view!=="toc")FULL=true;document.body.classList.toggle("full",FULL);
   queueMicrotask(()=>{const land=!FULL&&view==="toc"&&!editing;document.body.classList.toggle("land",land);
     try{if(window.parent!==window)window.parent.postMessage({gqFull:FULL,gqH:land?document.querySelector(".wrap").offsetHeight:0},location.origin)}catch(e){}})}
@@ -419,21 +426,21 @@ function catPct(c){
 const unitNo=(u,id)=>u.book?id.split("-").pop():u.kind==="custom"?"+":id;
 function catBoxes(){const cur2=catOf(bookOf(BOOK));return`<div class="tg-cats">${CATS.map(c=>{const p=catPct(c);return`<button data-act="tcat" data-c="${esc(c)}" aria-pressed="${FULL&&c===cur2}" aria-label="${esc(c)} 성취도 ${p}%"><span>${esc(c)}</span><b>${p}%</b><i style="--p:${p}%"></i></button>`}).join("")}</div>`}
 function rTocGrid(){
-  if(SELBOOK!==BOOK){SEL.clear();SELBOOK=BOOK}
+  if(SELBOOK!==BOOK){SEL.clear();CMB=false;SELBOOK=BOOK}
   const st=states(),vis=visible(),next=vis.find(id=>st[id]==="open"),d=dueList(),rq=rqDueItems().length,by=wrongByUnit(),nw=vis.reduce((a,k)=>a+(by[k]?by[k].length:0),0),cat=catOf(bookOf(BOOK));
   const resume=next?`<button class="tg-resume" data-act="tresume" data-id="${next}">▶ 이어서 학습 · ${esc(unitNo(unit(next),next))} ${esc(unit(next).name)}</button>`:"";
   const chips=d.length||rq?`<div class="tg-chips">${d.length?`<button data-act="rev" data-id="${d[0]}">오늘 복습 ${d.length}단원</button>`:""}${rq?`<button data-act="rq">다시 볼 문제 ${Math.min(15,rq)}개</button>`:""}</div>`:"";
   if(!FULL){V.innerHTML=catBoxes()+resume;return}
   const sel=vis.filter(id=>SEL.has(id));
-  V.innerHTML=`${catBoxes()}${resume}${chips}
+  V.innerHTML=`${catBoxes()}${resume}${chips}${comboRow()}
   <div class="tg-grid">${vis.map(id=>{const u=unit(id),ok=u.ready||(u.book&&sample),p=u.ready?unitPct(id):0,prog=S.progress[id];const txt=!u.ready?(u.status==="gen"?"만드는 중":"문항 없음"):p?p+"%"+(prog&&prog.passed?" ✓":""):"–";
-    return`<button class="tg${id===next?" next":""}" data-u="${id}" style="--p:${p}%" aria-pressed="${SEL.has(id)}" aria-label="${esc(u.name)} ${txt}" ${ok?"":"disabled"}><b>${esc(unitNo(u,id))}${freq(id)>=3?" ★":""}</b><span>${esc(u.name)}</span><small>${txt}</small></button>`}).join("")}</div>
-  <p class="tg-hint">${sel.length?"칸을 눌러 더하거나 빼요.":"칸을 누르면 바로 시작해요. 누른 채 끌면 여러 단원을 골라요."}</p>
+    return`<button class="tg${id===next?" next":""}" data-u="${id}" style="--p:${p}%" aria-pressed="${SEL.has(id)}" aria-label="${esc(u.name)} ${txt}" ${ok?"":"disabled"}><b>${esc(unitNo(u,id))}${freq(id)>=3?" ★":""}</b><span>${esc(u.name)}</span><small>${CMB?comboCnt(id):txt}</small></button>`}).join("")}</div>
+  <p class="tg-hint">${CMB?"칸을 눌러 범위를 골라요(끌기 가능). 두 단원이 모두 범위에 든 문제만 나와요. 🧩 숫자는 지금 더해지는 문제 수.":sel.length?"칸을 눌러 더하거나 빼요.":"칸을 누르면 바로 시작해요. 누른 채 끌면 여러 단원을 골라요."}</p>
   <div class="tg-foot"><button data-act="edit">목차 편집</button></div>
-  ${sel.length?`<div class="tg-pad"></div><div class="tg-bar"><button data-act="tshuf" aria-label="풀기 순서: ${SHUF?"섞기":"순서대로"}. 누르면 바뀌어요">${SHUF?"🔀 섞기":"→ 순서대로"}</button><button class="go2" data-act="tgo">▶ 한 번에 풀기 · ${sel.length}단원${SHUF?" "+sel.reduce((a,id)=>a+mixCount(id),0)+"문제":""}</button><button data-act="tclear" aria-label="선택 해제">✕</button></div>`:""}`;
+  ${CMB?comboBar():sel.length?`<div class="tg-pad"></div><div class="tg-bar"><button data-act="tshuf" aria-label="풀기 순서: ${SHUF?"섞기":"순서대로"}. 누르면 바뀌어요">${SHUF?"🔀 섞기":"→ 순서대로"}</button><button class="go2" data-act="tgo">▶ 한 번에 풀기 · ${sel.length}단원${SHUF?" "+sel.reduce((a,id)=>a+mixCount(id),0)+"문제":""}</button>${BOOK==="kimyoung"&&comboIn().length?`<button data-act="cmb" aria-label="고른 단원으로 복합 문제">🧩</button>`:""}<button data-act="tclear" aria-label="선택 해제">✕</button></div>`:""}`;
 }
 function tapUnit(id){
-  if(SEL.size){SEL.has(id)?SEL.delete(id):SEL.add(id);rToc();return}
+  if(SEL.size||CMB){SEL.has(id)?SEL.delete(id):SEL.add(id);rToc();return}
   if(!unit(id).ready){genBank(id);return}
   flowStart(id);
 }
@@ -517,11 +524,14 @@ V.addEventListener("click",e=>{
   if(FLOW&&(a==="quit"||a==="open"||a==="toc"||a==="fexit")){FLOW=null;if(a==="quit"||a==="fexit"){go("toc");return}}
   if(b.dataset.und&&Q&&Q.items&&Q.items[Q.pos])rqAdd(Q.items[Q.pos].id,"und",3);
   if(a==="rq"){rqQuiz();return}
-  if(a==="tcat"){setFull(true);SEL.clear();switchCat(b.dataset.c);return}
+  if(a==="tcat"){setFull(true);SEL.clear();CMB=false;switchCat(b.dataset.c);return}
   if(a==="tclose"){setFull(false);go("toc");return}
   if(a==="tresume"){setFull(true);flowStart(id);return}
   if(a==="tbook"){go("books");return}
   if(a==="tnote"){go("note");return}
+  if(a==="cmb"){CMB=!CMB;if(!CMB)SEL.clear();rToc();return}
+  if(a==="cmball"){visible().forEach(x=>{if(unit(x).kind!=="mock")SEL.add(x)});rToc();return}
+  if(a==="cmbgo"){comboQuiz();return}
   if(a==="tshuf"){SHUF=!SHUF;LS.set("gq2-shuffle",SHUF);rToc();return}
   if(a==="tclear"){SEL.clear();rToc();return}
   if(a==="tgo"){flowMany(visible().filter(x=>SEL.has(x)));return}
@@ -1065,7 +1075,7 @@ function pick(id,n){
 }
 function startQuiz(retry){
   if(retry&&Q.carryNext&&Q.carryNext.carry.length){retryQuiz(Q.wrongItems,Q.carryNext.orig,Q.carryNext.carry,Q.carry?Q.title:`${Q.title||unit(Q.unit).name} · 틀린 것만 다시`);return}
-  if(retry&&(Q.mode==="note"||Q.mode==="point"||Q.mode==="rq"||Q.mode==="sub"||Q.mode==="theory")){Q={unit:Q.unit,title:Q.title,items:mix(Q.wrongItems),pos:0,ans:{},mode:Q.mode};go("quiz");return}
+  if(retry&&(Q.mode==="note"||Q.mode==="point"||Q.mode==="rq"||Q.mode==="combo"||Q.mode==="sub"||Q.mode==="theory")){Q={unit:Q.unit,title:Q.title,items:mix(Q.wrongItems),pos:0,ans:{},mode:Q.mode};go("quiz");return}
   const lv=S.settings.level,N=quizN(cur);
   if(!retry&&lv==="auto"){
     Q={unit:cur,items:[],pos:0,ans:{},mode:"test",level:"auto",counted:true,auto:{lv:0,streak:0,path:[],top:0,pool:mix(fresh(pool(cur)))}};
@@ -1260,6 +1270,7 @@ function rResult(){
 /* 오답노트: 문항별 가장 최근 결과가 오답인 것 */
 function findItem(qid){
   const uid=qid.slice(0,qid.lastIndexOf("-"));const u=unit(uid);if(!u||!u.ready)return null;
+  if(/-x\d+$/.test(qid))return comboItems().find(x=>x.id===qid)||null;
   const tm=qid.match(/-t(\d+)q\d+$/);if(tm)return theoryItems(uid,+tm[1]).find(x=>x.id===qid)||null;
   return allPool(uid).find(x=>x.id===qid)||null;
 }

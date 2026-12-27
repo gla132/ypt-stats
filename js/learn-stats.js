@@ -122,7 +122,7 @@ function lsSourceHtml(src) {
   const S = lsStats(src);
   if (!S.recent.length && !S.U.some(u => u.tries.length)) return `<div class="card"><h2>${src.name} 기록</h2><p class="ls-empty">아직 푼 기록이 없어요.</p><button class="ls-go" data-open="${src.open}">풀러 가기</button></div>`;
   const passPct = f => Math.min(S.set.count, S.set.pass + (f >= 3 ? 1 : 0)) / S.set.count * 100;
-  const rows = S.U.map(u => {
+  const rows = (src.top ? S.U.slice(0, src.top) : S.U).map(u => {   // top: 약한 것 몇 개만
     const st = u.freq >= 3 ? '★★★' : u.freq === 2 ? '★★' : '';
     const open = lsOpenUnit === src.id + u.id;
     const tries = open ? `<div class="ls-tries">${u.tries.slice().sort((a, b) => b.ts - a.ts).slice(0, 8).map(a => `<span>${lsMD(a.ts)} <b>${a.score}/${a.total}</b>${a.passed ? ' ✓' : ''}</span>`).join('')}${u.tries.length > 8 ? `<span>외 ${u.tries.length - 8}번</span>` : ''}</div>` : '';
@@ -150,7 +150,7 @@ function lsSourceHtml(src) {
     <div class="ls-kpis"><div><b>${S.recent.length}</b><span>푼 횟수</span></div><div><b>${S.avg == null ? '-' : S.avg + '%'}</b><span>평균 정답률</span></div><div><b>${S.passed}/${S.ready}</b><span>통과 단원</span></div><div><b class="${S.wrong ? 'ls-bad' : ''}">${S.wrong}</b><span>남은 오답</span></div></div>
     <h3 class="ls-h">날짜별 <small>막대 = 푼 횟수 · 선 = 정답률</small></h3>${lsChart(S.byDay)}
     ${catHtml}
-    <h3 class="ls-h">${S.cats.length ? "문법 이론 " : ""}단원별 정답률 <small>세로선 = 통과 기준 · 누르면 회차</small></h3>${rows}
+    <h3 class="ls-h">${S.cats.length ? "문법 이론 " : ""}${src.top ? `약한 챕터 ${src.top}개` : "단원별 정답률"} <small>세로선 = 통과 기준 · 누르면 회차</small></h3>${rows}
     ${wk ? `<h3 class="ls-h">약점 <small>유형·난이도별 정답률</small></h3>${wk}` : ''}
     ${hint ? `<div class="ls-hint">${hint}</div>` : ''}
     <div class="ls-btns"><button class="ls-go" data-open="${src.open}">퀴즈 열기</button>${S.wrong && src.wrongBtn !== false ? `<button class="ls-go ls-sub" data-open="${src.open}">오답 ${S.wrong}개 다시 풀기</button>` : ''}</div>

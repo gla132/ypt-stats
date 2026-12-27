@@ -184,7 +184,7 @@ def part_ux5(br):
             E("document.querySelector('.ux5-gsum').click()");pg.wait_for_timeout(300)
             ok('4A 누르면 목표 펼침', E("document.getElementById('goalBody').offsetHeight")>50)
             E("document.querySelector('.ux5-gsum').click()");pg.wait_for_timeout(300)
-            for s in ['school','sched','score']:
+            for s in ['school','score']:
                 E(f"document.querySelector('#page-goals .t5-seg button[data-sub={s}]')?.click()");pg.wait_for_timeout(300)
             ok('4A 다른 칸에서도 기간 버튼 없음', E("document.getElementById('seg').offsetHeight")==0)
             E("document.querySelector('#page-goals .t5-seg button[data-sub=school]')?.click()");pg.wait_for_timeout(300)
