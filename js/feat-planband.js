@@ -1,4 +1,4 @@
-// 🗓 홈 시간 띠: 연한 계획 + 진한 실제 겹침, 계획 칠하기 (Yoon 2026-12-27)
+// 🗓 홈 시간 띠: 계획(칠하기)·실제 두 줄 + 통계 '계획 실행률' (Yoon 2026-12-27)
 // - 계획은 '내 시간표'(localStorage yp-tt)와 같은 저장소를 씀. 따로 저장하지 않음
 // - 10분 칸을 눌러/쓸어 칠하면 시간표 칸(s,e,sub)으로 합쳐져 saveTt 로 저장 → 시간표 화면·실행률도 바로 같이 바뀜
 // - 실제는 기존 기록(d.habits.blocksByDay). 지난 날 계획도 보존(timetable.js saveTt 보관 400일)
@@ -67,7 +67,89 @@
   });
   new MutationObserver(() => { opened = !hv.hidden; box.hidden = hv.hidden; if (hv.hidden) { paint = false; cells = null; } else drawBox(); drawPlan(); }).observe(hv, { attributes: true, attributeFilter: ['hidden'] });
 
-  function pbStatsDraw() {}   // 기록 화면 쪽은 별도 가지(통합 A)에서
+  // ---------- 기록 › 공부 분석: 일별·요일별·과목별·시간대별 탭 × [실제 시간 | 계획 실행률] (Yoon 2026-12-27 통합안 A)
+  // 예전 '일별 공부시간' 카드와 '언제 잘 되나' 카드는 이 카드로 합쳐 숨김(그 카드의 계산은 그대로 돌아감)
+  document.body.insertAdjacentHTML('beforeend', `<section data-page="stats" data-ord="3" class="card" id="secPlanRate" data-hk="공부 분석"><h2>📊 공부 분석 <small id="prSub"></small></h2><div id="prBody"></div></section>`);
+  const prBox = document.getElementById('prBody');
+  let prTab = 'dy', prMode = 'time', prOpen = null, prAll = false;
+  prBox.addEventListener('click', e => {
+    const t = e.target.closest('[data-prt]'); if (t) { prTab = t.dataset.prt; prOpen = null; return pbStatsDraw(); }
+    const m = e.target.closest('[data-prm]'); if (m) { prMode = m.dataset.prm; prOpen = null; return pbStatsDraw(); }
+    const r = e.target.closest('[data-pro]'); if (r) { prOpen = prOpen === r.dataset.pro ? null : r.dataset.pro; return pbStatsDraw(); }
+    if (e.target.closest('[data-prall]')) { prAll = !prAll; pbStatsDraw(); }
+  });
+  const pctS = v => Math.round(v * 100);
+  const avgF = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const WDN = '월화수목금토일'.split('');
+  function rateStats(d) {
+    const p = d.period, first = addDays(p.end, -(p.days - 1));
+    const days = Object.keys(ttSaved()).filter(x => x >= first && x < p.end).sort().map(x => execFor(d, x)).filter(x => x && x.total >= 30);
+    if (days.length < 3) return { days };
+    const wd = WDN.map(w => { const L = days.filter(x => wdOf(x.day) === w); return { w, n: L.length, r: L.length ? avgF(L.map(x => x.rate)) : null }; });
+    const ok = wd.filter(x => x.n >= 2), best = ok.length > 1 ? ok.reduce((a, b) => b.r > a.r ? b : a) : null, worst = ok.length > 1 ? ok.reduce((a, b) => b.r < a.r ? b : a) : null;
+    const subj = {}; days.forEach(x => Object.entries(x.planBy).forEach(([k, v]) => { const o = subj[k] || (subj[k] = { pl: 0, dn: 0 }); o.pl += v; o.dn += Math.min(v, x.actual[k] || 0); }));
+    const subjL = Object.entries(subj).filter(([, o]) => o.pl >= 60).map(([k, o]) => ({ k, r: o.dn / o.pl })).sort((a, b) => b.r - a.r);
+    const B = [['오전', 0, 420], ['오후', 420, 780], ['저녁', 780, 1020], ['밤', 1020, 1440]], tb = B.map(() => ({ pl: 0, dn: 0 }));
+    days.forEach(x => { const blocks = (d.habits && d.habits.blocksByDay[x.day]) || []; (ttSaved()[x.day] || []).forEach(r => { const i = B.findIndex(b => r.s >= b[1] && r.s < b[2]); if (i < 0) return; tb[i].pl += r.e - r.s; tb[i].dn += blocks.filter(b => b.subject === r.sub).reduce((a, b) => a + Math.max(0, Math.min(r.e, b.e) - Math.max(r.s, b.s)), 0); }); });
+    const tbL = B.map((b, i) => ({ k: b[0], r: tb[i].pl ? Math.min(1, tb[i].dn / tb[i].pl) : null, pl: tb[i].pl })).filter(x => x.pl >= 60);
+    return { days, wd, best, worst, subjL, tbL, rate: avgF(days.map(x => x.rate)), tm: avgF(days.map(x => x.onTime)), hit: days.filter(x => x.rate >= .8).length, planAvg: avgF(days.map(x => x.total)), doneAvg: avgF(days.map(x => x.done)) };
+  }
+  // 과목을 누르면 그 과목만 일별 가로 막대로 (예전 '과목 누르면 일별' 기능)
+  function subjDaily(name, p) {
+    const L = p.daily.slice().reverse(), mx = Math.max(1, ...L.map(x => x.bySubject[name] || 0));
+    return `<div class="pr-sd">${L.map(x => { const v = x.bySubject[name] || 0; return `<div><span>${x.label} <small>${x.weekday}</small></span><i><em style="width:${v / mx * 100}%;background:${subjectColor(name)}"></em></i><b>${v ? hm(v) : '-'}</b></div>`; }).join('')}</div>`;
+  }
+  const lblDay = x => `${+x.slice(5, 7)}/${+x.slice(8)} ${wdOf(x)}`;
+  function pbStatsDraw() {
+    const d = last || (typeof data !== 'undefined' ? data : null); if (!d || !d.habits) return;
+    const p = d.period; document.getElementById('prSub').textContent = `${p.start.slice(5).replace('-', '/')} ~ ${p.end.slice(5).replace('-', '/')}`;
+    const rate = prMode === 'rate', R = rate ? rateStats(d) : null;
+    // 한 줄 행: label, 막대(inner html), 값, 펼침 내용
+    const row = (label, track, val, key, open) => `<button type="button" class="pr-r${prOpen === key ? ' open' : ''}" data-pro="${key}"><span>${label}</span><div class="pr-t">${track}</div><b>${val}</b></button>${prOpen === key && open ? `<div class="pr-det">${open}</div>` : ''}`;
+    const one = (r, cls) => `<div class="pr-one ${cls || ''}" style="width:${Math.min(100, r == null ? 0 : pctS(r))}%"></div>`;
+    const stack = (by, minutes, mx) => `<div class="pr-stk" style="width:${Math.max(2, minutes / mx * 100)}%">${Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<i style="flex:${v};background:${subjectColor(k)}" title="${esc(k)}"></i>`).join('')}</div>`;
+    let body = '', note = '';
+    // 일별 맨 위: 요일별 평균(일별과 합침)
+    const wdChips = rate ? (R.days.length >= 3 ? `<div class="pr-wd">${R.wd.map(x => `<span class="${R.best && x.w === R.best.w ? 'ok' : R.worst && x.w === R.worst.w ? 'low' : ''}"><small>${x.w}</small><b>${x.r == null ? '-' : pctS(x.r) + '%'}</b></span>`).join('')}</div>` : '')
+      : `<div class="pr-wd">${WDN.map(w => { const L = p.daily.filter(x => x.weekday === w); return `<span><small>${w}</small><b>${L.length ? hm(Math.round(avgF(L.map(x => x.minutes)))).replace('시간 ', 'h').replace('분', '') : '-'}</b></span>`; }).join('')}</div>`;
+    if (!rate) {
+      const dl = p.daily.slice().reverse(), mx = Math.max(60, ...p.daily.map(x => x.minutes));
+      if (prTab === 'dy') {
+        const show = prAll ? dl : dl.slice(0, 7);
+        body = wdChips + show.map(x => row(`${x.label}<small>${x.weekday}</small>`, stack(x.bySubject, x.minutes, mx), hm(x.minutes), 'd' + x.date,
+          `${x.first == null ? '기록 없음' : `${tclock(x.first)} ~ ${tclock(x.last)}`}<br>${Object.entries(x.bySubject).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<i class="dot" style="background:${subjectColor(k)}"></i>${esc(k)} ${hm(v)}`).join(' · ')}`)).join('')
+          + (dl.length > 7 ? `<button type="button" class="pr-more" data-prall>${prAll ? '접기 ▴' : `이전 ${dl.length - 7}일 더 보기 ▾`}</button>` : '');
+        note = p.best_day ? `가장 많이 한 날 <b>${p.best_day.label}(${p.best_day.weekday}) ${hm(p.best_day.minutes)}</b> · 공부한 날 평균 <b>${hm(p.studied_avg)}</b>` : '이 기간에는 기록이 없어요.';
+      } else if (prTab === 'wd') {
+        const W = WDN.map(w => { const L = p.daily.filter(x => x.weekday === w); return { w, n: L.length, v: L.length ? Math.round(avgF(L.map(x => x.minutes))) : null }; }), m2 = Math.max(60, ...W.map(x => x.v || 0)), top = W.filter(x => x.v != null).sort((a, b) => b.v - a.v)[0];
+        body = W.map(x => row(x.w, `<div class="pr-one" style="width:${x.v ? x.v / m2 * 100 : 0}%;background:var(--blue)"></div>`, x.v == null ? '-' : hm(x.v), 'w' + x.w, null)).join('');
+        note = top ? `하루 평균은 <b>${top.w}요일</b>이 가장 길어요(${hm(top.v)}).` : '';
+      } else if (prTab === 'sj') {
+        const tot = p.subjects.reduce((a, x) => a + x.minutes, 0) || 1, m2 = Math.max(1, ...p.subjects.map(x => x.minutes));
+        body = p.subjects.map(x => row(`<i class="dot" style="background:${subjectColor(x.subject)}"></i>${esc(x.subject)}`, `<div class="pr-one" style="width:${x.minutes / m2 * 100}%;background:${subjectColor(x.subject)}"></div>`, `${hm(x.minutes)} <small>${Math.round(x.minutes / tot * 100)}%</small>`, 's' + x.subject, subjDaily(x.subject, p))).join('') || '<p class="mute">기록이 없어요</p>';
+      } else {
+        const hrs = p.hours, mx = Math.max(1, ...hrs), order = [...Array(24)].map((_, i) => (i + DAY_START) % 24).filter(h => hrs[h] > 0), top = order.slice().sort((a, b) => hrs[b] - hrs[a])[0];
+        body = order.map(h => row(ampm(h), `<div class="pr-one" style="width:${hrs[h] / mx * 100}%;background:var(--blue)"></div>`, hm(hrs[h]), 'h' + h, null)).join('') || '<p class="mute">기록이 없어요</p>';
+        note = top != null ? `가장 많이 한 시간대는 <b>${ampm(top)}</b>예요.` : '';
+      }
+    } else if (R.days.length < 3) {
+      body = `<p class="mute">홈 시간 띠를 눌러 계획을 칠한 날이 3일 이상 모이면 실행률과 잘 되는 날 패턴을 보여줘요. (지금 ${R.days.length}일)</p>`;
+    } else {
+      if (prTab === 'dy') body = wdChips + R.days.slice().reverse().slice(0, prAll ? 99 : 7).map(x => row(lblDay(x.day), one(x.rate, x.rate >= .8 ? 'ok' : x.rate < .5 ? 'low' : ''), pctS(x.rate) + '%', 'd' + x.day, `${hm(x.done)} / ${hm(x.total)} · 시간 지킴 ${pctS(x.onTime)}%<br>${Object.entries(x.planBy).map(([k, v]) => `<i class="dot" style="background:${subjectColor(k)}"></i>${esc(k)} ${hm(Math.min(v, x.actual[k] || 0))}/${hm(v)}`).join(' · ')}`)).join('') + (R.days.length > 7 ? `<button type="button" class="pr-more" data-prall>${prAll ? '접기 ▴' : '이전 날 더 보기 ▾'}</button>` : '');
+      else if (prTab === 'wd') body = R.wd.map(x => row(x.w, one(x.r, R.best && x.w === R.best.w ? 'ok' : R.worst && x.w === R.worst.w ? 'low' : ''), x.r == null ? '-' : `${pctS(x.r)}% <small>${x.n}일</small>`, 'w' + x.w, null)).join('');
+      else if (prTab === 'sj') body = R.subjL.map(x => row(`<i class="dot" style="background:${subjectColor(x.k)}"></i>${esc(x.k)}`, `<div class="pr-one" style="width:${pctS(x.r)}%;background:${subjectColor(x.k)}"></div>`, pctS(x.r) + '%', 's' + x.k, null)).join('') || '<p class="mute">과목별로 볼 만큼 모이면 보여요</p>';
+      else body = R.tbL.map(x => row(x.k, one(x.r), pctS(x.r) + '%', 't' + x.k, null)).join('') + '<p class="mute pr-cap">그 시간대에 잡은 계획을 지킨 비율</p>';
+      const tips = [];
+      if (R.best && R.worst && R.best.w !== R.worst.w) tips.push(`<b>${R.best.w}요일</b>이 가장 잘 지켜지고(${pctS(R.best.r)}%) <b>${R.worst.w}요일</b>이 가장 약해요(${pctS(R.worst.r)}%).`);
+      if (R.doneAvg < R.planAvg * .75) tips.push(`계획은 하루 평균 ${hm(Math.round(R.planAvg))}, 채운 건 ${hm(Math.round(R.doneAvg))}이에요. 조금 빡빡할 수 있어요.`);
+      note = tips[0] || '';
+    }
+    const TABS = [['dy', '일별'], ['sj', '과목별'], ['tm', '시간대별']];
+    prBox.innerHTML = (rate && R.days.length >= 3 ? `<div class="pr-top"><div><small>평균 실행률</small><b class="${R.rate >= .8 ? 'up' : R.rate < .5 ? 'down' : ''}">${pctS(R.rate)}%</b></div><div><small>시간 지킴</small><b>${pctS(R.tm)}%</b></div><div><small>80%↑ 날</small><b>${R.hit}/${R.days.length}</b></div></div>` : '')
+      + `<div class="pr-tabs" role="tablist">${TABS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${prTab === k}" class="${prTab === k ? 'on' : ''}" data-prt="${k}">${n}</button>`).join('')}</div>
+      <div class="pr-mode" role="tablist"><button type="button" class="${rate ? '' : 'on'}" data-prm="time">실제 시간</button><button type="button" class="${rate ? 'on' : ''}" data-prm="rate">계획 실행률</button></div>
+      <div class="pr-rows">${body}</div>${note ? `<p class="pr-tip">💡 ${note}</p>` : ''}`;
+  }
   if (typeof render === 'function') {
     const _pbRender = render;
     render = function (d) { const r = _pbRender.apply(this, arguments); try { last = d; drawPlan(); if (!hv.hidden) drawBox(); pbStatsDraw(); } catch (e) { console.warn(e); } return r; };
