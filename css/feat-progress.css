@@ -14,3 +14,13 @@ button.pg-row { cursor: pointer; min-height: 44px; }
 .pg-plan[hidden] { display: none; }
 .pg-plan > .card { box-shadow: none; }
 body.in-page .pg-card { display: none !important; }
+.pg-guide { margin-top: 10px; font-size: 13px; }
+.pg-guide summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--ink); }
+.pg-g1, .pg-g2 { margin: 6px 0; line-height: 1.5; }
+.pg-g1 small { display: block; color: var(--mute); }
+.pg-jb { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.pg-jb li { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--card2, var(--line)); align-items: baseline; }
+.pg-jb li.on { outline: 2px solid var(--accent, #3b8df0); }
+.pg-jb li.past { color: var(--mute); }
+.pg-jb span { color: var(--mute); font-size: 12px; }
+.pg-jb i { font-style: normal; font-size: 12px; }
