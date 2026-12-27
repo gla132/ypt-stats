@@ -1,6 +1,7 @@
 // 📚 어휘 학습: 단어 md 파일 하나 = 단어장 하나. 학습 › 영어 맨 위 카드 + 스와이프 낱말카드
 // - 단어는 저장소에 넣지 않음(저작권). 사용자가 md 파일을 고르면 이 기기 localStorage에만 저장
 // - 저장: yp-voc-sets [{id,name,ch:[{n,w:[[단어,뜻]]}]}] · yp-voc-st {세트id:{'단어|뜻':'k'|'l'}} (k 알아요, l 학습 중)
+// - '예문' 칸이 있는 md는 독해 연습용: yp-voc-read [{name,s:[[단어,뜻,예문,해석]]}] (## 분야) · yp-voc-read-pos {f:분야,p:{분야:쪽}}
 //         yp-voc-opt {shuffle,unknownOnly,merge,sorting,back,tab,sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기)
 // - 기존 학습기 어휘(V1~V8)는 합치지 않고, MD33000과 겹치는 표제어 옆에 'MD33000 출제' 표시만 (vcMarkQuiz)
 
@@ -27,11 +28,14 @@ function vcMergeDef(a, b) {
 }
 function vcParse(text, fileName) {
   const ch = []; let cur = null, title = '', head = false;
-  const chapter = n => { cur = ch.find(c => c.n === n); if (!cur) ch.push(cur = { n, w: [] }); };
+  const chapter = (n, t) => { cur = ch.find(c => c.n === n); if (!cur) ch.push(cur = { n, w: [] }); if (t) cur.t = t; };
   for (const line of String(text).replace(/^\uFEFF/, '').split(/\r?\n/)) {
     let m;
     if (!title && (m = line.match(/^#\s+(.+)/))) { title = m[1]; continue; }
-    if ((m = line.match(/^##+\s*(?:챕터|Chapter|Day|DAY)\s*(\d+)/i)) || (m = line.match(/^##+\s*(\d+)\s*(?:챕터|장|일차)/))) { chapter(+m[1]); head = false; continue; }
+    if ((m = line.match(/^##+\s*(?:챕터|Chapter|Day|DAY)\s*(\d+)(.*)/i)) || (m = line.match(/^##+\s*(\d+)\s*(?:챕터|장|일차)(.*)/))) {
+      const t = m[2].replace(/^[\s.:)\-—–]+/, '').trim();   // '## 챕터 3 문화·언어'처럼 짧은 이름이 붙으면 격자에 이름을 씀
+      chapter(+m[1], t.length <= 10 && !/[()~]/.test(t) ? t : ''); head = false; continue;
+    }
     if (!/^\s*\|/.test(line)) { head = false; continue; }
     const cells = line.replace(/\\\|/g, '\u0001').trim().replace(/^\||\|$/g, '').split('|').map(x => x.replace(/\u0001/g, '|').replace(/\*\*/g, '').trim());
     if (cells.every(x => /^:?-{2,}:?$/.test(x))) { head = true; continue; }
@@ -57,7 +61,10 @@ const vcCount = s => s.ch.reduce((a, c) => a + c.w.length, 0);
 async function vcImport(files) {
   const sets = vcSets(), done = [], fail = [];
   for (const f of files) {
-    const s = vcParse(await f.text(), f.name);
+    const text = await f.text();
+    const read = vcParseRead(text);
+    if (read.length) { const n = vcSaveRead(read); if (n) done.push(`독해 예문 ${n}문장`); else fail.push(f.name); continue; }
+    const s = vcParse(text, f.name);
     if (!vcCount(s)) { fail.push(f.name); continue; }
     const i = sets.findIndex(x => x.id === s.id);
     if (i >= 0) sets[i] = s; else sets.push(s);
@@ -65,7 +72,8 @@ async function vcImport(files) {
   }
   if (done.length && !vcPut('yp-voc-sets', sets)) { vcMsg = '저장 공간이 모자라 넣지 못했어요.'; vcRender(); return; }
   vcMsg = (done.length ? `넣었어요: ${done.join(' · ')}` : '') + (fail.length ? ` 표를 못 읽은 파일: ${fail.join(', ')}` : '');
-  if (done.length) vcSetOpt({ tab: vcTabs().find(t => t.sets.some(s => done[0].startsWith(s.name))).id });
+  const first = vcTabs().find(t => t.sets.some(s => done.some(d => d.startsWith(s.name + ' '))));
+  if (first) vcSetOpt({ tab: first.id });
   vcRender(); vcMarkQuiz();
 }
 
@@ -79,6 +87,7 @@ function vcTabs() {
   return [{ id: '*md', label: md.map(s => one(s).label).join(' + '), sets: md }, ...sets.filter(s => !vcIsMD(s)).map(one)];
 }
 function vcTab() { const tabs = vcTabs(), id = vcOpt().tab; return tabs.find(t => t.id === id) || tabs.find(t => t.sets.some(s => s.id === id)) || tabs[0]; }
+const vcChName = (tab, n) => { for (const s of tab.sets) { const c = s.ch.find(c => c.n === n); if (c && c.t) return c.t; } return ''; };
 const vcChapters = tab => [...new Set(tab.sets.flatMap(s => s.ch.map(c => c.n)))].sort((a, b) => a - b);
 function vcSel(tab) { const all = vcChapters(tab), s = vcOpt().sel[tab.id]; return s ? s.filter(n => all.includes(n)) : all.slice(0, 1); }
 function vcSaveSel(tab, list) { const sel = vcOpt().sel; sel[tab.id] = list; vcSetOpt({ sel }); }
@@ -95,24 +104,25 @@ function vcRender() {
   const sets = vcSets(), o = vcOpt();
   if (!sets.length) {
     box.innerHTML = `<p class="vc-empty">단어 md 파일을 넣으면 챕터별로 낱말카드를 넘길 수 있어요.<br>파일은 이 기기에만 저장돼요.</p>
-      <button class="vc-start" data-v="add">+ md 파일 넣기</button>${vcMsg ? `<p class="vc-msg" role="status">${vcEsc(vcMsg)}</p>` : ''}`;
+      <button class="vc-start" data-v="add">+ md 파일 넣기</button>${vcReadBtn()}${vcMsg ? `<p class="vc-msg" role="status">${vcEsc(vcMsg)}</p>` : ''}`;
     return;
   }
   const tabs = vcTabs(), tab = vcTab(), nums = vcChapters(tab), sel = vcSel(tab), md = sets.filter(vcIsMD);
   const cards = vcCards(tab, sel), unknown = cards.filter(c => vcStatus(c) === 'l').length, n = o.unknownOnly ? unknown : cards.length;
-  const shown = vcOpen || nums.length <= 15 ? nums : nums.slice(0, 15);
+  const named = nums.some(x => vcChName(tab, x));
+  const shown = vcOpen || named || nums.length <= 15 ? nums : nums.slice(0, 15);
   const hidden = sel.filter(x => !shown.includes(x)).length;
-  const label = sel.length === nums.length && sel.length > 1 ? '전체' : sel.length > 4 ? `${sel.length}개 챕터` : sel.join('·') + '챕터';
+  const label = sel.length === nums.length && sel.length > 1 ? '전체' : sel.length > (named ? 2 : 4) ? `${sel.length}개 ${named ? '분야' : '챕터'}` : named ? sel.map(x => vcChName(tab, x) || x).join(', ') : sel.join('·') + '챕터';
   const ses = vcGet('yp-voc-ses', null);
   box.innerHTML = `
     <div class="vc-tabs" role="group" aria-label="단어장">${tabs.map(t => `<button data-v="tab" data-id="${vcEsc(t.id)}" aria-pressed="${t.id === tab.id}">${vcEsc(t.label)} <small>${t.sets.reduce((a, s) => a + vcCount(s), 0)}</small></button>`).join('')}<button data-v="add">+ md</button></div>
     ${md.length > 1 ? `<button class="vc-switch" data-v="merge" role="switch" aria-checked="${o.merge}"><span>빈출어 + 접두어 한꺼번에 학습</span><i></i></button>` : ''}
     <div class="vc-row"><span class="vc-hint">눌러서 고르기 · 누른 채 끌면 여러 개</span><button class="vc-all" data-v="all">${sel.length === nums.length ? '선택 모두 풀기' : `전체 ${nums.length}챕터 선택`}</button></div>
-    <div class="vc-grid">${shown.map(x => {
+    <div class="vc-grid${named ? ' named' : ''}">${shown.map(x => {
       const c = vcCards(tab, [x]), k = c.filter(w => vcStatus(w) === 'k').length;
-      return `<button class="vc-ch" data-n="${x}" aria-pressed="${sel.includes(x)}" aria-label="챕터 ${x}, ${c.length}단어 중 ${k}개 알아요">${x}<i style="width:${c.length ? k / c.length * 100 : 0}%"></i></button>`;
+      return `<button class="vc-ch" data-n="${x}" aria-pressed="${sel.includes(x)}" aria-label="${vcEsc(vcChName(tab, x) || '챕터 ' + x)}, ${c.length}단어 중 ${k}개 알아요">${vcEsc(vcChName(tab, x) || x)}<i style="width:${c.length ? k / c.length * 100 : 0}%"></i></button>`;
     }).join('')}</div>
-    ${nums.length > 15 ? `<button class="vc-more" data-v="more">${vcOpen ? '접기 ▴' : `${nums[15]}~${nums[nums.length - 1]}챕터 펼치기 ▾${hidden ? ` (${hidden}개 선택됨)` : ''}`}</button>` : ''}
+    ${!named && nums.length > 15 ? `<button class="vc-more" data-v="more">${vcOpen ? '접기 ▴' : `${nums[15]}~${nums[nums.length - 1]}챕터 펼치기 ▾${hidden ? ` (${hidden}개 선택됨)` : ''}`}</button>` : ''}
     <div class="vc-modes">
       <button data-v="order" aria-pressed="${!o.shuffle}">→ 순서대로</button>
       <button data-v="shuffle" aria-pressed="${o.shuffle}">🔀 섞기</button>
@@ -120,6 +130,7 @@ function vcRender() {
     </div>
     <button class="vc-start" data-v="start" ${n ? '' : 'disabled'}>${!sel.length ? '챕터를 고르세요' : !n ? '모르는 단어가 없어요' : `▶ ${label} 시작 (${o.unknownOnly ? '모르는 ' : ''}${n}단어)`}</button>
     ${ses && ses.i < ses.keys.length ? `<button class="vc-resume" data-v="resume">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${ses.keys.length}</button>` : ''}
+    ${vcReadBtn()}
     ${vcMsg ? `<p class="vc-msg" role="status">${vcEsc(vcMsg)}</p>` : ''}
     <button class="vc-del" data-v="del">이 단어장 파일 빼기</button>`;
 }
@@ -127,6 +138,7 @@ function vcClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.v, o = vcOpt();
   if (v === 'add') { document.getElementById('vcFile').click(); return; }
+  if (v === 'read') { if (vcReadSets().length) vcReadOpen(); else { vcMsg = '분야별 독해예문 md를 넣으면 시작할 수 있어요.'; vcRender(); document.getElementById('vcFile').click(); } return; }
   const tab = vcTab(); if (!tab) return;
   if (v === 'start') { const c = vcCards(tab, vcSel(tab)).filter(x => !o.unknownOnly || vcStatus(x) === 'l'); vcStart(c, tab.label, 1); return; }
   if (v === 'resume') { vcResume(); return; }
@@ -272,8 +284,8 @@ function vcClose() {
   vcRender();
 }
 const vcQuit = () => { if (history.state && history.state.vc) history.back(); else vcClose(); };
-addEventListener('popstate', () => vcClose());
-addEventListener('hashchange', () => vcClose());
+addEventListener('popstate', () => { vcClose(); vcReadClose(); });
+addEventListener('hashchange', () => { vcClose(); vcReadClose(); });
 
 function vcDraw(enter) {
   const el = document.getElementById('vcStudy'), o = vcOpt(), total = vcS.keys.length;
@@ -411,10 +423,125 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 
+// ---- 📖 독해 연습: 분야를 고르고 예문을 읽다가 모르는 단어를 눌러 '독해 담은 단어' 단어장에 담기
+const VC_MINE = '독해 담은 단어', VC_PAGE = 10;
+const vcReadSets = () => vcGet('yp-voc-read', []);
+const vcReadBtn = () => `<button class="vc-resume" data-v="read">📖 독해 연습하기</button>`;
+function vcParseRead(text) {   // '## 분야' 아래 '| 번호 | 단어 | 뜻 | 예문 | 해석 |' 표
+  const out = []; let cur = null, col = null;
+  for (const line of String(text).replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    const m = line.match(/^##+\s*(?:\d+[.)]\s*)?(.+)/);
+    if (m) { cur = { name: m[1].trim(), s: [] }; col = null; continue; }
+    if (!/^\s*\|/.test(line)) { col = null; continue; }
+    const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(x => x.replace(/\*\*/g, '').trim());
+    if (cells.includes('예문')) { col = ['단어', '뜻', '예문', '해석'].map(h => cells.indexOf(h)); continue; }
+    if (!col || cells.every(x => /^:?-{2,}:?$/.test(x))) continue;
+    const row = col.map(i => cells[i] || '');
+    if (!row[2]) continue;
+    if (!cur) cur = { name: '독해', s: [] };
+    if (!out.includes(cur)) out.push(cur);
+    cur.s.push(row);
+  }
+  return out;
+}
+function vcSaveRead(list) {
+  const all = vcReadSets();
+  list.forEach(f => { const i = all.findIndex(x => x.name === f.name); if (i >= 0) all[i] = f; else all.push(f); });
+  return vcPut('yp-voc-read', all) ? list.reduce((a, f) => a + f.s.length, 0) : 0;
+}
+
+let vcR = null;   // {f: 분야 번호, ko: 해석 펼친 문장들, pick: 누른 단어}
+const vcReadPos = () => Object.assign({ f: '', p: {} }, vcGet('yp-voc-read-pos', {}));
+const vcMine = () => vcSets().find(s => s.id === VC_MINE);
+const vcMineHas = w => { const m = vcMine(); return !!m && m.ch.some(c => c.w.some(x => x[0].toLowerCase() === w.toLowerCase())); };
+function vcReadOpen() {
+  const all = vcReadSets(), pos = vcReadPos();
+  vcR = { f: Math.max(0, all.findIndex(x => x.name === pos.f)), ko: new Set(), pick: null };
+  let el = document.getElementById('vcRead');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'vcRead'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '독해 연습');
+    document.body.appendChild(el);
+    el.addEventListener('click', vcReadClick);
+    el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('vr-w')) { e.preventDefault(); e.target.click(); } });
+    ['touchstart', 'touchmove'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+    history.pushState({ vc: 1 }, '');
+  }
+  document.documentElement.classList.add('vc-lock');
+  vcReadDraw(true);
+}
+function vcReadClose() {
+  const el = document.getElementById('vcRead'); if (!el) return;
+  el.remove(); vcR = null;
+  document.documentElement.classList.remove('vc-lock');
+  vcRender();
+}
+// 예문 속 표제어는 색을 입힘 (lost the case ↔ lose a case처럼 모양이 조금 달라도)
+function vcReadWords(en, head, i) {
+  const keys = head.toLowerCase().split(/[^a-z']+/).filter(w => w.length > 2 && !['the', 'and', 'for'].includes(w));
+  const hit = w => keys.some(k => w === k || (k.length > 3 && w.startsWith(k.slice(0, Math.max(4, k.length - 2)))));
+  return en.split(/([A-Za-z]+(?:['’\-][A-Za-z]+)*)/).map((t, j) => j % 2
+    ? `<span class="vr-w${hit(t.toLowerCase()) ? ' key' : ''}" role="button" tabindex="0" data-i="${i}">${vcEsc(t)}</span>` : vcEsc(t)).join('');
+}
+function vcReadDraw(top) {
+  const el = document.getElementById('vcRead'), all = vcReadSets(), f = all[vcR.f], pos = vcReadPos();
+  const pages = Math.ceil(f.s.length / VC_PAGE), p = Math.min(pos.p[f.name] || 0, pages - 1);
+  const y = top ? 0 : el.querySelector('.vr-list').scrollTop, x = el.querySelector('.vr-fields');
+  const fx = x ? x.scrollLeft : 0, n = vcMine() ? vcCount(vcMine()) : 0, k = vcR.pick;
+  el.innerHTML = `
+    <div class="vs-top"><button data-v="close" aria-label="닫기">✕</button><b>${p * VC_PAGE + 1}~${Math.min(f.s.length, (p + 1) * VC_PAGE)} / ${f.s.length}</b><span><small>담은 단어 ${n}</small></span></div>
+    <div class="vr-fields" role="group" aria-label="분야">${all.map((x, i) => `<button data-v="field" data-i="${i}" aria-pressed="${i === vcR.f}">${vcEsc(x.name)}</button>`).join('')}</div>
+    <ol class="vr-list">${f.s.slice(p * VC_PAGE, (p + 1) * VC_PAGE).map((s, j) => {
+      const i = p * VC_PAGE + j, open = vcR.ko.has(i);
+      return `<li><p lang="en"><small>${i + 1}</small>${vcReadWords(s[2], s[0], i)}</p><button class="vr-ko" data-v="ko" data-i="${i}" aria-expanded="${open}">${open ? vcEsc(s[3]) : '해석 보기'}</button></li>`;
+    }).join('')}
+      <li class="vr-nav"><button data-v="prev" ${p ? '' : 'disabled'}>‹ 이전</button><span>${p + 1} / ${pages}</span><button data-v="next" ${p < pages - 1 ? '' : 'disabled'}>다음 ›</button></li>
+    </ol>
+    ${k ? `<div class="vr-pick" role="status"><div><b>${vcEsc(k.w)}</b><span>${vcEsc(k.d || '뜻은 예문 해석으로 담겨요')}</span></div>
+      <button data-v="save">${vcMineHas(k.w) ? '빼기' : '+ 단어장에 담기'}</button></div>` : '<p class="vs-help">모르는 단어를 누르면 단어장에 담을 수 있어요</p>'}`;
+  el.querySelector('.vr-list').scrollTop = y;
+  el.querySelector('.vr-fields').scrollLeft = fx;
+}
+// 누른 단어의 뜻: 그 문장의 표제어 → 넣어 둔 단어장에서 같은 단어(복수형 s는 떼고도 찾음)
+function vcReadFind(el) {
+  const s = vcReadSets()[vcR.f].s[+el.dataset.i], w = el.textContent, low = w.toLowerCase();
+  if (el.classList.contains('key')) return { w: s[0], d: s[1], ko: s[3] };
+  for (const t of [low, low.replace(/s$/, ''), low.replace(/es$/, '')]) {
+    for (const set of vcSets()) for (const c of set.ch) { const hit = c.w.find(x => x[0].toLowerCase() === t); if (hit) return { w: hit[0], d: hit[1], ko: s[3] }; }
+  }
+  return { w: low, d: '', ko: s[3] };
+}
+function vcReadSave() {
+  const k = vcR.pick, sets = vcSets(), name = vcReadSets()[vcR.f].name;
+  let m = sets.find(s => s.id === VC_MINE);
+  if (!m) sets.push(m = { id: VC_MINE, name: VC_MINE, ch: [] });
+  if (vcMineHas(k.w)) m.ch.forEach(c => c.w = c.w.filter(x => x[0].toLowerCase() !== k.w.toLowerCase()));
+  else {
+    let c = m.ch.find(c => c.t === name);
+    if (!c) m.ch.push(c = { n: Math.max(0, ...m.ch.map(c => c.n)) + 1, t: name, w: [] });
+    const w = [k.w, k.d || `예문: ${k.ko}`];
+    c.w.push(w); vcMark({ s: VC_MINE, k: vcKey(w) }, 'l');   // 담은 단어는 '학습 중'부터
+  }
+  m.ch = m.ch.filter(c => c.w.length);
+  if (!vcPut('yp-voc-sets', m.ch.length ? sets : sets.filter(s => s !== m))) alert('저장 공간이 모자라 담지 못했어요.');
+}
+function vcReadClick(e) {
+  const b = e.target.closest('button, .vr-w'); if (!b) return;
+  const v = b.dataset.v, all = vcReadSets(), pos = vcReadPos(), name = all[vcR.f].name;
+  if (v === 'close') { if (history.state && history.state.vc) history.back(); else vcReadClose(); return; }
+  if (b.classList.contains('vr-w')) { vcR.pick = vcReadFind(b); vcReadDraw(); return; }
+  if (v === 'ko') { const i = +b.dataset.i; vcR.ko.has(i) ? vcR.ko.delete(i) : vcR.ko.add(i); vcReadDraw(); return; }
+  if (v === 'save') { vcReadSave(); vcReadDraw(); return; }
+  if (v === 'field') { vcR.f = +b.dataset.i; pos.f = all[vcR.f].name; }
+  else { pos.f = name; pos.p[name] = Math.max(0, (pos.p[name] || 0) + (v === 'next' ? 1 : -1)); }
+  vcR.ko.clear(); vcR.pick = null;
+  vcPut('yp-voc-read-pos', pos);
+  vcReadDraw(true);
+}
+
 // ---- 기존 학습기 어휘에 단어장별 '○○ 출제' 표시만 (MD33000 두 파일은 'MD33000 출제' 하나) (요약표 첫 칸·규칙 카드 제목이 표제어와 똑같을 때)
 function vcSources() {   // 단어 → 그 단어가 들어 있는 단어장 이름들
   const m = new Map();
-  vcSets().forEach(s => { const name = vcIsMD(s) ? 'MD33000' : s.name; s.ch.forEach(c => c.w.forEach(w => { const k = w[0].toLowerCase(); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(name); })); });
+  vcSets().filter(s => s.id !== VC_MINE).forEach(s => { const name = vcIsMD(s) ? 'MD33000' : s.name; s.ch.forEach(c => c.w.forEach(w => { const k = w[0].toLowerCase(); if (!m.has(k)) m.set(k, new Set()); m.get(k).add(name); })); });
   return m;
 }
 function vcMarkQuiz() {
