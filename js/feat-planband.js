@@ -126,7 +126,7 @@
         note = top ? `하루 평균은 <b>${top.w}요일</b>이 가장 길어요(${hm(top.v)}).` : '';
       } else if (prTab === 'sj') {
         const tot = p.subjects.reduce((a, x) => a + x.minutes, 0) || 1, m2 = Math.max(1, ...p.subjects.map(x => x.minutes));
-        body = p.subjects.map(x => row(`<i class="dot" style="background:${subjectColor(x.subject)}"></i>${esc(x.subject)}`, `<div class="pr-one" style="width:${x.minutes / m2 * 100}%;background:${subjectColor(x.subject)}"></div>`, `${hm(x.minutes)} <small>${Math.round(x.minutes / tot * 100)}%</small>`, 's' + x.subject, subjDaily(x.subject, p))).join('') || '<p class="mute">기록이 없어요</p>';
+        body = p.subjects.map(x => row(`<i class="dot" style="background:${subjectColor(x.subject)}"></i>${esc(x.subject)} <small>${x.days}일</small>`, `<div class="pr-one" style="width:${x.minutes / m2 * 100}%;background:${subjectColor(x.subject)}"></div>`, `${hm(x.minutes)} <small>${Math.round(x.minutes / tot * 100)}%</small>`, 's' + x.subject, subjDaily(x.subject, p))).join('') || '<p class="mute">기록이 없어요</p>';
       } else {
         const hrs = p.hours, mx = Math.max(1, ...hrs), order = [...Array(24)].map((_, i) => (i + DAY_START) % 24).filter(h => hrs[h] > 0), top = order.slice().sort((a, b) => hrs[b] - hrs[a])[0];
         body = order.map(h => row(ampm(h), `<div class="pr-one" style="width:${hrs[h] / mx * 100}%;background:var(--blue)"></div>`, hm(hrs[h]), 'h' + h, null)).join('') || '<p class="mute">기록이 없어요</p>';

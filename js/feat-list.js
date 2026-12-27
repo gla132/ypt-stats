@@ -114,6 +114,7 @@ function lsBookPaint() {
     if (b.dataset.go) mnGo(b.dataset.go); else if ('units' in b.dataset) lsUnitSheet();
   });
   stat.addEventListener('click', lsStatClick);
+  subj.classList.add('t5-gone');   // 12-27 📊 한눈에 › 공부 분석 › 과목별과 합침 (계산용 요소는 남김)
   subj.innerHTML = '<div class="ls-h">과목별</div><div class="ls-card"></div>';
   const rows = document.getElementById('subjRows');
   if (rows) {   // 과목별은 차트 카드 밖 목록으로 (누르면 그 과목만 일별로 — 그대로)
