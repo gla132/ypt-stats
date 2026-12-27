@@ -36,7 +36,7 @@ function hpVocNext(tab) {
   const nums = vcChapters(tab); if (!nums.length) return null;
   const rec = hpVocStore()[tab.id];
   let last = rec && rec.last ? rec.last.filter(n => nums.includes(n)) : [], size = rec && rec.size || 0;
-  if (!last.length) {   // 이 기능 전에 다 넘긴 챕터(모든 단어에 알아요·학습 중이 있음)도 회독한 것으로
+  if (!last.length) {   // 이 기능 전에 다 넘긴 챕터(모든 단어에 아는·모르는 기록이 있음)도 회독한 것으로
     const full = nums.filter(n => vcCards(tab, [n]).every(c => vcStatus(c)));
     if (!full.length) return null;
     last = full; size = Math.max(1, Math.min(vcSel(tab).length, full.length));
