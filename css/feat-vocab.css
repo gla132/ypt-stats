@@ -4,9 +4,8 @@
 .vc-tabs button { flex: 1 0 auto; min-height: 40px; border: 0; border-radius: 11px; background: none; padding: 0 10px; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .vc-tabs button small { font-size: 12px; font-weight: 600; opacity: .75; }
 .vc-tabs button[aria-pressed="true"] { background: var(--blue); color: #fff; }
-.vc .vc-switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: none; font-size: 14px; font-weight: 700; }
-.vc-switch i, .vs-menu i { flex: none; width: 40px; height: 24px; border-radius: 99px; background: var(--sw); position: relative; }
-.vc-switch i::after, .vs-menu i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: left .15s; }
+.vs-menu i { flex: none; width: 40px; height: 24px; border-radius: 99px; background: var(--sw); position: relative; }
+.vs-menu i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: left .15s; }
 [aria-checked="true"] > i { background: var(--blue); }
 [aria-checked="true"] > i::after { left: 19px; }
 .vc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 8px; }
