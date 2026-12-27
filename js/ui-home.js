@@ -153,7 +153,7 @@ const HC_ROWS = [
   ['cheer', '💬 응원 문구', b => b.querySelector(':scope > .hc-cheer')],
 ];
 let hcEdit = false;
-const hcOrder = () => { const o = (SET.hcOrder || []).filter(k => HC_ROWS.some(r => r[0] === k)); HC_ROWS.forEach(r => { if (!o.includes(r[0])) o.push(r[0]); }); return o; };
+const hcOrder = () => { const o = (SET.hcOrder || []).filter(k => HC_ROWS.some(r => r[0] === k)); HC_ROWS.forEach(r => { if (!o.includes(r[0])) r[3] ? o.unshift(r[0]) : o.push(r[0]); }); return o; };
 const hcHide = () => SET.hcHide || [];
 function hcArrange() {
   const box = $('homeBody'), hc = $('homeCard'); if (!box || !hc) return;
