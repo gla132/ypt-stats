@@ -28,7 +28,7 @@ for k, v in E['w'].items():
         ok = any(lcs(root[:len(root) - i], v['s']) >= 3 for i in (0, 1, 2))
     else: ok = v['s'] in known and len(v['s']) >= 3
     e = cur['w'].setdefault(k, {})
-    if not ok or 'p' in e: continue
+    if 'GCIDE' in v.get('src', '') or not ok or 'p' in e: continue   # GPL 사전(GCIDE) 출처는 쓰지 않음
     e.update(p=v['p'], k=v['k'], s=v['s'])
     if r: e['r'] = r
     n_p += 1
