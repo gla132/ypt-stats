@@ -6,7 +6,7 @@
   const hv = document.getElementById('hourView'), btn = document.getElementById('hvBtn'), strip = document.getElementById('strip');
   if (!hv || !btn || !strip) return;
   // 한 띠로 합침: 기존 실제 띠(#strip) 바로 위에 계획 줄만 얹음. 큰 격자 없음
-  strip.insertAdjacentHTML('beforebegin', '<div class="pb-lbl"><span>계획</span><span>실제</span></div><div class="pb-plan" id="pbPlan"></div>');
+  strip.insertAdjacentHTML('beforebegin', '<div class="pb-l">계획</div><div class="pb-plan" id="pbPlan"></div><div class="pb-l">실제</div>');
   hv.insertAdjacentHTML('beforebegin', '<div id="pbBox" class="pb" hidden></div>');
   const box = document.getElementById('pbBox'), plan = document.getElementById('pbPlan');
   let last = null, paint = false, tool = null, cells = null;

@@ -6,13 +6,13 @@
 .pb-nav:disabled { opacity: .35; }
 .pb-paint { margin-left: auto; min-height: 36px; padding: 0 12px; background: var(--track); border: 0; border-radius: 18px; color: var(--blue); font: inherit; font-size: 13px; cursor: pointer; }
 .pb-paint.on { background: var(--blue); color: #fff; }
-.pb-lbl { display: flex; justify-content: space-between; margin: 12px 0 -10px; color: var(--mute); font-size: 10px; position: relative; z-index: 1; padding: 0 2px; pointer-events: none; }
-.pb-plan { position: relative; height: 14px; margin: 12px 0 3px; background: var(--track); border-radius: 6px; overflow: hidden; }
-.pb-plan.paint { height: 28px; outline: 2px dashed var(--blue); outline-offset: 1px; touch-action: none; cursor: crosshair; }
+.pb-l { text-align: left; margin: 10px 0 4px; color: var(--mute); font-size: 11.5px; font-weight: 600; }
+.pb-plan { position: relative; height: 24px; margin: 0 0 6px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.pb-plan + .pb-l + .strip { margin: 0 0 4px; height: 24px; }
+.pb-plan.paint { height: 34px; outline: 2px dashed var(--blue); outline-offset: 1px; touch-action: none; cursor: crosshair; }
 .pb-plan i { position: absolute; top: 0; bottom: 0; opacity: .75; }
 .pb-plan em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; color: var(--mute); }
 .pb-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: .55; text-decoration: none; }
-.pb-plan + .strip { margin-top: 0; }
 .pb-sum { margin: 6px 0 2px; font-size: 12.5px; }
 .pb-msg { min-height: 0; margin: 0; font-size: 11px; }
 .pb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
