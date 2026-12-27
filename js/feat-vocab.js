@@ -11,7 +11,7 @@ const vcEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 let vcBase = null, vcBaseRead = [], vcLoadFail = false;   // 앱에 든 단어장·예문 (vcLoad)
 const vcStored = () => vcGet('yp-voc-sets', []);
 const vcSets = () => [...(vcBase || []), ...vcStored().filter(s => s.id === VC_MINE)];
-const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
+const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, size: 'm', back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
 const vcSetOpt = o => vcPut('yp-voc-opt', Object.assign(vcOpt(), o));
 let vcSt = vcGet('yp-voc-st', {});
 const vcKey = w => w[0] + '|' + w[1];
@@ -318,7 +318,7 @@ function vcDrag(body) {
 }
 
 // ---- 학습 화면 (퀴즐렛 모양: 카드 하나 + 밀기, 오른쪽 아는 단어 · 왼쪽 모르는 단어)
-let vcS = null, vcBusy = false;
+let vcS = null;
 const vcShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const vcId = c => c.s + '\u0001' + c.k;
 function vcStart(cards, title, round, first) {
@@ -351,14 +351,14 @@ function vcShowStudy() {
     vcSwipe(el);
     history.pushState({ vc: 1 }, '');   // 폰 뒤로 가기 = 카드 닫기
   }
-  vcS.m = vcIndex(); vcBusy = false;
+  vcS.m = vcIndex();
   document.documentElement.classList.add('vc-lock');
   vcDraw();
 }
 function vcClose() {
   vcStop();
   const el = document.getElementById('vcStudy'); if (!el) return;
-  el.remove(); vcS = null; vcBusy = false; vxStop();
+  el.remove(); vcS = null; vxStop();
   document.documentElement.classList.remove('vc-lock');
   vcRender();
 }
@@ -382,26 +382,42 @@ function vcDraw(enter) {
   const got = vcS.keys.slice(0, vcS.i).map(k => vcStatus(vcS.m.get(k)));
   const nl = got.filter(x => x === 'l').length, nk = got.filter(x => x === 'k').length;
   const c = vcS.m.get(vcS.keys[vcS.i]), front = o.back ? c.d : c.t, back = o.back ? c.t : c.d, star = vcStarred(c);
-  const word = t => `<span class="vs-word${t.length > 14 ? ' long' : ''}">${vcEsc(t)}</span>`;
+  const word = t => `<span class="vs-word">${vcEsc(t)}</span>`;
   el.innerHTML = `
     <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.i + 1} / ${total}</b>
       <button data-v="menu" aria-label="설정" aria-expanded="false">${VC_ICON.gear}</button></div>
-    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button></div>
+    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button><div class="vs-size" role="group" aria-label="글씨 크기"><span>글씨 크기</span>${Object.entries(VC_SIZES).map(([k, x]) => `<button data-v="size" data-s="${k}" aria-pressed="${o.size === k}">${x[0]}</button>`).join('')}</div></div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
     <div class="vs-count"><span class="l" aria-label="모르는 단어 수 ${nl}">${nl}</span><span class="k" aria-label="아는 단어 수 ${nk}">${nk}</span></div>
     <div class="vs-stage">
-      <div class="vs-card${enter ? ' in' : ''}">
+      ${vcS.i + 1 < total ? '<div class="vs-under" aria-hidden="true"></div>' : ''}
+      <div class="vs-card">
         <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back">${word(back)}</div></div>
         <button class="vs-say" data-v="say" aria-label="발음 듣기">${VC_ICON.say}</button>
         <button class="vs-star" data-v="star" aria-label="별표" aria-pressed="${star}">${VC_ICON.star}</button>
       </div>
     </div>
     <div class="vs-btns"><button data-v="undo" aria-label="되돌리기" ${vcS.hist.length ? '' : 'disabled'}>${VC_ICON.undo}</button><button data-v="play" aria-label="${vcPlaying ? '자동 넘기기 멈춤' : '자동 넘기기 (넘어간 단어는 모르는 단어로)'}">${vcPlaying ? VC_ICON.pause : VC_ICON.play}</button></div>`;
+  vcFit();
+  if (enter) vcAnim(el.querySelector('.vs-card'), [{ transform: 'scale(.95)' }, { transform: 'none' }], 180);
   vcTick();
   vxWarm(vcS.keys.slice(vcS.i, vcS.i + 4).map(k => vcS.m.get(k).t)).then(() => { if (o.voice && vcS && vcS.m.get(vcS.keys[vcS.i]) === c) vcSayCard(); });
 }
+// 글씨 크기: 보통 = 퀴즐렛과 같은 30px. 긴 단어·뜻은 카드 안에 들어올 때까지 줄임
+const VC_SIZES = { s: ['작게', 25], m: ['보통', 30], l: ['크게', 37] };
+function vcFit() {
+  const base = (VC_SIZES[vcOpt().size] || VC_SIZES.m)[1];
+  document.querySelectorAll('#vcStudy .vs-stage .vs-word').forEach(w => {
+    const face = w.parentNode, max = face.clientHeight - 128;
+    let n = base; w.style.overflowWrap = 'normal'; w.style.fontSize = n + 'px';
+    while (n > 16 && (w.scrollWidth > w.clientWidth || w.offsetHeight > max)) w.style.fontSize = --n + 'px';
+    w.style.overflowWrap = '';   // 16px에서도 넘치면 글자 중간에서 줄바꿈
+  });
+}
+addEventListener('resize', () => { if (vcS) vcFit(); });
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (vcS) vcFit(); });
 function vcSayCard() {   // 지금 보이는 면을 읽음: 단어면 영어, 뜻이면 한국어
-  const el = document.querySelector('#vcStudy .vs-card'); if (!el) return;
+  const el = document.querySelector(VC_CARD); if (!el) return;
   const flipped = el.classList.contains('flip');
   vxSay(vcS.m.get(vcS.keys[vcS.i]), flipped !== vcOpt().back ? 'ko' : 'en');
 }
@@ -426,7 +442,7 @@ function vcTick(held = 0) {
     // 읽는 중이면 다 읽고 넘어감 (최대 8초 더)
     const talking = vcOpt().voice && (!vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking));
     if (talking && held < 20) { vcTick(held + 1); return; }
-    const card = document.querySelector('#vcStudy .vs-card'); if (!card) return;
+    const card = document.querySelector(VC_CARD); if (!card) return;
     if (card.classList.contains('flip')) { vcMove(-1); return; }
     card.classList.add('flip'); if (vcOpt().voice) vcSayCard(); vcTick();
   }, held ? 400 : VC_WAIT);
@@ -446,30 +462,48 @@ function vcPlay() {
   vcTick();
 }
 addEventListener('visibilitychange', () => { if (document.hidden) vcStop(); });   // 화면을 끄거나 나가면 멈춤
-function vcMove(dir) {   // dir 1 = 오른쪽(아는 단어), -1 = 왼쪽(모르는 단어)
-  if (vcBusy || !vcS || vcS.i >= vcS.keys.length) return;
+// ---- 카드 움직임. 넘긴 카드는 복사본(.vs-ghost)이 날아가고, 다음 카드는 기다리지 않고 바로 잡을 수 있음
+const VC_CARD = '#vcStudy .vs-stage > .vs-card';
+const vcStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const vcAnim = (el, frames, ms, easing = 'cubic-bezier(.2,.8,.3,1)') => el && !vcStill() && el.animate ? el.animate(frames, { duration: ms, easing }) : null;
+const vcSide = dir => `translate(${dir * (innerWidth / 2 + 260)}px, 40px) rotate(${dir * 18}deg)`;
+function vcGhost(card, dir, speed) {   // speed: 손가락이 놓일 때 속도(px/ms), 단추·자동은 0
+  const from = card.style.transform || 'none';
+  card.style.transition = 'none'; card.style.transform = 'none';
+  const r = card.getBoundingClientRect();
+  const g = card.cloneNode(true);
+  g.classList.add('vs-ghost'); g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  const to = vcStill() ? { opacity: 0 } : { transform: vcSide(dir) };
+  const ms = vcStill() ? 120 : speed ? Math.round(Math.max(200, Math.min(340, 420 / Math.max(1, speed)))) : 340;
+  return () => {   // 새 화면을 그린 뒤에 붙임
+    const root = document.getElementById('vcStudy'); if (!root || !g.animate) return;
+    root.appendChild(g);
+    const a = g.animate([vcStill() ? { opacity: 1 } : { transform: from }, to], { duration: ms, easing: speed ? 'cubic-bezier(.25,.6,.5,1)' : 'cubic-bezier(.45,0,.7,.6)', fill: 'forwards' });
+    a.onfinish = a.oncancel = () => g.remove();
+  };
+}
+function vcMove(dir, speed = 0) {   // dir 1 = 오른쪽(아는 단어), -1 = 왼쪽(모르는 단어)
+  if (!vcS || vcS.i >= vcS.keys.length) return;
   clearTimeout(vcTimer);
-  const card = document.querySelector('#vcStudy .vs-card');
-  vcBusy = true;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  card.style.transition = 'transform .25s ease-in, opacity .25s';
-  card.style.opacity = '0';
-  if (!still) card.style.transform = `translateX(${dir * 115}%) rotate(${dir * 12}deg)`;
-  setTimeout(() => {
-    if (!vcS) return;
-    const c = vcS.m.get(vcS.keys[vcS.i]);
-    vcS.hist.push({ k: vcId(c), prev: vcStatus(c) || '', i: vcS.i });
-    vcMark(c, dir === 1 ? 'k' : 'l');
-    vcS.i++;
-    vcSave(); vcBusy = false; vcDraw(true);
-  }, still ? 120 : 230);
+  const card = document.querySelector(VC_CARD); if (!card) return;
+  const fly = vcGhost(card, dir, speed);
+  const c = vcS.m.get(vcS.keys[vcS.i]);
+  vcS.hist.push({ k: vcId(c), prev: vcStatus(c) || '', i: vcS.i, dir });
+  vcMark(c, dir === 1 ? 'k' : 'l');
+  vcS.i++;
+  vcSave(); vcDraw(true); fly();
 }
 function vcUndo() {
-  if (vcBusy) return;
   vcStop();
   const h = vcS.hist.pop(); if (!h) return;
-  vcMark(vcS.m.get(h.k), h.prev); vcS.i = h.i;
-  vcSave(); vcDraw(true);
+  const card = vcS.m.get(h.k), dir = h.dir || (vcStatus(card) === 'k' ? 1 : -1);
+  document.querySelectorAll('#vcStudy .vs-ghost').forEach(g => g.remove());
+  vcMark(card, h.prev); vcS.i = h.i;
+  vcSave(); vcDraw();
+  // 넘어갔던 쪽에서 카드가 되돌아옴
+  const el = document.querySelector(VC_CARD);
+  vcAnim(el, [{ transform: vcSide(dir) }, { transform: 'none' }], 380, 'cubic-bezier(.2,.85,.3,1.08)');
 }
 function vcToggleShuffle() {   // 남은 카드만 섞거나 원래 순서로
   const on = !vcOpt().shuffle; vcSetOpt({ shuffle: on });
@@ -485,6 +519,7 @@ function vcStudyClick(e) {
   else if (v === 'star') { const c = vcS.m.get(vcS.keys[vcS.i]); vcStar(c); b.setAttribute('aria-pressed', vcStarred(c)); }
   else if (v === 'undo') vcUndo();
   else if (v === 'shuffle') vcToggleShuffle();
+  else if (v === 'size') { vcSetOpt({ size: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); vcFit(); }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
   else if (v === 'back' || v === 'voice') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
   else if (v === 'say') { vxUnlock(); vcSayCard(); }
@@ -498,39 +533,47 @@ function vcStudyClick(e) {
     vcStart(c, vcS.title, 1);
   }
 }
-function vcFlip() { const c = document.querySelector('#vcStudy .vs-card'); if (c && !vcBusy) { c.classList.toggle('flip'); if (vcOpt().voice) vcSayCard(); } }
+function vcFlip() { const c = document.querySelector(VC_CARD); if (c) { c.classList.toggle('flip'); if (vcOpt().voice) vcSayCard(); } }
 function vcSpring(card) {
-  card.style.transition = 'transform .2s ease-out, opacity .2s'; card.style.transform = ''; card.style.opacity = ''; card.style.boxShadow = '';
+  card.style.transition = 'transform .35s cubic-bezier(.2,1.35,.4,1), box-shadow .2s'; card.style.transform = ''; card.style.boxShadow = '';
+  const u = card.parentNode.querySelector('.vs-under');
+  if (u) { u.style.transition = 'transform .25s ease-out'; u.style.transform = ''; }
 }
-// 밀기: 카드 둘레 어디서 시작해도 됨. 너비의 30% 이상, 또는 빠르게(0.5px/ms) 40px 이상이면 확정, 8px 미만은 누름(뒤집기)
+// 밀기: 카드 둘레 어디서 시작해도 됨. 너비의 28% 이상, 또는 빠르게(0.4px/ms) 30px 이상이면 확정, 8px 미만은 누름(뒤집기)
 function vcSwipe(root) {
   let d = null;
   root.addEventListener('pointerdown', e => {
-    if (d || vcBusy || e.button || !e.target.closest('.vs-stage') || e.target.closest('button')) return;
-    const card = root.querySelector('.vs-card'); if (!card) return;
-    d = { id: e.pointerId, card, x0: e.clientX, y0: e.clientY, dx: 0, moved: false, trail: [[e.timeStamp, e.clientX]], onCard: !!e.target.closest('.vs-card') };
+    if (d || e.button || !e.target.closest('.vs-stage') || e.target.closest('button')) return;
+    const card = root.querySelector('.vs-stage > .vs-card'); if (!card) return;
+    if (card.getAnimations) card.getAnimations().forEach(a => a.cancel());   // 들어오는 중에도 바로 잡힘
+    d = { id: e.pointerId, card, under: root.querySelector('.vs-under'), x0: e.clientX, y0: e.clientY, dx: 0, moved: false, trail: [[e.timeStamp, e.clientX]], onCard: !!e.target.closest('.vs-card') };
     try { root.setPointerCapture(e.pointerId); } catch (x) {}
     clearTimeout(vcTimer);   // 손가락을 대고 있는 동안은 자동으로 안 넘어감
-    card.style.transition = 'none';
+    card.style.transition = 'none'; if (d.under) d.under.style.transition = 'none';
   });
   root.addEventListener('pointermove', e => {
     if (!d || e.pointerId !== d.id) return;
     d.dx = e.clientX - d.x0;
-    if (!d.moved && Math.hypot(d.dx, e.clientY - d.y0) < 8) return;
+    const dy = e.clientY - d.y0;
+    if (!d.moved && Math.hypot(d.dx, dy) < 8) return;
     d.moved = true;
-    d.trail.push([e.timeStamp, e.clientX]); if (d.trail.length > 6) d.trail.shift();
-    const p = Math.min(1, Math.abs(d.dx) / (d.card.offsetWidth * .3)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    d.card.style.transform = `translateX(${d.dx}px)${still ? '' : ` rotate(${Math.max(-12, Math.min(12, d.dx / 18))}deg)`}`;
+    d.trail.push([e.timeStamp, e.clientX]); while (d.trail.length > 2 && e.timeStamp - d.trail[0][0] > 90) d.trail.shift();
+    const p = Math.min(1, Math.abs(d.dx) / (d.card.offsetWidth * .28));
+    // 카드가 손가락을 따라오며 살짝 기움
+    d.card.style.transform = vcStill() ? `translateX(${d.dx}px)` : `translate(${d.dx}px, ${dy * .25}px) rotate(${Math.max(-15, Math.min(15, d.dx / 20))}deg)`;
+    if (d.under) d.under.style.transform = `scale(${.95 + p * .05})`;
     const right = d.dx > 0;
     d.card.style.boxShadow = `0 0 0 ${2 + p * 2}px color-mix(in srgb, ${right ? '#3ccf8e' : '#ff9a3d'} ${Math.round(p * 100)}%, transparent)`;
   });
   const up = e => {
     if (!d || e.pointerId !== d.id) return;
     const x = d; d = null;
+    if (!x.card.isConnected) return;   // 그 사이 키보드·자동으로 넘어감
     if (e.type === 'pointercancel') { vcSpring(x.card); vcTick(); return; }
     if (!x.moved) { vcSpring(x.card); if (x.onCard) { vcStop(); vcFlip(); } return; }
     const [t0, x0] = x.trail[0], v = (e.clientX - x0) / Math.max(1, e.timeStamp - t0), adx = Math.abs(x.dx);
-    if (adx >= x.card.offsetWidth * .3 || (Math.abs(v) >= .5 && adx >= 40 && Math.sign(v) === Math.sign(x.dx))) vcMove(Math.sign(x.dx));
+    const back = Math.abs(v) >= .3 && Math.sign(v) !== Math.sign(x.dx);   // 되돌려 놓으려고 반대로 튕김
+    if (!back && (adx >= x.card.offsetWidth * .28 || (Math.abs(v) >= .4 && adx >= 30))) vcMove(Math.sign(x.dx), Math.max(Math.abs(v), 1.01));
     else { vcSpring(x.card); vcTick(); }
   };
   root.addEventListener('pointerup', up);
@@ -541,8 +584,8 @@ addEventListener('keydown', e => {
   const k = e.key;
   if (k === 'Escape') vcQuit();
   else if (k === ' ' || (k === 'Enter' && e.target.classList.contains('vs-inner'))) { if (k === ' ' && e.target.tagName === 'BUTTON') return; vcStop(); vcFlip(); }
-  else if (k === 'ArrowRight') vcMove(1);
-  else if (k === 'ArrowLeft') vcMove(-1);
+  else if (k === 'ArrowRight') { if (!e.repeat) vcMove(1); }
+  else if (k === 'ArrowLeft') { if (!e.repeat) vcMove(-1); }
   else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') vcUndo();
   else return;
   e.preventDefault();
