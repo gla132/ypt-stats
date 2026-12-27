@@ -79,6 +79,8 @@ CH = {1:['abs','ab'],2:['ab','ac','a'],3:['ad'],4:['af','ag','al','ad'],5:['an',
  40:['super','sur'],41:['un'],42:['under','un'],43:['ante','anti','ana','apo','an'],44:['eu','extra','for'],45:['multi','neo','non','omni','pan']}
 FORM = {'abs':'ab','a_not':'a_not'}
 # 어근: 철자 → 뜻 (접두어 뒤 줄기가 이 철자로 시작하면 풀이)
+# 철자만 겹치고 실제 어원이 다른 단어(12-27 검수): 어근 풀이를 붙이지 않음
+BAD_ROOT = set('embellish overcast occidental concur recur indomitable inherit belated dilate reluctant administer eminent imminent prominent reminiscent undermine commonplace denote compact impact proportional preposterous reprimand compunction expunge abridge override disciple disentangle absolve console consolidate insolent insolvent obsolete resolute consummate contingent extinct devastate reverence sever abstruse befall deliberate anomalous'.split())
 ROOTS = {
  'dict':'말하다','dic':'말하다','duc':'이끌다','duct':'이끌다','ven':'오다','vent':'오다','vert':'돌리다','vers':'돌리다','ject':'던지다',
  'pos':'놓다','pon':'놓다','tend':'뻗다','tens':'뻗다','tain':'잡다','ten':'잡다','tin':'잡다','ced':'가다','ceed':'가다','cess':'가다',
@@ -143,7 +145,7 @@ def main():
                     r = root_of(stem)
                     # 라틴계 접두어는 어근을 알거나 줄기가 단어장에 있는 단어일 때만 분해 (엉터리 분해 방지)
                     if ch['n'] not in GERMANIC and not r and not (stem in allw or stem + 'e' in allw or stem.rstrip('e') in allw): continue
-                    if r: e['r'] = [r, ROOTS[r]]
+                    if r and word not in BAD_ROOT: e['r'] = [r, ROOTS[r]]
                     out.setdefault(word, e)
                     break
     # 동의어: 같은 한글 뜻 조각

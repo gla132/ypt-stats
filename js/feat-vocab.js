@@ -425,7 +425,12 @@ const VC_ICON = {
 let vcEt = null, vcEtLoading = false;
 function vcEtLoad() {
   if (vcEt || vcEtLoading) return; vcEtLoading = true;
-  fetch('vocab/etym.json').then(r => r.json()).then(d => { vcEt = d; vcEtLoading = false; if (vcS) vcDraw(); }).catch(() => { vcEtLoading = false; });
+  fetch('vocab/etym.json').then(r => r.json()).then(d => { vcEt = d; vcEtLoading = false; if (vcS) vcRedraw(); }).catch(() => { vcEtLoading = false; });
+}
+function vcRedraw() {   // 설정 메뉴가 열려 있으면 다시 그려도 열어 둠
+  const open = !!document.querySelector('#vcStudy .vs-menu:not([hidden])'); vcDraw();
+  const m = open && document.querySelector('#vcStudy .vs-menu');
+  if (m) { m.hidden = false; const b = document.querySelector('#vcStudy [data-v="menu"]'); if (b) b.setAttribute('aria-expanded', 'true'); }
 }
 function vcExtra(c, o) {
   if (!o.etym && !o.syn) return '';
@@ -438,8 +443,8 @@ function vcExtra(c, o) {
     h += `<div class="vs-et"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
       <p><b>${vcEsc(e.p)}-</b> ${vcEsc(pi[0])}</p>${e.r ? `<p><b>${vcEsc(e.r[0])}</b> ${vcEsc(e.r[1])}</p>` : ''}<p class="vs-tip">💡 ${vcEsc(pi[1])}</p></div>`;
   } else if (o.etym) h += '<div class="vs-et"><b>어원</b> <span class="vs-none">분해 정보 없음</span></div>';
-  if (o.syn && e.y) h += `<div class="vs-sy"><b>동의어</b> ${e.y.map(vcEsc).join(' · ')}</div>`;
-  else if (o.syn) h += '<div class="vs-sy"><b>동의어</b> <span class="vs-none">없음</span></div>';
+  if (o.syn && e.y) h += `<div class="vs-sy"><b>뜻이 비슷한 단어</b> ${e.y.map(vcEsc).join(' · ')}</div>`;
+  else if (o.syn) h += '<div class="vs-sy"><b>뜻이 비슷한 단어</b> <span class="vs-none">없음</span></div>';
   return `<div class="vs-extra">${h}</div>`;
 }
 function vcDraw(enter) {
