@@ -1,0 +1,2 @@
+.tk-took { display: block; margin-top: 3px; font-size: 12px; color: #7ee2a8; }
+html[data-theme=light] .tk-took { color: #1c7a47; }
