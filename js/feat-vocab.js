@@ -1,7 +1,7 @@
 // 📚 어휘 학습: 검수한 단어장이 앱에 들어 있음(vocab/words.json). 학습 › 영어 맨 위 카드 + 스와이프 낱말카드
 // - vocab/words.json {sets:[{id,name,ch:[{n,t?,w:[[단어,뜻]]}]}], read:[{name,s:[[단어,뜻,예문,해석]]}]} — 원본 md(프로젝트 english-learner/원본/14~20)를 검수해 만든 파일
 // - 저장: yp-voc-st {세트id:{'단어|뜻':'k'|'l'}} (k 알아요, l 학습 중) · yp-voc-sets 에는 '독해 담은 단어' 단어장만 · yp-voc-read-pos {f:분야,p:{분야:쪽}}
-//         yp-voc-opt {shuffle,unknownOnly,merge,sorting,back,tab,sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기)
+//         yp-voc-opt {shuffle,unknownOnly,sorting,back,tab,sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기)
 // - 기존 학습기 어휘(V1~V8)는 합치지 않고, 겹치는 표제어 옆에 '○○ 출제' 표시만 (vcMarkQuiz)
 
 const vcGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -10,7 +10,7 @@ const vcEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 let vcBase = null, vcBaseRead = [], vcLoadFail = false;   // 앱에 든 단어장·예문 (vcLoad)
 const vcStored = () => vcGet('yp-voc-sets', []);
 const vcSets = () => [...(vcBase || []), ...vcStored().filter(s => s.id === VC_MINE)];
-const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, merge: false, sorting: true, back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
+const vcOpt = () => Object.assign({ shuffle: false, unknownOnly: false, voice: true, sorting: true, back: false, tab: '', sel: {} }, vcGet('yp-voc-opt', {}));
 const vcSetOpt = o => vcPut('yp-voc-opt', Object.assign(vcOpt(), o));
 let vcSt = vcGet('yp-voc-st', {});
 const vcKey = w => w[0] + '|' + w[1];
@@ -33,12 +33,9 @@ async function vcLoad() {
 
 // ---- 탭(단어장)과 고른 챕터
 const vcIsMD = s => /^MD33000/i.test(s.name);
-// '한꺼번에' 스위치를 켜면 MD33000 파일들(빈출어+접두어)이 탭 하나로 묶임
+// 단어장 하나 = 탭 하나 (MD33000 빈출어와 접두어도 따로)
 function vcTabs() {
-  const sets = vcSets(), md = sets.filter(vcIsMD), merge = vcOpt().merge && md.length > 1;
-  const one = s => ({ id: s.id, label: s.name.replace(/^MD33000\s*/i, '') || s.name, sets: [s] });
-  if (!merge) return sets.map(one);
-  return [{ id: '*md', label: md.map(s => one(s).label).join(' + '), sets: md }, ...sets.filter(s => !vcIsMD(s)).map(one)];
+  return vcSets().map(s => ({ id: s.id, label: s.name.replace(/^MD33000\s*/i, '') || s.name, sets: [s] }));
 }
 function vcTab() { const tabs = vcTabs(), id = vcOpt().tab; return tabs.find(t => t.id === id) || tabs.find(t => t.sets.some(s => s.id === id)) || tabs[0]; }
 const vcChName = (tab, n) => { for (const s of tab.sets) { const c = s.ch.find(c => c.n === n); if (c && c.t) return c.t; } return ''; };
@@ -60,7 +57,7 @@ function vcRender() {
     return;
   }
   const sets = vcSets(), o = vcOpt();
-  const tabs = vcTabs(), tab = vcTab(), nums = vcChapters(tab), sel = vcSel(tab), md = sets.filter(vcIsMD);
+  const tabs = vcTabs(), tab = vcTab(), nums = vcChapters(tab), sel = vcSel(tab);
   const cards = vcCards(tab, sel), unknown = cards.filter(c => vcStatus(c) === 'l').length, n = o.unknownOnly ? unknown : cards.length;
   const named = nums.some(x => vcChName(tab, x));
   const shown = vcOpen || named || nums.length <= 15 ? nums : nums.slice(0, 15);
@@ -69,7 +66,6 @@ function vcRender() {
   const ses = vcGet('yp-voc-ses', null);
   box.innerHTML = `
     <div class="vc-tabs" role="group" aria-label="단어장">${tabs.map(t => `<button data-v="tab" data-id="${vcEsc(t.id)}" aria-pressed="${t.id === tab.id}">${vcEsc(t.label)} <small>${t.sets.reduce((a, s) => a + vcCount(s), 0)}</small></button>`).join('')}</div>
-    ${md.length > 1 ? `<button class="vc-switch" data-v="merge" role="switch" aria-checked="${o.merge}"><span>빈출어 + 접두어 한꺼번에 학습</span><i></i></button>` : ''}
     <div class="vc-row"><span class="vc-hint">눌러서 고르기 · 누른 채 끌면 여러 개</span><button class="vc-all" data-v="all">${sel.length === nums.length ? '선택 모두 풀기' : `전체 ${nums.length}챕터 선택`}</button></div>
     <div class="vc-grid${named ? ' named' : ''}">${shown.map(x => {
       const c = vcCards(tab, [x]), k = c.filter(w => vcStatus(w) === 'k').length;
@@ -106,7 +102,6 @@ function vcClick(e) {
     vcRender(); document.querySelector(`#vcBody .vc-ch[data-n="${x}"]`).focus(); return;
   }
   if (v === 'tab') { vcSetOpt({ tab: b.dataset.id }); vcOpen = false; }
-  if (v === 'merge') vcSetOpt({ merge: !o.merge, tab: !o.merge ? '*md' : vcSets().filter(vcIsMD)[0].id });
   if (v === 'all') { const nums = vcChapters(tab); vcSaveSel(tab, vcSel(tab).length === nums.length ? [] : nums); }
   if (v === 'more') vcOpen = !vcOpen;
   if (v === 'voice') { vcSetOpt({ voice: !o.voice }); if (o.voice) vxStop(); }
