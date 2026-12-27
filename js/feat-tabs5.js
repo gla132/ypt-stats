@@ -271,7 +271,7 @@ function t5CalBuild() {
     <div id="t5AddB" hidden></div>`);
   ['rmToeic', 'rmTerm'].forEach(x => { const c = el(x); if (c) { delete c.dataset.page; c.classList.add('t5-inner'); el('t5AddB').appendChild(c); } });
   el('t5AddB').insertAdjacentHTML('beforeend', `<div class="t5-addgo"><button type="button" class="btn" data-go="ddayCard">🎯 디데이 바꾸기 ›</button><button type="button" class="btn" data-go="secScore">📝 모의고사 점수 넣기 ›</button></div>`);
-  el('t5AddB').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go === 'ddayCard') { location.hash = ''; setTimeout(() => { if (typeof pgShowPlan === 'function') pgShowPlan(); }, 200); return; } t5SetSub('stats', 'learn'); t5Focus = b.dataset.go; if (location.hash === '#stats') { t5Apply('stats', true); t5Route(); } else location.hash = '#stats'; });
+  el('t5AddB').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go === 'ddayCard') { location.hash = ''; setTimeout(() => { if (typeof pgShowPlan === 'function') pgShowPlan(); }, 200); return; } t5SetSub('stats', 'st'); t5Save({ cat: 'study' }); t5Focus = b.dataset.go; if (location.hash === '#stats') { t5Apply('stats', true); t5CatApply(); t5Route(); } else location.hash = '#stats'; });
   el('t5Add').onclick = () => { const b = el('t5AddB'); b.hidden = !b.hidden; el('t5Add').setAttribute('aria-expanded', !b.hidden); el('t5Add').textContent = b.hidden ? '＋ 일정' : '✕ 닫기'; };
   const rc = el('rmCal');
   if (rc) {
