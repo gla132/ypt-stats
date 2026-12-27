@@ -43,7 +43,11 @@ function vcPrivMerge(d) {
   const own = new Map(d.sets.map(s => [s.id, s]));
   vcBase = [...vcBase.map(s => own.get(s.id) || s), ...d.sets.filter(s => !vcBase.some(b => b.id === s.id))];
 }
-async function vcPrivLoad() { vcPrivMerge(await vcPrivGet()); }
+let vcAnto = null;   // 이 폰에만 넣은 교재 반의어 {w:{단어:[반의어…]}, m:{반의어:뜻}} (홈 '한 번에 넣기'가 IndexedDB 'anto' 에 저장)
+async function vcPrivLoad() {
+  vcPrivMerge(await vcPrivGet());
+  try { const a = await vcPrivReq('readonly', st => st.get('anto')); vcAnto = a && a.w ? a : null; } catch (x) { vcAnto = null; }
+}
 const vcCount = s => s.total != null ? s.total : s.ch.reduce((a, c) => a + c.w.length, 0);
 
 async function vcLoad() {
@@ -457,12 +461,13 @@ function vcRedraw() {   // 설정 메뉴가 열려 있으면 다시 그려도 �
 let vcMeanMap = null;
 function vcMean(w) {
   if (!vcMeanMap) { vcMeanMap = new Map(); for (const st of vcBase || []) for (const c of st.ch) for (const x of c.w) { const k = String(x[0]).toLowerCase().trim(); if (!vcMeanMap.has(k)) vcMeanMap.set(k, x[1]); } }
-  return vcMeanMap.get(w) || (vcEt && vcEt.m && vcEt.m[w]) || '';
+  return vcMeanMap.get(w) || (vcEt && vcEt.m && vcEt.m[w]) || (vcAnto && vcAnto.m && vcAnto.m[w]) || '';
 }
 function vcExtra(c, o) {
   if (!o.etym && !o.syn) return '';
   if (!vcEt) { vcEtLoad(); return ''; }
-  const e = vcEt.w[String(c.t || '').toLowerCase().trim()];
+  const wk = String(c.t || '').toLowerCase().trim(), pa = vcAnto && vcAnto.w && vcAnto.w[wk];
+  const e = vcEt.w[wk] || (pa && pa.length ? {} : null);
   if (!e) return '<div class="vs-extra"><p class="vs-none">이 단어는 어원·동의어 정보가 아직 없어요</p></div>';
   let h = '';
   if (o.etym && e.p) {
@@ -473,7 +478,8 @@ function vcExtra(c, o) {
   if (o.etym && e.o) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>${e.p ? '유래' : '어원'}</b> ${vcEsc(e.o)}</div>`;   // 유래 한 줄 (Wiktionary, tools/add_origin.py)
   if (o.syn && e.y) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${e.y.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> <span class="vs-none">없음</span></div>`;
-  if (o.syn && e.a) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${e.a.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
+  const an = [...new Set([...(e.a || []), ...(pa || [])])];
+  if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   return `<div class="vs-extra">${h}</div>`;
 }
 function vcDraw(enter) {
