@@ -151,7 +151,7 @@ function vcRender() {
   box.innerHTML = `
     <div class="ls-top"><div><b>${vcEsc(name)}</b><small>${total ? `${total}단어 중 ${seen}개 봤어요` : '여러 목차를 골라 한 번에'}</small></div>${total ? `<em>${Math.round(seen / total * 100)}%</em>` : ''}</div>
     <div class="ls-btns"><button class="ls-go" data-v="${going ? 'resume' : P.n ? 'start' : 'pick'}">▶ 이어서 하기</button><button class="ls-alt" data-v="pick">목차 고르기</button></div>
-    <button class="ls-voice" data-v="vxset">🔊 음성 ${vcOpt().voice ? '켜짐' : '꺼짐'} · 목소리 바꾸기</button>`;
+    <button class="ls-voice" data-v="voice" role="switch" aria-checked="${vcOpt().voice}">🔊 음성 ${vcOpt().voice ? '켜짐' : '꺼짐'}</button>`;
 }
 function vcClick(e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -159,7 +159,7 @@ function vcClick(e) {
   if (v === 'reload') { vcLoadFail = false; vcRender(); vcLoad(); return; }
   if (v === 'start' || v === 'resume') vxUnlock();
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
-  if (v === 'vxset') { vxSheetOpen(); return; }
+  if (v === 'voice') { vcSetOpt({ voice: !vcOpt().voice }); vxStop(); vcRender(); document.querySelector('#vcBody [data-v="voice"]').focus(); return; }
   if (!vcTab()) return;
   if (v === 'pick') vcPickOpen();
   if (v === 'start') vcStartPicked();
@@ -408,7 +408,7 @@ function vcDraw(enter) {
   el.innerHTML = `
     <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.i + 1} / ${total}</b>
       <button data-v="menu" aria-label="설정" aria-expanded="false">${VC_ICON.gear}</button></div>
-    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button><button data-v="vxset">목소리 바꾸기</button><div class="vs-size" role="group" aria-label="글씨 크기"><span>글씨 크기</span>${Object.entries(VC_SIZES).map(([k, x]) => `<button data-v="size" data-s="${k}" aria-pressed="${o.size === k}">${x[0]}</button>`).join('')}</div></div>
+    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="voice" role="switch" aria-checked="${o.voice}">음성 저절로 읽기 <i></i></button><div class="vs-size" role="group" aria-label="글씨 크기"><span>글씨 크기</span>${Object.entries(VC_SIZES).map(([k, x]) => `<button data-v="size" data-s="${k}" aria-pressed="${o.size === k}">${x[0]}</button>`).join('')}</div></div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
     <div class="vs-count"><span class="l" aria-label="모르는 단어 수 ${nl}">${nl}</span><span class="k" aria-label="아는 단어 수 ${nk}">${nk}</span></div>
     <div class="vs-stage">
@@ -545,7 +545,6 @@ function vcStudyClick(e) {
   else if (v === 'size') { vcSetOpt({ size: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); vcFit(); }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
   else if (v === 'back' || v === 'voice') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
-  else if (v === 'vxset') { vcStop(); document.querySelector('#vcStudy .vs-menu').hidden = true; vxSheetOpen(); }
   else if (v === 'say') { vxUnlock(); vcSayCard(); }
   else if (v === 'sayw') vxSay(vcS.m.get(vcS.keys[+b.dataset.k]), 'en');
   else if (v === 'again') { const c = vcS.keys.map(k => vcS.m.get(k)).filter(x => vcStatus(x) === 'l'); vcStart(c, vcS.title, vcS.round + 1, vcS.first); }
