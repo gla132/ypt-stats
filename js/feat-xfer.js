@@ -13,6 +13,7 @@
     const B = backupData(); B.v = 2;
     try { const s = typeof vcPrivGet === 'function' ? await vcPrivGet() : null; if (s && Array.isArray(s.sets) && s.sets.length) B.idb = { vocpriv: s }; } catch (e) {}
     try { const a = await vcPrivReq('readonly', st => st.get('anto')); if (a && a.w) (B.idb = B.idb || {}).anto = a; } catch (e) {}
+    try { const a = await vcPrivReq('readonly', st => st.get('etym')); if (a && a.w) (B.idb = B.idb || {}).etym = a; } catch (e) {}
     return B;
   }
   async function xfOut() {
@@ -41,6 +42,7 @@
       keys.forEach(k => localStorage.setItem(k, String(B.data[k])));
       if (sets && typeof vcPrivReq === 'function') { try { await vcPrivReq('readwrite', st => st.put(B.idb.vocpriv, 'sets')); } catch (e) { toast('개인 단어장은 저장하지 못했어요.'); } }
       if (antoN(B.idb && B.idb.anto)) { try { await vcPrivReq('readwrite', st => st.put(B.idb.anto, 'anto')); } catch (e) { toast('반의어는 저장하지 못했어요.'); } }
+      if (antoN(B.idb && B.idb.etym)) { try { await vcPrivReq('readwrite', st => st.put(B.idb.etym, 'etym')); } catch (e) { toast('교재 어원은 저장하지 못했어요.'); } }
       location.reload();
     };
   }
@@ -54,17 +56,24 @@
     const out = new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
     return await out.text();
   }
+  // 사진으로 이어 붙이는 묶음은 이미 넣어 둔 단어를 지우지 않고 단어별로 합침(같은 단어는 새 것으로)
+  async function xfMerge(key, nu) {
+    let old = null; try { old = await vcPrivReq('readonly', st => st.get(key)); } catch (e) {}
+    const m = { ...(old || {}), ...nu };
+    for (const f of ['w', 'm', 'pre', 'nu', 'grp']) if (old && old[f] && nu[f] && typeof nu[f] === 'object') m[f] = { ...old[f], ...nu[f] };
+    await vcPrivReq('readwrite', st => st.put(m, key));
+  }
   // 내 교재 묶음(kind ypt-my-books): 개인 단어장만 이 폰(IndexedDB)에 넣음. 다른 기록은 건드리지 않음
   function xfAskBooks(B) {
-    const an = antoN(B.anto), sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0);
+    const an = antoN(B.anto), et = antoN(B.etym), sets = B.vocab && B.vocab.sets || [], words = sets.reduce((a, s) => a + s.ch.reduce((b, c) => b + c.w.length, 0), 0);
     const el = document.createElement('div'); el.id = 'xfAsk';
     el.innerHTML = `<div class="xf-shade"></div><div class="xf-sheet" role="dialog" aria-modal="true"><h3>교재 묶음을 확인했어요</h3><p class="d">이 폰에만 저장돼요. 학습 기록은 그대로 두고 교재 자료만 넣어요.</p>
-      ${sets.length ? `<div class="xf-row"><span>개인 단어장</span><span>✓ ${sets.length}권 · ${words.toLocaleString()}단어</span></div>` : ''}${an ? `<div class="xf-row"><span>교재 반의어</span><span>✓ ${an.toLocaleString()}단어</span></div>` : ''}
+      ${sets.length ? `<div class="xf-row"><span>개인 단어장</span><span>✓ ${sets.length}권 · ${words.toLocaleString()}단어</span></div>` : ''}${an ? `<div class="xf-row"><span>교재 반의어</span><span>✓ ${an.toLocaleString()}단어</span></div>` : ''}${et ? `<div class="xf-row"><span>교재 어원·동의어</span><span>✓ ${et.toLocaleString()}단어</span></div>` : ''}
       <div class="xf-two"><button class="btn" id="xfNo">취소</button><button class="btn primary" id="xfYes">넣기</button></div></div>`;
     document.body.appendChild(el);
     el.querySelector('#xfNo').onclick = el.querySelector('.xf-shade').onclick = () => el.remove();
     el.querySelector('#xfYes').onclick = async () => {
-      try { if (sets.length) await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); if (an) await vcPrivReq('readwrite', st => st.put(B.anto, 'anto')); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
+      try { if (sets.length) await vcPrivReq('readwrite', st => st.put(B.vocab, 'sets')); if (an) await xfMerge('anto', B.anto); if (et) await xfMerge('etym', B.etym); } catch (e) { toast('이 폰에 저장하지 못했어요.'); el.remove(); return; }
       location.reload();
     };
   }
@@ -73,7 +82,7 @@
     f.onchange = async () => {
       const file = f.files && f.files[0]; if (!file) return;
       let B; try { B = JSON.parse(await xfText(file)); } catch (e) { console.error('xf', e); B = null; }
-      if (B && B.kind === 'ypt-my-books' && typeof vcPrivOK === 'function' && (vcPrivOK(B.vocab) || antoN(B.anto))) { xfAskBooks(B); return; }
+      if (B && B.kind === 'ypt-my-books' && typeof vcPrivOK === 'function' && (vcPrivOK(B.vocab) || antoN(B.anto) || antoN(B.etym))) { xfAskBooks(B); return; }
       if (!B || B.app !== 'ypt-stats' || typeof B.data !== 'object') { toast('이 앱의 백업 파일이 아니에요.'); return; }
       xfAsk(B);
     };
