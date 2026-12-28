@@ -189,7 +189,6 @@ function vcClick(e) {
 function vcDropMine() {
   if (!confirm('담은 단어를 모두 지울까요?')) return;
   vcPut('yp-voc-sets', []);
-  vcDropSes();
   vcRender(); vcMarkQuiz();
 }
 
@@ -381,20 +380,22 @@ function vcIndex() {
 // 이어서 하기 저장: 단어 목록(yp-voc-deck)은 시작·섞기 때만, 넘길 때는 몇 번째인지(yp-voc-ses)만 씀
 const vcSesLen = s => s.n ?? (s.keys || []).length;   // keys = 예전 저장 방식
 // 12-28 이어서 하기 최근 5개: yp-voc-ses5 = [최신순 {title,round,deck,n,i,hist}], 단어 목록은 yp-voc-deck:<id>
-const VC_SES_MAX = 5;
+const VC_SES_MAX = 5, VC_SES_WORDS = 15000;   // 저장 공간 보호: 최근 것부터 합쳐 이 단어 수까지만
 const vcDeckGet = id => { const D = vcGet('yp-voc-deck:' + id, null); if (D) return D; const o = vcGet('yp-voc-deck', null); return o && o.id === id ? o : null; };
 function vcSesAll() {   // 끝낸 것 포함, 옛 저장(yp-voc-ses 하나)은 목록으로 옮김
   let L = vcGet('yp-voc-ses5', null);
   if (!Array.isArray(L)) {
     const o = vcGet('yp-voc-ses', null);
     L = o ? [o] : [];
+    if (o && o.keys && !o.deck) o.deck = 'old';   // 아주 옛 저장 방식도 버튼마다 구분
     if (o && o.deck && !localStorage.getItem('yp-voc-deck:' + o.deck)) { const D = vcGet('yp-voc-deck', null); if (D && D.id === o.deck) vcPut('yp-voc-deck:' + o.deck, D); }
   }
   return L;
 }
 const vcSesList = () => vcSesAll().filter(x => x && x.i < vcSesLen(x)).slice(0, VC_SES_MAX);
 function vcSesWrite(L) {
-  const keep = L.filter(x => x && x.i < vcSesLen(x)).slice(0, VC_SES_MAX), ids = new Set(keep.map(x => x.deck));
+  let words = 0;
+  const keep = L.filter(x => x && x.i < vcSesLen(x)).slice(0, VC_SES_MAX).filter((x, i) => (words += vcSesLen(x)) <= VC_SES_WORDS || !i), ids = new Set(keep.map(x => x.deck));
   vcSesAll().forEach(x => { if (x && x.deck && !ids.has(x.deck)) localStorage.removeItem('yp-voc-deck:' + x.deck); });
   vcPut('yp-voc-ses5', keep);
   localStorage.removeItem('yp-voc-ses'); localStorage.removeItem('yp-voc-deck');
@@ -417,7 +418,7 @@ function vcResume(id) {
   vcS = s; vcShowStudy();
 }
 function vcSave() {
-  const S = vcS;
+  const S = vcS, prev = S.deck;   // 섞기 등으로 목록 id 가 바뀌면 예전 항목은 지움
   if (S.saved !== S.keys || !localStorage.getItem('yp-voc-deck:' + S.deck)) {   // 목록이 바뀌었을 때만
     const at = new Map(S.base.map((k, i) => [k, i])), same = a => a.length === S.base.length && a.every((k, i) => k === S.base[i]);
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -425,7 +426,7 @@ function vcSave() {
     S.saved = S.keys; S.deck = id;
   }
   const me = { title: S.title, round: S.round, deck: S.deck, n: S.keys.length, i: S.i, hist: S.hist.slice(-50) };
-  vcSesWrite([me, ...vcSesAll().filter(x => x && x.deck !== S.deck)]);
+  vcSesWrite([me, ...vcSesAll().filter(x => x && x.deck !== S.deck && !(prev && x.deck === prev))]);
   return true;
 }
 function vcShowStudy() {
