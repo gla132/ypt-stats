@@ -556,6 +556,7 @@ function vcExamples(c) {
   return out;
 }
 function vcExtra(c, o) {
+  if (!o.etym && !o.syn) return '';   // 둘 다 끄면 예전처럼 뜻만 가운데 (예문 버튼도 숨김)
   const h = vcExtra0(c, o), ex = vcExamples(c);
   if (!ex.length) return h;
   const fs = `font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px`;
@@ -572,13 +573,13 @@ function vcDraw(enter) {
   el.innerHTML = `
     <div class="vs-top"><button data-v="close" aria-label="닫기">${VC_ICON.close}</button><b>${vcS.i + 1} / ${total}</b>
       <button data-v="menu" aria-label="설정" aria-expanded="false">${VC_ICON.gear}</button></div>
-    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="etym" role="switch" aria-checked="${o.etym}">어원 보기 <i></i></button><button data-v="syn" role="switch" aria-checked="${o.syn}">동의어 보기 <i></i></button>${[['size', '본문 글씨 크기'], ['esz', '어원 글씨 크기'], ['ysz', '동의어·반의어 글씨 크기']].map(([k, nm]) => `<div class="vs-size" role="group" aria-label="${nm}"><span>${nm}</span>${Object.entries(k === 'size' ? VC_SIZES : VC_XS).map(([z, x]) => `<button data-v="size" data-k="${k}" data-s="${z}" aria-pressed="${o[k] === z}">${x[0]}</button>`).join('')}</div>`).join('')}</div>
+    <div class="vs-menu" hidden><button data-v="shuffle" role="switch" aria-checked="${o.shuffle}">섞기 <i></i></button><button data-v="back" role="switch" aria-checked="${o.back}">뜻을 앞면에 <i></i></button><button data-v="det" role="switch" aria-checked="${!!(o.etym || o.syn)}">자세히 보기 <i></i></button>${[['size', '본문 글씨 크기'], ['esz', '어원 글씨 크기'], ['ysz', '동의어·반의어 글씨 크기']].map(([k, nm]) => `<div class="vs-size" role="group" aria-label="${nm}"><span>${nm}</span>${Object.entries(k === 'size' ? VC_SIZES : VC_XS).map(([z, x]) => `<button data-v="size" data-k="${k}" data-s="${z}" aria-pressed="${o[k] === z}">${x[0]}</button>`).join('')}</div>`).join('')}</div>
     <div class="vs-bar"><i style="width:${vcS.i / total * 100}%"></i></div>
     <div class="vs-count"><span class="l" aria-label="모르는 단어 수 ${nl}">${nl}</span><span class="k" aria-label="아는 단어 수 ${nk}">${nk}</span></div>
     <div class="vs-stage">
       ${vcS.i + 1 < total ? '<div class="vs-under" aria-hidden="true"></div>' : ''}
       <div class="vs-card">
-        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back">${word(back)}${vcExtra(c, o)}</div></div>
+        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back${o.etym || o.syn ? '' : ' vs-only'}">${word(back)}${vcExtra(c, o)}</div></div>
         <button class="vs-say${o.voice ? '' : ' mute'}" data-v="say" aria-label="${o.voice ? '소리 끄기(누르면 음소거)' : '소리 켜기'}" aria-pressed="${!o.voice}">${VC_ICON.say}</button>
         <button class="vs-star" data-v="star" aria-label="별표" aria-pressed="${star}">${VC_ICON.star}</button>
       </div>
@@ -743,7 +744,7 @@ function vcStudyClick(e) {
     if (k !== 'size') vcFit();
   }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
-  else if (v === 'etym' || v === 'syn') { vcSetOpt({ [v]: !vcOpt()[v] }); if (vcOpt()[v]) vcEtLoad(); vcDraw(); const m = document.querySelector('#vcStudy .vs-menu'); if (m) { m.hidden = false; const mb = document.querySelector('#vcStudy [data-v="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'true'); } }
+  else if (v === 'det') { const on = !(vcOpt().etym || vcOpt().syn); vcSetOpt({ etym: on, syn: on }); if (on) vcEtLoad(); vcDraw(); const m = document.querySelector('#vcStudy .vs-menu'); if (m) { m.hidden = false; const mb = document.querySelector('#vcStudy [data-v="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'true'); } }
   else if (v === 'back') { vxStop(); vcSetOpt({ [v]: !vcOpt()[v] }); vcDraw(); }
   else if (v === 'say') {   // 🔊가 음성 켜기/끄기 겸용: 소리 나는 중에 누르면 음소거(저절로 읽기도 꺼짐), 조용할 때 누르면 켜고 읽음
     vxUnlock();
