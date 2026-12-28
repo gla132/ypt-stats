@@ -550,6 +550,16 @@ function vcFit() {
     let n = base; w.style.overflowWrap = 'normal'; w.style.fontSize = n + 'px';
     while (n > 16 && (w.scrollWidth > w.clientWidth || w.offsetHeight > max)) w.style.fontSize = --n + 'px';
     w.style.overflowWrap = '';   // 16px에서도 넘치면 글자 중간에서 줄바꿈
+    if (ex) {   // 어원·동의어·반의어가 길어 카드를 넘치면 뜻·어원 글씨를 11px까지 줄여 전부 보이게
+      const parts = [...ex.querySelectorAll('.vs-et, .vs-sy')];
+      parts.forEach(x => { x.dataset.fs = x.dataset.fs || parseFloat(x.style.fontSize) || 14; x.style.fontSize = x.dataset.fs + 'px'; });
+      let k = 0, f = Math.max(...parts.map(x => +x.dataset.fs), 14);
+      while (face.scrollHeight > face.clientHeight + 1 && f > 11) {
+        f--; parts.forEach(x => { x.style.fontSize = Math.min(+x.dataset.fs, f) + 'px'; });
+        if (++k > 20) break;
+      }
+      if (face.scrollHeight > face.clientHeight + 1) { w.style.fontSize = Math.max(16, parseFloat(w.style.fontSize) - 6) + 'px'; }
+    }
   });
 }
 addEventListener('resize', () => { if (vcS) vcFit(); });
@@ -670,7 +680,8 @@ function vcStudyClick(e) {
   else if (v === 'shuffle') vcToggleShuffle();
   else if (v === 'size') {
     const k = b.dataset.k || 'size'; vcSetOpt({ [k]: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (k === 'size') vcFit(); else document.querySelectorAll('#vcStudy ' + (k === 'esz' ? '.vs-et' : '.vs-sy')).forEach(x => { x.style.fontSize = VC_XS[b.dataset.s][1] + 'px'; });
+    if (k === 'size') vcFit(); else document.querySelectorAll('#vcStudy ' + (k === 'esz' ? '.vs-et' : '.vs-sy')).forEach(x => { x.style.fontSize = VC_XS[b.dataset.s][1] + 'px'; delete x.dataset.fs; });
+    if (k !== 'size') vcFit();
   }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
   else if (v === 'etym' || v === 'syn') { vcSetOpt({ [v]: !vcOpt()[v] }); if (vcOpt()[v]) vcEtLoad(); vcDraw(); const m = document.querySelector('#vcStudy .vs-menu'); if (m) { m.hidden = false; const mb = document.querySelector('#vcStudy [data-v="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'true'); } }

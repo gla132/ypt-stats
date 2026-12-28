@@ -168,7 +168,8 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vp-stars:disabled { opacity: .45; }
 
 /* 어원·동의어 (뒷면) */
-.vs-extra { width: 100%; margin-top: 14px; max-height: 46%; overflow: hidden; text-align: left; font-size: 14px; line-height: 1.5; color: var(--vq-ink); opacity: .85; }
+.vs-back { justify-content: safe center; padding-top: 72px; }
+.vs-extra { width: 100%; margin-top: 14px; text-align: left; font-size: 14px; line-height: 1.5; color: var(--vq-ink); opacity: .85; }
 .vs-extra b { color: var(--blue); font-weight: 700; margin-right: 4px; }
 .vs-extra p { margin: 2px 0 0; }
 .vs-extra .vs-parts i { font-style: normal; font-weight: 700; color: var(--vq-ink); }
