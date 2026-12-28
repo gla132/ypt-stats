@@ -546,21 +546,31 @@ function vcExtra0(c, o) {
   if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   return `<div class="vs-extra">${h}</div>`;
 }
-// 예문 보기: 교재 예문(이 폰 비공개 묶음 vcBk.ex)과 독해 파트 예문(words.json read). 반의어 아래 버튼, 누르면 펼침
-function vcExamples(c) {
-  const wk = String(c.t || '').toLowerCase().trim(), out = [], seen = new Set();
-  const add = (en, ko) => { if (en && !seen.has(en)) { seen.add(en); out.push([en, ko || '']); } };
-  const bk = vcBk && vcBk.w && vcBk.w[wk];
-  if (bk && bk.ex) bk.ex.forEach(x => add(x[0], x[1]));
-  for (const f of vcReadSets()) { const s = f.s.find(s => String(s[0]).toLowerCase() === wk); if (s) { add(s[2], s[3]); break; } }
-  return out;
+// 예문 보기: 교재 예문(이 폰 비공개 묶음 vcBk.ex) → 빈출(독해 파트 예문, words.json read) → 만든 예문(vocab/mkex.json, tools/make_mkex.py). 반의어 아래 버튼, 누르면 위 내용은 숨기고 예문만 (카드 크기 그대로)
+let vcMk = null, vcMkLoading = false;
+function vcMkLoad() {
+  if (vcMk || vcMkLoading) return; vcMkLoading = true;
+  fetch('vocab/mkex.json').then(r => r.json()).then(d => { vcMk = d; vcMkLoading = false; if (vcS) vcRedraw(); }).catch(() => { vcMk = {}; vcMkLoading = false; });
 }
+const VC_MK_FILL = 6;   // 교재+독해 예문이 이보다 적을 때만 만든 예문으로 채움 (합계 최대 6)
+function vcExamples(c) {
+  const wk = String(c.t || '').toLowerCase().trim(), seen = new Set(), tb = [], rd = [];
+  const add = (arr, en, ko) => { if (en && !seen.has(en)) { seen.add(en); arr.push([en, ko || '', '', arr === tb ? 3 : 2]); } };
+  const bk = vcBk && vcBk.w && vcBk.w[wk];
+  if (bk && bk.ex) bk.ex.forEach(x => add(tb, x[0], x[1]));
+  for (const f of vcReadSets()) { const s = f.s.find(s => String(s[0]).toLowerCase() === wk); if (s) { add(rd, s[2], s[3]); break; } }
+  if (!vcMk) vcMkLoad();
+  const mk = ((vcMk && vcMk[wk]) || []).filter(x => !seen.has(x[0])).slice(0, Math.max(0, VC_MK_FILL - tb.length - rd.length));
+  return [['교재 예문', tb], ['빈출 예문 · 독해 지문', rd], ['만든 예문 · 독해·문법 연습', mk, true]].filter(g => g[1].length);
+}
+function vcExStars(n, est) { return `<span class="vs-st" aria-label="중요도 ${n}${est ? ' 추정' : ''}">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i>${est ? '<small>추정</small>' : ''}</span>`; }
 function vcExtra(c, o) {
   if (!o.etym && !o.syn) return '';   // 둘 다 끄면 예전처럼 뜻만 가운데 (예문 버튼도 숨김)
-  const h = vcExtra0(c, o), ex = vcExamples(c);
-  if (!ex.length) return h;
+  const h = vcExtra0(c, o), gs = vcExamples(c), n = gs.reduce((t, g) => t + g[1].length, 0);
+  if (!n) return h;
   const fs = `font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px`;
-  const b = `<div class="vs-sy vs-exbox" style="${fs}"><button type="button" class="vs-exbtn" data-v="exbtn" aria-expanded="false">예문 보기 (${ex.length})</button><ul class="vs-exlist" hidden>${ex.map(x => `<li>${vcEsc(x[0])}${x[1] ? `<br><span>${vcEsc(x[1])}</span>` : ''}</li>`).join('')}</ul></div>`;
+  const list = gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcEsc(x[0])}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcEsc(x[1])}</span>` : ''}</p>`).join('')).join('');
+  const b = `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${list}</div><button type="button" class="vs-exbtn" data-v="exbtn" data-n="${n}" aria-expanded="false">예문 보기 (${n})</button></div>`;
   return h ? h.replace(/<\/div>$/, b + '</div>') : `<div class="vs-extra">${b}</div>`;
 }
 function vcDraw(enter) {
@@ -733,7 +743,8 @@ function vcStudyClick(e) {
   }
   else if (v === 'exbtn') {   // 예문 보기/닫기
     const ul = b.parentNode.querySelector('.vs-exlist'), on = ul.hidden; ul.hidden = !on;
-    b.setAttribute('aria-expanded', on); b.textContent = (on ? '예문 닫기' : '예문 보기') + ' (' + ul.children.length + ')';
+    b.closest('.vs-extra').classList.toggle('vs-exopen', on);   // 펼치면 어원·동의어·반의어는 숨김
+    b.setAttribute('aria-expanded', on); b.textContent = (on ? '예문 닫기' : '예문 보기') + ' (' + b.dataset.n + ')';
     vcFit();
   }
   else if (v === 'undo') vcUndo();
