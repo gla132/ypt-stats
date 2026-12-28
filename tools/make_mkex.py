@@ -43,6 +43,10 @@ D = {
  'austerity': [("The government introduced austerity measures to reduce its debt.", "정부는 부채를 줄이려고 긴축 조치를 도입했다.", "to부정사 목적", 1), ("Had it not been for austerity, the country would have gone bankrupt.", "긴축이 없었다면 그 나라는 파산했을 것이다.", "If it had not been for 도치", 2)],
  'authenticate': [("Experts were called in to authenticate the painting.", "그림이 진품임을 증명하려고 전문가들이 불려왔다.", "수동태+to부정사", 1), ("The painting, once authenticated, was sold for a record price.", "그 그림은 진품으로 확인되자 기록적인 가격에 팔렸다.", "접속사 생략 분사구문", 2)],
 }
-out = {k: [list(x) for x in v] for k, v in D.items()}
-json.dump(out, open(os.path.join(os.path.dirname(__file__), '..', 'vocab', 'mkex.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-print(len(out), '단어')
+# 문법 표시가 있는 손으로 쓴 예문만 여기서 관리. 나머지 약 5천 단어(단어당 2문장, 표시 없음, 중요도 1)는 vocab/mkex.json에 바로 들어 있음.
+# 그래서 덮어쓰지 않고 합친다: 파일에 이미 있는 단어 중 여기 없는 것은 그대로 둔다.
+P = os.path.join(os.path.dirname(__file__), '..', 'vocab', 'mkex.json')
+cur = json.load(open(P, encoding='utf8')) if os.path.exists(P) else {}
+cur.update({k: [list(x) for x in v] for k, v in D.items()})
+json.dump(cur, open(P, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+print(len(cur), '단어')
