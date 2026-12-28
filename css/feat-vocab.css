@@ -221,7 +221,6 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra.vs-showm .vs-cm { display: inline; }
 .vs-extra .vs-meanbtn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 4px 0; padding: 0 12px; border: 1px solid var(--blue); border-radius: 999px; background: color-mix(in srgb, var(--blue) 8%, transparent); color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; }
 .vs-extra .vs-meanbtn svg { width: 18px; height: 18px; flex: none; }
-.vs-extra .vs-meanbtn[aria-pressed="true"] { background: var(--blue); color: #fff !important; }
 .vs-extra.vs-exopen > div:not(.vs-exbox):not(.vs-btnrow) { display: none; }
 .vs-extra.vs-exopen .vs-meanbtn { visibility: hidden; }   /* 예문은 별도 화면처럼: 뜻은 맨 위에 그대로, 아래만 예문 */
 .vs-extra.vs-exopen > .vs-exbox { border-top: 0; }
@@ -236,13 +235,9 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra > div > b:first-child { display: block; font-size: 13px; margin: 0 0 2px; }
 .vs-extra .vs-dr, .vs-extra .vs-sy { border-top: 1px solid var(--line); padding: 6px 0; margin: 0; }
 .vs-extra .vs-syw { display: inline-block; white-space: nowrap; margin: 0 12px 0 0; padding: 1px 0; border: 0; }
-.vs-extra .vs-meanbtn[aria-pressed="true"] { color: #fff !important; }
-.vs-extra .vs-meanbtn[aria-pressed="true"] svg { stroke: #fff; }
 .vs-extra .vs-btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; margin: 4px 0 6px; }
 .vs-extra .vs-meanbtn, .vs-extra .vs-exbtn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0 8px; border: 1px solid var(--blue); border-radius: 999px; background: color-mix(in srgb, var(--blue) 8%, transparent); color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .vs-extra .vs-meanbtn svg, .vs-extra .vs-exbtn svg { width: 18px; height: 18px; flex: none; }
-.vs-extra .vs-exbtn[aria-expanded="true"], .vs-extra .vs-meanbtn[aria-pressed="true"] { background: var(--blue); color: #fff !important; }
-.vs-extra .vs-exbtn[aria-expanded="true"] svg, .vs-extra .vs-meanbtn[aria-pressed="true"] svg { stroke: #fff; }
 /* 버튼은 작게(높이 32px, 글자 폭만큼) — 누르는 자리는 투명하게 44px로 넓힘 */
 .vs-extra .vs-btnrow { display: flex; justify-content: flex-start; gap: 8px; margin: 22px 0 8px; }   /* 뜻 아래 한 줄 띄움 */
 .vs-extra .vs-meanbtn, .vs-extra .vs-exbtn { position: relative; width: auto; min-height: 32px; height: 32px; padding: 0 12px; gap: 5px; font-size: 13px; }
