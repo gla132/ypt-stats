@@ -452,8 +452,8 @@ function vcRotFix() {
   const el = document.getElementById('vcStudy'); if (!el) return;
   const land = innerWidth > innerHeight && innerHeight < 600 && matchMedia('(pointer: coarse)').matches;
   const a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
-  el.classList.toggle('vs-rot-r', land && (a === 90 || a === -270));
-  el.classList.toggle('vs-rot-l', land && (a === 270 || a === -90));
+  el.classList.toggle('vs-rot-l', land && (a === 90 || a === -270));   // 90 = 폰을 반시계로 돌림 → 화면을 반대로 -90°
+  el.classList.toggle('vs-rot-r', land && (a === 270 || a === -90));
 }
 function vcNoZoomRot(on) {
   const f = on ? 'addEventListener' : 'removeEventListener';
@@ -656,7 +656,12 @@ const vcSide = dir => `translate(${dir * (innerWidth / 2 + 260)}px, 40px) rotate
 function vcGhost(card, dir, speed) {   // speed: 손가락이 놓일 때 속도(px/ms), 단추·자동은 0
   const from = card.style.transform || 'none';
   card.style.transition = 'none'; card.style.transform = 'none';
-  const r = card.getBoundingClientRect();
+  let r = card.getBoundingClientRect();
+  const study = card.closest('#vcStudy');
+  if (study && /vs-rot-/.test(study.className)) {   // 돌린 화면에서는 화면 좌표 대신 학습 화면 안 위치로
+    let x = 0, y = 0; for (let n = card; n && n !== study; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    r = { left: x, top: y, width: card.offsetWidth, height: card.offsetHeight };
+  }
   const g = card.cloneNode(true);
   g.classList.add('vs-ghost'); g.setAttribute('aria-hidden', 'true'); g.inert = true;
   Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
@@ -742,6 +747,8 @@ function vcSpring(card) {
   const u = card.parentNode.querySelector('.vs-under');
   if (u) { u.style.transition = 'transform .25s ease-out'; u.style.transform = ''; }
 }
+// 손가락 좌표를 학습 화면 기준으로 (세로 고정하려고 돌려 놓은 화면에서는 축이 바뀜)
+const vcPt = (root, e) => root.classList.contains('vs-rot-r') ? [e.clientY, -e.clientX] : root.classList.contains('vs-rot-l') ? [-e.clientY, e.clientX] : [e.clientX, e.clientY];
 // 밀기: 카드 둘레 어디서 시작해도 됨. 너비의 28% 이상, 또는 빠르게(0.4px/ms) 30px 이상이면 확정, 8px 미만은 누름(뒤집기)
 function vcSwipe(root) {
   let d = null;
@@ -749,18 +756,19 @@ function vcSwipe(root) {
     if (d || e.button || !e.target.closest('.vs-stage') || e.target.closest('button')) return;
     const card = root.querySelector('.vs-stage > .vs-card'); if (!card) return;
     if (card.getAnimations) card.getAnimations().forEach(a => a.cancel());   // 들어오는 중에도 바로 잡힘
-    d = { id: e.pointerId, card, under: root.querySelector('.vs-under'), x0: e.clientX, y0: e.clientY, dx: 0, moved: false, trail: [[e.timeStamp, e.clientX]], onCard: !!e.target.closest('.vs-card') };
+    d = { id: e.pointerId, card, under: root.querySelector('.vs-under'), x0: vcPt(root, e)[0], y0: vcPt(root, e)[1], dx: 0, moved: false, trail: [[e.timeStamp, vcPt(root, e)[0]]], onCard: !!e.target.closest('.vs-card') };
     try { root.setPointerCapture(e.pointerId); } catch (x) {}
     clearTimeout(vcTimer);   // 손가락을 대고 있는 동안은 자동으로 안 넘어감
     card.style.transition = 'none'; if (d.under) d.under.style.transition = 'none';
   });
   root.addEventListener('pointermove', e => {
     if (!d || e.pointerId !== d.id) return;
-    d.dx = e.clientX - d.x0;
-    const dy = e.clientY - d.y0;
+    const [px, py] = vcPt(root, e);
+    d.dx = px - d.x0;
+    const dy = py - d.y0;
     if (!d.moved && Math.hypot(d.dx, dy) < 8) return;
     d.moved = true;
-    d.trail.push([e.timeStamp, e.clientX]); while (d.trail.length > 2 && e.timeStamp - d.trail[0][0] > 90) d.trail.shift();
+    d.trail.push([e.timeStamp, px]); while (d.trail.length > 2 && e.timeStamp - d.trail[0][0] > 90) d.trail.shift();
     const p = Math.min(1, Math.abs(d.dx) / (d.card.offsetWidth * .28));
     // 카드가 손가락을 따라오며 살짝 기움
     d.card.style.transform = vcStill() ? `translateX(${d.dx}px)` : `translate(${d.dx}px, ${dy * .25}px) rotate(${Math.max(-15, Math.min(15, d.dx / 20))}deg)`;
@@ -774,7 +782,7 @@ function vcSwipe(root) {
     if (!x.card.isConnected) return;   // 그 사이 키보드·자동으로 넘어감
     if (e.type === 'pointercancel') { vcSpring(x.card); vcTick(); return; }
     if (!x.moved) { vcSpring(x.card); if (x.onCard) { vcStop(); vcFlip(); } return; }
-    const [t0, x0] = x.trail[0], v = (e.clientX - x0) / Math.max(1, e.timeStamp - t0), adx = Math.abs(x.dx);
+    const [t0, x0] = x.trail[0], v = (vcPt(root, e)[0] - x0) / Math.max(1, e.timeStamp - t0), adx = Math.abs(x.dx);
     const back = Math.abs(v) >= .3 && Math.sign(v) !== Math.sign(x.dx);   // 되돌려 놓으려고 반대로 튕김
     if (!back && (adx >= x.card.offsetWidth * .28 || (Math.abs(v) >= .4 && adx >= 30))) vcMove(Math.sign(x.dx), Math.max(Math.abs(v), 1.01));
     else { vcSpring(x.card); vcTick(); }

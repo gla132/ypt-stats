@@ -191,3 +191,8 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcStudy.vs-rot-r, #vcStudy.vs-rot-l { inset: auto; width: 100vh; height: 100vw; transform-origin: 0 0; }
 #vcStudy.vs-rot-r { top: 0; left: 100vw; transform: rotate(90deg); }
 #vcStudy.vs-rot-l { top: 100vh; left: 0; transform: rotate(-90deg); }
+/* 돌린 화면: 옆 여백 계산(100vw)이 가로 길이가 되므로 세로 기준 값으로, 노치 여백은 돌아간 방향으로 */
+#vcStudy.vs-rot-r { padding: env(safe-area-inset-right) 16px max(env(safe-area-inset-left), 14px); }
+#vcStudy.vs-rot-l { padding: env(safe-area-inset-left) 16px max(env(safe-area-inset-right), 14px); }
+#vcStudy.vs-rot-r .vs-menu, #vcStudy.vs-rot-l .vs-menu { right: 16px; top: 50px; }
+#vcStudy.vs-rot-r .vs-count, #vcStudy.vs-rot-l .vs-count, #vcStudy.vs-rot-r .vs-bar, #vcStudy.vs-rot-l .vs-bar { margin-left: -16px; margin-right: -16px; }
