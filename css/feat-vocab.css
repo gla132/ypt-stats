@@ -168,8 +168,8 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vp-stars:disabled { opacity: .45; }
 
 /* 어원·동의어 (뒷면) */
-.vs-back { justify-content: safe center; padding-top: 72px; overflow-y: auto; overscroll-behavior: contain; }
-.vs-back.vs-only { padding-top: 0; }
+.vs-back { justify-content: flex-start; padding: 72px 20px 16px; }
+.vs-back.vs-only { padding-top: 0; justify-content: safe center; }
 .vs-extra { width: 100%; margin-top: 14px; text-align: left; font-size: 14px; line-height: 1.5; color: var(--vq-ink); opacity: .85; }
 .vs-extra b { color: var(--blue); font-weight: 700; margin-right: 4px; }
 .vs-extra p { margin: 3px 0 0; line-height: 1.55; }
@@ -183,9 +183,6 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra .vs-parts i { font-style: normal; font-weight: 700; color: var(--vq-ink); }
 .vs-extra .vs-tip { font-size: .93em; }
 .vs-extra .vs-sy { margin-top: 0; }
-.vs-extra .vs-syw { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dashed var(--blue); padding: 10px 2px; margin: 0 4px; min-height: 44px; line-height: 1.2; cursor: pointer; }
-.vs-extra .vs-syw[aria-pressed="true"] { color: var(--blue); font-weight: 700; }
-.vs-extra .vs-sym { font-size: .93em; margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,200,0,.14); }
 .vs-extra .vs-exbtn { font: inherit; font-weight: 700; color: var(--blue); background: none; border: 1px solid var(--blue); border-radius: 999px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
 .vs-extra .vs-exlist { margin: 8px 0; }
 .vs-extra .vs-exlist h6 { margin: 8px 0 3px; font-size: 13px; color: var(--blue); }
@@ -195,8 +192,6 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra .vs-st { margin-left: 6px; color: #e8a200; font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
 .vs-extra .vs-st i { font-style: normal; color: rgba(128,128,128,.35); }
 .vs-extra .vs-st small { font-size: 11px; color: var(--ink2, #889); margin-left: 4px; letter-spacing: 0; }
-.vs-extra.vs-exopen > div:not(.vs-exbox) { display: none; }
-.vs-extra.vs-exopen > .vs-exbox { border-top: 0; }
 .vs-extra .vs-none { opacity: .7; }
 
 /* 이어서 하기 ⭐ 고정 */
@@ -218,3 +213,27 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 
 .vs-extra .vs-ex mark.vs-hl { background: linear-gradient(transparent 12%, #ffe44d 12%, #ffe44d 92%, transparent 92%); color: inherit; font-weight: 700; padding: 0 2px; border-radius: 3px; }
 :root[data-theme="dark"] .vs-extra .vs-ex mark.vs-hl, .dark .vs-extra .vs-ex mark.vs-hl { background: linear-gradient(transparent 12%, #8a7400 12%, #8a7400 92%, transparent 92%); color: #fff; }
+.vs-extra .vs-dr { margin: 3px 0 0; line-height: 1.55; }
+.vs-extra .vs-exlist { margin: 8px 0; }
+.vs-extra .vs-syw { display: inline-block; margin: 0 2px 0 0; padding: 3px 0; line-height: 1.4; }
+.vs-extra .vs-cm { display: none; font-style: normal; color: var(--blue); }
+.vs-extra .vs-cm::before { content: " "; }
+.vs-extra.vs-showm .vs-cm { display: inline; }
+.vs-extra .vs-meanbtn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 4px 0; padding: 0 12px; border: 1px solid var(--blue); border-radius: 999px; background: color-mix(in srgb, var(--blue) 8%, transparent); color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; }
+.vs-extra .vs-meanbtn svg { width: 18px; height: 18px; flex: none; }
+.vs-extra .vs-meanbtn[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.vs-extra.vs-exopen > div:not(.vs-exbox), .vs-extra.vs-exopen > .vs-meanbtn { display: none; }   /* 예문은 별도 화면처럼: 뜻은 맨 위에 그대로, 아래만 예문 */
+.vs-extra.vs-exopen > .vs-exbox { border-top: 0; }
+.vs-extra { margin-top: 6px; line-height: 1.4; }
+.vs-extra > div { padding: 6px 0; }
+.vs-extra p { margin: 1px 0 0; line-height: 1.4; }
+.vs-extra .vs-exlist { margin: 4px 0; }
+.vs-extra .vs-ex { margin: 0 0 5px; line-height: 1.4; }
+.vs-extra .vs-exlist h6 { margin: 4px 0 2px; }
+.vs-extra .vs-meanbtn { min-height: 44px; margin: 2px 0; }
+/* 통일: 모든 영역(어원·파생어·어근관련·동의어·반의어)이 같은 구조 — 위 제목 13px, 본문 같은 크기, 칸 간격 같음 */
+.vs-extra > div > b:first-child { display: block; font-size: 13px; margin: 0 0 2px; }
+.vs-extra .vs-dr, .vs-extra .vs-sy { border-top: 1px solid var(--line); padding: 6px 0; margin: 0; }
+.vs-extra .vs-syw { display: inline-block; white-space: nowrap; margin: 0 12px 0 0; padding: 1px 0; border: 0; }
+.vs-extra .vs-meanbtn[aria-pressed="true"] { color: #fff !important; }
+.vs-extra .vs-meanbtn[aria-pressed="true"] svg { stroke: #fff; }
