@@ -520,7 +520,7 @@ function vcMean(w) {
   if (!vcMeanMap) { vcMeanMap = new Map(); for (const st of vcBase || []) for (const c of st.ch) for (const x of c.w) { const k = String(x[0]).toLowerCase().trim(); if (!vcMeanMap.has(k)) vcMeanMap.set(k, x[1]); } }
   return vcMeanMap.get(w) || (vcEt && vcEt.m && vcEt.m[w]) || (vcAnto && vcAnto.m && vcAnto.m[w]) || '';
 }
-function vcExtra(c, o) {
+function vcExtra0(c, o) {
   if (!o.etym && !o.syn) return '';
   if (!vcEt) { vcEtLoad(); return ''; }
   const wk = String(c.t || '').toLowerCase().trim(), pa = vcAnto && vcAnto.w && vcAnto.w[wk];
@@ -545,6 +545,22 @@ function vcExtra(c, o) {
   const an = [...new Set(pa && pa.length ? pa : (e.a || []))];   // 교재 반의어가 있으면 그것만
   if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<button type="button" class="vs-syw" data-v="synw" data-w="${vcEsc(y)}" aria-pressed="false">${vcEsc(y)}</button>`).join(' · ')}<p class="vs-sym" aria-live="polite" hidden></p></div>`;
   return `<div class="vs-extra">${h}</div>`;
+}
+// 예문 보기: 교재 예문(이 폰 비공개 묶음 vcBk.ex)과 독해 파트 예문(words.json read). 반의어 아래 버튼, 누르면 펼침
+function vcExamples(c) {
+  const wk = String(c.t || '').toLowerCase().trim(), out = [], seen = new Set();
+  const add = (en, ko) => { if (en && !seen.has(en)) { seen.add(en); out.push([en, ko || '']); } };
+  const bk = vcBk && vcBk.w && vcBk.w[wk];
+  if (bk && bk.ex) bk.ex.forEach(x => add(x[0], x[1]));
+  for (const f of vcReadSets()) { const s = f.s.find(s => String(s[0]).toLowerCase() === wk); if (s) { add(s[2], s[3]); break; } }
+  return out;
+}
+function vcExtra(c, o) {
+  const h = vcExtra0(c, o), ex = vcExamples(c);
+  if (!ex.length) return h;
+  const fs = `font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px`;
+  const b = `<div class="vs-sy vs-exbox" style="${fs}"><button type="button" class="vs-exbtn" data-v="exbtn" aria-expanded="false">예문 보기 (${ex.length})</button><ul class="vs-exlist" hidden>${ex.map(x => `<li>${vcEsc(x[0])}${x[1] ? `<br><span>${vcEsc(x[1])}</span>` : ''}</li>`).join('')}</ul></div>`;
+  return h ? h.replace(/<\/div>$/, b + '</div>') : `<div class="vs-extra">${b}</div>`;
 }
 function vcDraw(enter) {
   const el = document.getElementById('vcStudy'), o = vcOpt(), total = vcS.keys.length;
@@ -713,6 +729,11 @@ function vcStudyClick(e) {
     const box = b.closest('.vs-sy'), out = box.querySelector('.vs-sym'), on = b.getAttribute('aria-pressed') !== 'true';
     box.querySelectorAll('.vs-syw').forEach(x => x.setAttribute('aria-pressed', x === b && on));
     out.hidden = !on; if (on) out.textContent = b.dataset.w + ' — ' + (vcMean(b.dataset.w) || '뜻 정보 없음');
+  }
+  else if (v === 'exbtn') {   // 예문 보기/닫기
+    const ul = b.parentNode.querySelector('.vs-exlist'), on = ul.hidden; ul.hidden = !on;
+    b.setAttribute('aria-expanded', on); b.textContent = (on ? '예문 닫기' : '예문 보기') + ' (' + ul.children.length + ')';
+    vcFit();
   }
   else if (v === 'undo') vcUndo();
   else if (v === 'shuffle') vcToggleShuffle();
