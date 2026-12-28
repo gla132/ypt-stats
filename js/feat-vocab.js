@@ -647,7 +647,7 @@ function vcDraw(enter) {
     <div class="vs-stage">
       ${vcS.i + 1 < total ? '<div class="vs-under" aria-hidden="true"></div>' : ''}
       <div class="vs-card">
-        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back${o.etym || o.syn ? '' : ' vs-only'}">${word(back)}${vcHead(c, o)}${vcExtra(c, o)}</div></div>
+        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back${o.etym || o.syn ? '' : ' vs-only'}${vcHead(c, o) ? ' vs-hd' : ''}">${word(back)}${vcHead(c, o)}${vcExtra(c, o)}</div></div>
         <button class="vs-say${o.voice ? '' : ' mute'}" data-v="say" aria-label="${o.voice ? '소리 끄기(누르면 음소거)' : '소리 켜기'}" aria-pressed="${!o.voice}">${VC_ICON.say}</button>
         <button class="vs-star" data-v="star" aria-label="별표" aria-pressed="${star}">${VC_ICON.star}</button>
       </div>

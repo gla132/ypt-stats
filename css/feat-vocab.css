@@ -251,8 +251,11 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-back .vs-hw { display: none; width: 100%; text-align: left; border-bottom: 2px solid var(--blue); padding-bottom: 4px; }
 .vs-back .vs-hw b { display: block; font-family: VqFig, Pretendard, sans-serif; font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--vq-ink); overflow-wrap: anywhere; }
 .vs-back .vs-hw small { display: block; margin-top: 2px; font-size: 14px; color: var(--mute); }
-.vs-back.vs-exo .vs-hw { display: flex; flex-direction: column; justify-content: center; min-height: 62px; box-sizing: border-box; }
+.vs-back.vs-hd .vs-hw { display: flex; flex-direction: column; justify-content: center; min-height: 100px; box-sizing: border-box; }
 .vs-back.vs-exo .vs-word { display: none; }
 .vs-extra .vs-btnrow { justify-content: flex-end; margin-top: 22px; }   /* 두 버튼 오른쪽 정렬: 예문 버튼은 뜻·예문 화면 어디서나 같은 자리 */
 .vs-back:not(.vs-only) .vs-word { display: flex; align-items: center; justify-content: center; min-height: 62px; }   /* 뜻 칸과 예문 화면 머리칸을 같은 높이로 → 버튼 줄이 항상 같은 자리 */
 .vs-back.vs-exo .vs-word { display: none; }
+/* 통일: 어원 화면도 예문 화면과 같은 머리(영어 단어 + 작은 뜻 + 구분선)·같은 버튼 줄. 아래 내용만 바뀜 */
+.vs-back.vs-hd .vs-word { display: none; }
+.vs-back.vs-hd { padding-top: 72px; }
