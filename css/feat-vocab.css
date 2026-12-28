@@ -168,7 +168,7 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vp-stars:disabled { opacity: .45; }
 
 /* 어원·동의어 (뒷면) */
-.vs-back { justify-content: safe center; padding-top: 72px; }
+.vs-back { justify-content: safe center; padding-top: 72px; overflow-y: auto; overscroll-behavior: contain; }
 .vs-back.vs-only { padding-top: 0; }
 .vs-extra { width: 100%; margin-top: 14px; text-align: left; font-size: 14px; line-height: 1.5; color: var(--vq-ink); opacity: .85; }
 .vs-extra b { color: var(--blue); font-weight: 700; margin-right: 4px; }
@@ -215,3 +215,6 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcStudy.vs-rot-l { padding: env(safe-area-inset-left) 16px max(env(safe-area-inset-right), 14px); }
 #vcStudy.vs-rot-r .vs-menu, #vcStudy.vs-rot-l .vs-menu { right: 16px; top: 50px; }
 #vcStudy.vs-rot-r .vs-count, #vcStudy.vs-rot-l .vs-count, #vcStudy.vs-rot-r .vs-bar, #vcStudy.vs-rot-l .vs-bar { margin-left: -16px; margin-right: -16px; }
+
+.vs-extra .vs-ex mark.vs-hl { background: linear-gradient(transparent 12%, #ffe44d 12%, #ffe44d 92%, transparent 92%); color: inherit; font-weight: 700; padding: 0 2px; border-radius: 3px; }
+:root[data-theme="dark"] .vs-extra .vs-ex mark.vs-hl, .dark .vs-extra .vs-ex mark.vs-hl { background: linear-gradient(transparent 12%, #8a7400 12%, #8a7400 92%, transparent 92%); color: #fff; }

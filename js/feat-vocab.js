@@ -553,6 +553,48 @@ function vcMkLoad() {
   fetch('vocab/mkex.json').then(r => r.json()).then(d => { vcMk = d; vcMkLoading = false; if (vcS) vcRedraw(); }).catch(() => { vcMk = {}; vcMkLoading = false; });
 }
 const VC_MK_FILL = 6;   // 교재+독해 예문이 이보다 적을 때만 만든 예문으로 채움 (합계 최대 6)
+// 예문 속 그 카드 단어를 형광펜으로: 활용형(-s -ed -ing -ly -er …)·숙어형 포함, 다른 단어 속 글자는 제외
+const vcHlRe = new Map();
+function vcHlForm(w) {
+  const e = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (w.length < 3) return e;
+  const sfx = '(?:s|es|ed|d|ing|ly|er|ers|est|ness)?';
+  let alts = [e + sfx];
+  if (/[^aeiou]y$/i.test(w)) alts.push(e.slice(0, -1) + '(?:ies|ied|ier|iest|ily)');
+  if (/e$/i.test(w)) alts.push(e.slice(0, -1) + '(?:ing|er|ers|ed)');
+  if (/[^aeiou][aeiou][^aeiouwxy]$/i.test(w)) alts.push(e + e.slice(-1) + '(?:ed|ing|er|ers|est)');
+  return '(?:' + alts.join('|') + ')';
+}
+function vcHlRegex(head) {
+  const key = String(head || '').toLowerCase();
+  if (vcHlRe.has(key)) return vcHlRe.get(key);
+  const alts = key.replace(/\([^)]*\)/g, ' ').split(/[\/,;]/).map(a => a.replace(/[~…]|\b(?:sb|sth|someone|something|one's|oneself)\b/g, ' ').split(/\s+/).filter(t => /[a-z]/.test(t)).map(t => t.replace(/[^a-z'-]/g, '')).filter(Boolean)).filter(a => a.length && a.length <= 5);
+  const pats = alts.map(a => a.map((t, i) => (i === 0 || a.length === 1) ? vcHlForm(t) : t.replace(/[-']/g, m => '\\' + m)).join('\\s+(?:\\w+\\s+){0,0}'));
+  let re = null;
+  if (pats.length) try { re = new RegExp('(?<![A-Za-z])(?:' + pats.join('|') + ')(?![A-Za-z])', 'gi'); } catch (e) { re = null; }
+  vcHlRe.set(key, re); return re;
+}
+function vcHl(text, head) {
+  const re = vcHlRegex(head); let t = String(text || '');
+  if (!re) return vcEsc(t);
+  let out = '', i = 0, m; re.lastIndex = 0;
+  while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
+  return out + vcEsc(t.slice(i));
+}
+// 한글 해설에서 카드 뜻(어간)을 형광펜으로: '인정하다' → '인정', '막다' → '막' (두 글자 이상만, 못 찾으면 칠하지 않음)
+function vcHlKo(text, mean) {
+  const t = String(text || ''), stems = new Set();
+  String(mean || '').replace(/\([^)]*\)/g, ' ').split(/[;,/·]/).forEach(item => item.replace(/[~…]/g, ' ').trim().split(/\s+/).forEach(x => {
+    x = x.replace(/[^가-힣]/g, ''); if (!x || /^(하다|되다|하게|되게|있다|없다|않다)$/.test(x)) return;
+    let st = x.replace(/(하다|되다|시키다|이다|스럽다|롭다|하게|다)$/, ''); if (st.length < 2) st = x.replace(/다$/, '');
+    if (st.length >= 2) stems.add(st); else if (x.length >= 2) stems.add(x);
+  }));
+  if (!stems.size) return vcEsc(t);
+  const re = new RegExp([...stems].sort((a, b) => b.length - a.length).join('|'), 'g');
+  let out = '', i = 0, m;
+  while ((m = re.exec(t))) { out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
+  return out + vcEsc(t.slice(i));
+}
 function vcExamples(c) {
   const wk = String(c.t || '').toLowerCase().trim(), seen = new Set(), tb = [], rd = [];
   const add = (arr, en, ko) => { if (en && !seen.has(en)) { seen.add(en); arr.push([en, ko || '', '', arr === tb ? 3 : 2]); } };
@@ -569,7 +611,7 @@ function vcExtra(c, o) {
   const h = vcExtra0(c, o), gs = vcExamples(c), n = gs.reduce((t, g) => t + g[1].length, 0);
   if (!n) return h;
   const fs = `font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px`;
-  const list = gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcEsc(x[0])}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcEsc(x[1])}</span>` : ''}</p>`).join('')).join('');
+  const list = gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcHl(x[0], c.t)}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcHlKo(x[1], c.d)}</span>` : ''}</p>`).join('')).join('');
   const b = `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${list}</div><button type="button" class="vs-exbtn" data-v="exbtn" data-n="${n}" aria-expanded="false">예문 보기 (${n})</button></div>`;
   return h ? h.replace(/<\/div>$/, b + '</div>') : `<div class="vs-extra">${b}</div>`;
 }
@@ -600,26 +642,17 @@ function vcDraw(enter) {
   vcTick();
   vxWarm(vcS.keys.slice(vcS.i, vcS.i + 4).map(k => vcS.m.get(k))).then(() => { if (o.voice && vcS && vcS.m.get(vcS.keys[vcS.i]) === c) vcSayCard(); });
 }
-// 글씨 크기: 보통 = 퀴즐렛과 같은 30px. 긴 단어·뜻은 카드 안에 들어올 때까지 줄임
+// 글씨 크기: 영어 단어 = 설정 크기(퀴즐렛 30px), 뜻(한글) = 항상 같은 크기, 어원·동의어는 설정 크기 그대로 (글자 수로 줄이지 않음)
 const VC_XS = { s: ['작게', 14], m: ['보통', 17], l: ['크게', 21] };   // 어원·동의어 글씨(px)
 const VC_SIZES = { s: ['작게', 25], m: ['보통', 30], l: ['크게', 37] };
+const VC_MEAN = { s: 20, m: 24, l: 30 };   // 뜻 글씨(px): 단어마다 같음. 길면 줄바꿈, 넘치면 카드 안에서 스크롤
 function vcFit() {
-  const base = (VC_SIZES[vcOpt().size] || VC_SIZES.m)[1];
+  const sz = vcOpt().size, base = (VC_SIZES[sz] || VC_SIZES.m)[1];
   document.querySelectorAll('#vcStudy .vs-stage .vs-word').forEach(w => {
-    const face = w.parentNode, ex = face.querySelector('.vs-extra'), max = face.clientHeight - 128 - (ex ? ex.offsetHeight + 12 : 0);
+    if (/[가-힣]/.test(w.textContent)) { w.style.fontSize = (VC_MEAN[sz] || VC_MEAN.m) + 'px'; return; }
     let n = base; w.style.overflowWrap = 'normal'; w.style.fontSize = n + 'px';
-    while (n > 16 && (w.scrollWidth > w.clientWidth || w.offsetHeight > max)) w.style.fontSize = --n + 'px';
-    w.style.overflowWrap = '';   // 16px에서도 넘치면 글자 중간에서 줄바꿈
-    if (ex) {   // 어원·동의어·반의어가 길어 카드를 넘치면 뜻·어원 글씨를 11px까지 줄여 전부 보이게
-      const parts = [...ex.querySelectorAll('.vs-et, .vs-sy')];
-      parts.forEach(x => { x.dataset.fs = x.dataset.fs || parseFloat(x.style.fontSize) || 14; x.style.fontSize = x.dataset.fs + 'px'; });
-      let k = 0, f = Math.max(...parts.map(x => +x.dataset.fs), 14);
-      while (face.scrollHeight > face.clientHeight + 1 && f > 11) {
-        f--; parts.forEach(x => { x.style.fontSize = Math.min(+x.dataset.fs, f) + 'px'; });
-        if (++k > 20) break;
-      }
-      if (face.scrollHeight > face.clientHeight + 1) { w.style.fontSize = Math.max(16, parseFloat(w.style.fontSize) - 6) + 'px'; }
-    }
+    while (n > 16 && w.scrollWidth > w.clientWidth) w.style.fontSize = --n + 'px';   // 영어 단어는 한 줄 폭에만 맞춤
+    w.style.overflowWrap = '';
   });
 }
 addEventListener('resize', () => { if (vcS) vcFit(); });
@@ -739,7 +772,7 @@ function vcStudyClick(e) {
   else if (v === 'synw') {   // 동의어를 누르면 그 아래 작은 글씨로 뜻 (다시 누르면 닫힘)
     const box = b.closest('.vs-sy'), out = box.querySelector('.vs-sym'), on = b.getAttribute('aria-pressed') !== 'true';
     box.querySelectorAll('.vs-syw').forEach(x => x.setAttribute('aria-pressed', x === b && on));
-    out.hidden = !on; if (on) out.textContent = b.dataset.w + ' — ' + (vcMean(b.dataset.w) || '뜻 정보 없음');
+    out.hidden = !on; if (on) out.textContent = vcMean(b.dataset.w) || '뜻 정보 없음';   // 단어는 눌린 버튼에 이미 있으니 뜻만
   }
   else if (v === 'exbtn') {   // 예문 보기/닫기
     const ul = b.parentNode.querySelector('.vs-exlist'), on = ul.hidden; ul.hidden = !on;
@@ -751,7 +784,7 @@ function vcStudyClick(e) {
   else if (v === 'shuffle') vcToggleShuffle();
   else if (v === 'size') {
     const k = b.dataset.k || 'size'; vcSetOpt({ [k]: b.dataset.s }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (k === 'size') vcFit(); else document.querySelectorAll('#vcStudy ' + (k === 'esz' ? '.vs-et' : '.vs-sy')).forEach(x => { x.style.fontSize = VC_XS[b.dataset.s][1] + 'px'; delete x.dataset.fs; });
+    if (k === 'size') vcFit(); else document.querySelectorAll('#vcStudy ' + (k === 'esz' ? '.vs-et' : '.vs-sy')).forEach(x => { x.style.fontSize = VC_XS[b.dataset.s][1] + 'px'; });
     if (k !== 'size') vcFit();
   }
   else if (v === 'menu') { vcStop(); const m = document.querySelector('#vcStudy .vs-menu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden); }
