@@ -140,6 +140,7 @@ details.fold{margin-top:12px;border:1px solid var(--line);border-radius:16px;bac
 .nav button{font-size:13.5px}
 .fb{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6}.fb.ok{background:var(--ok2)}.fb.no{background:var(--down2)}.fb b{display:block;margin-bottom:2px}.fb.ok b{color:var(--ok)}.fb.no b{color:var(--down)}
 .opt.right{border-color:var(--ok);background:var(--ok2)}.opt.right .bub{background:var(--ok);border-color:var(--ok);color:#fff}.opt.bad{border-color:var(--down);background:var(--down2)}.opt.bad .bub{background:var(--down);border-color:var(--down);color:#fff}.opt:disabled{cursor:default;opacity:1}
+.whyr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}.whyr span{font-size:12.5px;color:var(--mut)}.whyr .chk{margin-top:0}
 .chk{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);margin-top:6px;display:inline-block}.chk[aria-pressed=true]{background:var(--ok2);border-color:var(--ok);color:var(--ok)}
 .rcard{border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow);padding:18px 16px;margin-top:12px}.rcard .rule{font-size:18px;font-weight:700;line-height:1.45;margin:0 0 8px}.rcard .why{font-size:14.5px;color:var(--ink2);margin:0 0 12px}
 .ex{font-size:14.5px;margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--bg)}.ex.good::before{content:"✓ ";color:var(--ok);font-weight:700}.ex.badx::before{content:"✗ ";color:var(--down);font-weight:700}.ex small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
@@ -265,7 +266,7 @@ function initState(b){
 let view="toc",cur=null,Q=null;
 
 function fixState(){
-  S.settings=Object.assign({count:10,pass:8,level:"auto",streak:2,instant:true,autoNext:true,dayGoal:40},S.settings||{});S.chk=S.chk||{};S.rq=S.rq&&typeof S.rq==="object"?S.rq:{};S.excluded=Array.isArray(S.excluded)?S.excluded:[];S.hasExtra=Array.isArray(S.hasExtra)?S.hasExtra:[];
+  S.settings=Object.assign({count:10,pass:8,level:"auto",streak:2,instant:true,autoNext:true,dayGoal:40},S.settings||{});S.chk=S.chk||{};S.why=S.why&&typeof S.why==="object"?S.why:{};S.rq=S.rq&&typeof S.rq==="object"?S.rq:{};S.excluded=Array.isArray(S.excluded)?S.excluded:[];S.hasExtra=Array.isArray(S.hasExtra)?S.hasExtra:[];
   S.custom=S.custom||{};const bi=bookOf(BOOK).builtin;
   const pre=bookOf(BOOK).units||null,base=bi?DEF_ORDER:pre||[];
   S.order=Array.isArray(S.order)?S.order:base.slice();
@@ -587,6 +588,7 @@ V.addEventListener("click",e=>{
   else if(a==="cpick"){if(CS.ans[CS.i]==null){CS.ans[CS.i]=+b.dataset.i;rCards();autoNextC()}}
   else if(a==="cnext"){CS.i++;rCards();window.scrollTo({top:0})}
   else if(a==="cprev"){CS.i--;rCards()}
+  else if(a==="whyr"){const q=b.dataset.q,w=b.dataset.w;if(S.why[q]===w)delete S.why[q];else S.why[q]=w;saveState();b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",S.why[q]===x.dataset.w))}
   else if(a==="chk"){const q=b.dataset.q;if(S.chk[q])delete S.chk[q];else S.chk[q]=Date.now();saveState();b.setAttribute("aria-pressed",!!S.chk[q]);b.textContent=S.chk[q]?"✓ 다시 확인함":"다시 확인함"}
   else if(a==="inst"){S.settings.instant=b.dataset.v==="1";saveState();rSet()}
   else if(a==="anx"){S.settings.autoNext=b.dataset.v==="1";saveState();rSet()}
@@ -1254,8 +1256,11 @@ function retryQuiz(items,orig,carry,title){
 }
 function carryHtml(c){const ok=c.every(x=>/✓/.test(x.st));
   return`<p class="verdict ${ok?"ok":"mut"}">다시 맞힌 문제를 처음 점수에 더해 진행률에 넣었어요.</p><ul class="list" style="margin:0 0 10px">${c.map(x=>`<li class="sm" style="padding:4px 0">${esc(x.name)} — ${x.right}/${x.total} · ${esc(x.st)}</li>`).join("")}</ul>`}
+const WHYR=[["v","어휘"],["s","구조"],["t","함정"]];
+function whyRow(id){const w=S.why[id];return`<div class="whyr" role="group" aria-label="틀린 이유 1개 고르기"><span>틀린 이유</span>${WHYR.map(([k,n])=>`<button class="chk" data-act="whyr" data-q="${esc(id)}" data-w="${k}" aria-pressed="${w===k}">${n}</button>`).join("")}</div>`}
+function whyStat(list){const c={v:0,s:0,t:0};for(const x of list){const w=S.why[x.qid];if(c[w]!=null)c[w]++}const n=c.v+c.s+c.t;return n?`<p class="sm" style="margin:6px 0 0"><b>틀린 이유</b> ${WHYR.map(([k,t])=>t+" "+c[k]).join(" · ")}${n<list.length?` · 안 고름 ${list.length-n}`:""}</p>`:""}
 function wrongBlock(q,my){const E=splitE(q.e),c=S.chk[q.id];
-  return`<div class="wr"><div>${dTag(q.d)} ${q.s}</div>${my!=null?`<p class="x">내 답 ${my+1}. ${q.o[my]}</p>`:""}<p class="a">정답 ${q.a+1}. ${q.o[q.a]}</p>${E.trap?`<p class="sm"><b>함정</b> ${E.trap}</p>`:""}<p class="sm">${E.why}</p>${wxHtml(q,my)}${exTag(q.id)}
+  return`<div class="wr"><div>${dTag(q.d)} ${q.s}</div>${my!=null?`<p class="x">내 답 ${my+1}. ${q.o[my]}</p>`:""}<p class="a">정답 ${q.a+1}. ${q.o[q.a]}</p>${E.trap?`<p class="sm"><b>함정</b> ${E.trap}</p>`:""}<p class="sm">${E.why}</p>${wxHtml(q,my)}${exTag(q.id)}${whyRow(q.id)}
   <button class="chk" data-act="chk" data-q="${esc(q.id)}" aria-pressed="${!!c}">${c?"✓ 다시 확인함":"다시 확인함"}</button>${q.sub!=null&&q.id.includes("-s")?` <button class="chk" data-act="cards" data-u="${esc(q.id.slice(0,q.id.lastIndexOf("-")))}" data-k="${q.sub}">규칙 카드 보기</button>`:""}</div>`}
 function rResult(){
   const {right,wrong,passed}=Q.result,items=Q.items;if(!FLOW)gqPing("result",Q.unit,Q.mode);
@@ -1299,7 +1304,7 @@ function rNote(){
   <p class="sm" style="margin:12px 0 4px;font-weight:600">Claude 오답 패턴 분석</p>
   ${S.pattern&&S.pattern.text?`<div class="coach">${esc(S.pattern.text).replace(/\n/g,"<br>")}</div>`:""}
   <div class="row" style="margin-top:6px"><button class="btn" data-act="pat" ${sample&&!patBusy?"":"disabled"}>${patBusy?"분석 중…":S.pattern?"다시 분석하기":"틀린 문제로 패턴 분석 받기"}</button></div></div></details>`:""}
-  ${list.length?`<div class="row"><button class="btn pri" data-act="notequiz">오답노트 다시 풀기 (${Math.min(15,list.length)}문제)</button></div>`+Object.entries(by).map(([k,xs])=>`<h3>${esc(unit(k)?.name||k)} · ${xs.length}문제</h3>`+xs.map(x=>wrongBlock(x.item,x.my)).join("")).join(""):`<p class="empty">아직 오답이 없어요. 목차에서 단원을 풀어 보세요.</p>`}`;
+  ${list.length?whyStat(list)+`<div class="row"><button class="btn pri" data-act="notequiz">오답노트 다시 풀기 (${Math.min(15,list.length)}문제)</button></div>`+Object.entries(by).map(([k,xs])=>`<h3>${esc(unit(k)?.name||k)} · ${xs.length}문제</h3>`+xs.map(x=>wrongBlock(x.item,x.my)).join("")).join(""):`<p class="empty">아직 오답이 없어요. 목차에서 단원을 풀어 보세요.</p>`}`;
 }
 function rSug(){
   const L=lastMap(),st=states(),vis=visible().filter(id=>unit(id).ready&&unit(id).kind!=="mock");
