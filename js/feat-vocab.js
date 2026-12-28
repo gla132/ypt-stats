@@ -916,3 +916,20 @@ function vcMarkQuiz() {
   vcRender();
   vcLoad();
 })();
+
+// 12-28 이어서 하기 줄을 꾹 누르면(0.6초) 그 항목만 목록에서 지움 (지우기 전에 한 번 물음)
+(function () {
+  let t = null, hit = false;
+  const stop = () => { clearTimeout(t); t = null; };
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest('#vcPick .vc-resume[data-v="resume"]'); if (!b) return;
+    hit = false; stop();
+    t = setTimeout(() => {
+      hit = true; t = null;
+      if (confirm('이 이어서 하기를 목록에서 지울까요?\n' + b.textContent.replace('이어서 하기 · ', ''))) { vcDropSes(b.dataset.d); vcPickDraw(); }
+    }, 600);
+  });
+  ['pointerup', 'pointercancel', 'pointermove', 'scroll'].forEach(n => document.addEventListener(n, stop, true));
+  document.addEventListener('click', e => { if (hit && e.target.closest && e.target.closest('#vcPick .vc-resume')) { e.stopImmediatePropagation(); e.preventDefault(); } hit = false; }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#vcPick .vc-resume')) e.preventDefault(); });
+})();
