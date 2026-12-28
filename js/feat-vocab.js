@@ -617,6 +617,9 @@ function vcExamples(c) {
   return [['교재 예문', tb], [fq.length ? '빈출 예문 · 편입 기출' : '빈출 예문 · 독해 지문', rd], ['만든 예문 · 독해·문법 연습', mk, true]].filter(g => g[1].length);
 }
 function vcExStars(n, est) { return `<span class="vs-st" aria-label="중요도 ${n}${est ? ' 추정' : ''}">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i>${est ? '<small>추정</small>' : ''}</span>`; }
+function vcHead(c, o) {   // 예문 화면 맨 위: 영어 단어 + 작은 뜻 (예문 열 때만 보임)
+  return (o.etym || o.syn) && !o.back ? `<div class="vs-hw"><b>${vcEsc(c.t)}</b><small>${vcEsc(c.d)}</small></div>` : '';
+}
 function vcExtra(c, o) {
   if (!o.etym && !o.syn) return '';   // 둘 다 끄면 예전처럼 뜻만 가운데 (예문 버튼도 숨김)
   const h = vcExtra0(c, o), gs = vcExamples(c), n = gs.reduce((t, g) => t + g[1].length, 0);
@@ -644,7 +647,7 @@ function vcDraw(enter) {
     <div class="vs-stage">
       ${vcS.i + 1 < total ? '<div class="vs-under" aria-hidden="true"></div>' : ''}
       <div class="vs-card">
-        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back${o.etym || o.syn ? '' : ' vs-only'}">${word(back)}${vcExtra(c, o)}</div></div>
+        <div class="vs-inner" tabindex="0" role="button" aria-label="${vcEsc(front)}. 눌러서 뒤집기"><div class="vs-face">${word(front)}</div><div class="vs-face vs-back${o.etym || o.syn ? '' : ' vs-only'}">${word(back)}${vcHead(c, o)}${vcExtra(c, o)}</div></div>
         <button class="vs-say${o.voice ? '' : ' mute'}" data-v="say" aria-label="${o.voice ? '소리 끄기(누르면 음소거)' : '소리 켜기'}" aria-pressed="${!o.voice}">${VC_ICON.say}</button>
         <button class="vs-star" data-v="star" aria-label="별표" aria-pressed="${star}">${VC_ICON.star}</button>
       </div>
@@ -798,7 +801,7 @@ function vcStudyClick(e) {
   }
   else if (v === 'exbtn') {   // 예문 보기/닫기
     const ul = b.closest('.vs-extra').querySelector('.vs-exlist'), on = ul.hidden; ul.hidden = !on;
-    b.closest('.vs-extra').classList.toggle('vs-exopen', on);   // 예문 화면: 어원·동의어는 숨기고 예문만 (뜻은 맨 위 그대로)
+    b.closest('.vs-extra').classList.toggle('vs-exopen', on); b.closest('.vs-back').classList.toggle('vs-exo', on);   // 예문 화면: 어원·동의어는 숨기고 예문만 (뜻은 맨 위 그대로)
     b.setAttribute('aria-expanded', on); b.querySelector('span').textContent = (on ? '예문 닫기' : '예문 보기') + ' (' + b.dataset.n + ')';
     vcFit(); vcTrimEx();
   }
