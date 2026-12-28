@@ -600,10 +600,13 @@ function vcExamples(c) {
   const add = (arr, en, ko) => { if (en && !seen.has(en)) { seen.add(en); arr.push([en, ko || '', '', arr === tb ? 3 : 2]); } };
   const bk = vcBk && vcBk.w && vcBk.w[wk];
   if (bk && bk.ex) bk.ex.forEach(x => add(tb, x[0], x[1]));
+  const fq = [];   // 기출 빈출 예문(비공개 묶음 vcBk.w[단어].fq = [[영문, 해석, '대학 연도 번호', 별]]): 실제 편입 시험에 쓰인 문장, 빈출 구역 맨 앞
+  if (bk && bk.fq) bk.fq.slice(0, 2).forEach(x => { if (x[0] && !seen.has(x[0])) { seen.add(x[0]); fq.push([x[0], x[1] || '', x[2] || '', x[3] || 3]); } });
   for (const f of vcReadSets()) { const s = f.s.find(s => String(s[0]).toLowerCase() === wk); if (s) { add(rd, s[2], s[3]); break; } }
+  rd.unshift(...fq); if (fq.length) rd.splice(Math.max(2, fq.length));   // 기출이 있으면 빈출 구역은 기출 문장 위주로 최대 2개
   if (!vcMk) vcMkLoad();
   const mk = ((vcMk && vcMk[wk]) || []).filter(x => !seen.has(x[0])).slice(0, Math.max(0, VC_MK_FILL - tb.length - rd.length));
-  return [['교재 예문', tb], ['빈출 예문 · 독해 지문', rd], ['만든 예문 · 독해·문법 연습', mk, true]].filter(g => g[1].length);
+  return [['교재 예문', tb], [fq.length ? '빈출 예문 · 편입 기출' : '빈출 예문 · 독해 지문', rd], ['만든 예문 · 독해·문법 연습', mk, true]].filter(g => g[1].length);
 }
 function vcExStars(n, est) { return `<span class="vs-st" aria-label="중요도 ${n}${est ? ' 추정' : ''}">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i>${est ? '<small>추정</small>' : ''}</span>`; }
 function vcExtra(c, o) {
