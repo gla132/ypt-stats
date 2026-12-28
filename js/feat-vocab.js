@@ -153,7 +153,7 @@ function vcStartPicked() {
 }
 const vcStartText = P => !P.parts.length ? '챕터를 고르세요' : !P.cards.length ? '오늘 카드를 다 했어요' : !P.n ? '모르는 단어가 없어요' : `▶ ${vcOpt().unknownOnly ? '모르는 ' : ''}${P.n}단어 ${P.parts.length > 1 ? '한번에 학습' : '학습'}`;
 
-const vcResumeBtn = () => vcSesList().map(ses => `<button class="vc-resume" data-v="resume" data-d="${ses.deck || ''}">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${vcSesLen(ses)}</button>`).join('');
+const vcResumeBtn = () => { const L = vcSesList(); return [...L.filter(x => x.pin), ...L.filter(x => !x.pin)].map(ses => `<div class="vc-resrow"><button class="vc-resume" data-v="resume" data-d="${ses.deck || ''}">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${vcSesLen(ses)}</button><button class="vc-pin" data-v="pin" data-d="${ses.deck || ''}" aria-pressed="${!!ses.pin}" aria-label="${ses.pin ? '고정 풀기' : '위에 고정'}">${ses.pin ? '⭐' : '☆'}</button></div>`).join(''); };
 
 // ---- 학습 탭의 어휘 카드
 function vcRender() {
@@ -264,6 +264,7 @@ function vcPickClick(e) {
   if (v === 'start') { vxUnlock(); vcStartPicked(); return; }
   if (v === 'stars') { vxUnlock(); vcStartStars(); return; }
   if (v === 'resume') { vxUnlock(); vcResume(b.dataset.d); return; }
+  if (v === 'pin') { vcPinSes(b.dataset.d); vcPickDraw(); return; }
   if (v === 'del') { vcDropMine(); return; }
   if (b.closest('.vp-idiom')) { rmIdiomTool(v, b); return; }
   if (b.classList.contains('vc-ch')) {   // 손가락·마우스는 아래 vcDrag가 처리, 여기는 키보드(Enter·Space)
@@ -392,10 +393,21 @@ function vcSesAll() {   // 끝낸 것 포함, 옛 저장(yp-voc-ses 하나)은 �
   }
   return L;
 }
-const vcSesList = () => vcSesAll().filter(x => x && x.i < vcSesLen(x)).slice(0, VC_SES_MAX);
+// 12-28 ⭐ 고정: pin 인 것은 최근 5개에서 밀려나지 않고(고정 최대 5개), 안 고정한 것은 따로 최근 5개까지
+function vcSesTrim(L) {
+  const alive = L.filter(x => x && x.i < vcSesLen(x)), pins = alive.filter(x => x.pin).slice(0, VC_SES_MAX), rest = alive.filter(x => !x.pin).slice(0, VC_SES_MAX);
+  let words = 0, first = true;
+  const ok = new Set([...pins, ...rest].filter(x => { const w = (words += vcSesLen(x)) <= VC_SES_WORDS || first; first = false; return w; }));
+  return alive.filter(x => ok.has(x));
+}
+const vcSesList = () => vcSesTrim(vcSesAll());
+function vcPinSes(id) {
+  const L = vcSesAll(), s = L.find(x => x && x.deck === id); if (!s) return;
+  if (s.pin) delete s.pin; else if (L.filter(x => x && x.pin).length < VC_SES_MAX) s.pin = true; else return;
+  vcSesWrite(L);
+}
 function vcSesWrite(L) {
-  let words = 0;
-  const keep = L.filter(x => x && x.i < vcSesLen(x)).slice(0, VC_SES_MAX).filter((x, i) => (words += vcSesLen(x)) <= VC_SES_WORDS || !i), ids = new Set(keep.map(x => x.deck));
+  const keep = vcSesTrim(L), ids = new Set(keep.map(x => x.deck));
   vcSesAll().forEach(x => { if (x && x.deck && !ids.has(x.deck)) localStorage.removeItem('yp-voc-deck:' + x.deck); });
   vcPut('yp-voc-ses5', keep);
   localStorage.removeItem('yp-voc-ses'); localStorage.removeItem('yp-voc-deck');
@@ -428,7 +440,9 @@ function vcSave() {
     if (!vcPut('yp-voc-deck:' + id, { id, base: S.base, first: same(S.first) ? null : S.first, order: same(S.keys) ? null : S.keys.map(k => at.get(k)) })) { return false; }
     S.saved = S.keys; S.deck = id;
   }
+  const old = vcSesAll().find(x => x && (x.deck === S.deck || x.deck === prev));
   const me = { title: S.title, round: S.round, deck: S.deck, n: S.keys.length, i: S.i, hist: S.hist.slice(-50) };
+  if (old && old.pin) me.pin = true;
   vcSesWrite([me, ...vcSesAll().filter(x => x && x.deck !== S.deck && !(prev && x.deck === prev))]);
   return true;
 }

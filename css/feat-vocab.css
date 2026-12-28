@@ -179,3 +179,9 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra .vs-syw[aria-pressed="true"] { color: var(--blue); font-weight: 700; }
 .vs-extra .vs-sym { font-size: .93em; margin: 4px 0 0; }
 .vs-extra .vs-none { opacity: .7; }
+
+/* 이어서 하기 ⭐ 고정 */
+#vcPick .vc-resrow { display: flex; gap: 6px; margin: 0 0 8px; }
+#vcPick .vc-resrow .vc-resume { flex: 1; min-width: 0; margin: 0; }
+#vcPick .vc-pin { flex: none; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 14px; background: none; font-size: 18px; }
+#vcPick .vc-pin[aria-pressed="true"] { border-color: var(--blue); }
