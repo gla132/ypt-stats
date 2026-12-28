@@ -495,6 +495,7 @@ addEventListener('hashchange', () => { vcClose(); vcReadClose(); vcPickClose(); 
 
 const vcSvg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const VC_ICON = {
+  book: vcSvg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>'),
   info: vcSvg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   close: vcSvg('<path d="M5 5l14 14M19 5L5 19"/>'),
   gear: vcSvg('<path d="M10.3 3h3.4l.5 2.6 1.7.9 2.5-.9 1.7 3-2 1.7v2l2 1.7-1.7 3-2.5-.9-1.7.9-.5 2.6h-3.4l-.5-2.6-1.7-.9-2.5.9-1.7-3 2-1.7v-2l-2-1.7 1.7-3 2.5.9 1.7-.9z"/><circle cx="12" cy="11.7" r="2.6" fill="currentColor"/>'),
@@ -551,8 +552,6 @@ function vcExtra0(c, o) {
   else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> <span class="vs-none">없음</span></div>`;
   const an = [...new Set(pa && pa.length ? pa : (e.a || []))];   // 교재 반의어가 있으면 그것만
   if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<span class="vs-syw">${vcEsc(y)}<em class="vs-cm">${vcEsc(vcShortMean(vcMean(y)))}</em></span>`).join(' ')}</div>`;
-  const at = h.search(/<div class="vs-(?:dr|sy)[ "]/);
-  if (at >= 0) h = h.slice(0, at) + `<button type="button" class="vs-meanbtn" data-v="meanall" aria-pressed="false">${VC_ICON.info}<span>관련 단어 뜻 한번에 보기</span></button>` + h.slice(at);   // 한 번 누르면 칩들의 뜻이 한꺼번에
   return `<div class="vs-extra">${h}</div>`;
 }
 // 예문 보기: 교재 예문(이 폰 비공개 묶음 vcBk.ex) → 빈출(독해 파트 예문, words.json read) → 만든 예문(vocab/mkex.json, tools/make_mkex.py). 반의어 아래 버튼, 누르면 위 내용은 숨기고 예문만 (카드 크기 그대로)
@@ -621,11 +620,13 @@ function vcExStars(n, est) { return `<span class="vs-st" aria-label="중요도 $
 function vcExtra(c, o) {
   if (!o.etym && !o.syn) return '';   // 둘 다 끄면 예전처럼 뜻만 가운데 (예문 버튼도 숨김)
   const h = vcExtra0(c, o), gs = vcExamples(c), n = gs.reduce((t, g) => t + g[1].length, 0);
-  if (!n) return h;
-  const fs = `font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px`;
-  const list = gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcHl(x[0], c.t)}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcHlKo(x[1], c.d)}</span>` : ''}</p>`).join('')).join('');
-  const b = `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${list}</div><button type="button" class="vs-exbtn" data-v="exbtn" data-n="${n}" aria-expanded="false">예문 보기 (${n})</button></div>`;
-  return h ? h.replace(/<\/div>$/, b + '</div>') : `<div class="vs-extra">${b}</div>`;
+  const chips = /class="vs-syw"/.test(h), fs = `font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px`;
+  if (!n && !chips) return h;
+  // 버튼 두 개를 한 줄에 나란히(뜻 바로 아래, 예문을 열어도 같은 자리): [뜻 한번에 보기] [예문 보기]
+  const row = `<div class="vs-btnrow">${chips ? `<button type="button" class="vs-meanbtn" data-v="meanall" aria-pressed="false">${VC_ICON.info}<span>뜻 보기</span></button>` : '<span></span>'}${n ? `<button type="button" class="vs-exbtn" data-v="exbtn" data-n="${n}" aria-expanded="false">${VC_ICON.book}<span>예문 보기 (${n})</span></button>` : '<span></span>'}</div>`;
+  const list = n ? `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcHl(x[0], c.t)}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcHlKo(x[1], c.d)}</span>` : ''}</p>`).join('')).join('')}</div></div>` : '';
+  const m = h.match(/^<div class="vs-extra">([\s\S]*)<\/div>$/);
+  return `<div class="vs-extra">${row}${m ? m[1] : h}${list}</div>`;
 }
 function vcDraw(enter) {
   const el = document.getElementById('vcStudy'), o = vcOpt(), total = vcS.keys.length;
@@ -793,12 +794,12 @@ function vcStudyClick(e) {
   else if (v === 'meanall') {   // 파생어·동의어·반의어 뜻을 한 번에 보기/닫기
     const ex = b.closest('.vs-extra'), on = !ex.classList.contains('vs-showm');
     ex.classList.toggle('vs-showm', on); b.setAttribute('aria-pressed', on);
-    b.querySelector('span').textContent = on ? '뜻 닫기' : '관련 단어 뜻 한번에 보기'; vcFit();
+    b.querySelector('span').textContent = on ? '뜻 닫기' : '뜻 보기'; vcFit();
   }
   else if (v === 'exbtn') {   // 예문 보기/닫기
-    const ul = b.parentNode.querySelector('.vs-exlist'), on = ul.hidden; ul.hidden = !on;
+    const ul = b.closest('.vs-extra').querySelector('.vs-exlist'), on = ul.hidden; ul.hidden = !on;
     b.closest('.vs-extra').classList.toggle('vs-exopen', on);   // 예문 화면: 어원·동의어는 숨기고 예문만 (뜻은 맨 위 그대로)
-    b.setAttribute('aria-expanded', on); b.textContent = (on ? '예문 닫기' : '예문 보기') + ' (' + b.dataset.n + ')';
+    b.setAttribute('aria-expanded', on); b.querySelector('span').textContent = (on ? '예문 닫기' : '예문 보기') + ' (' + b.dataset.n + ')';
     vcFit(); vcTrimEx();
   }
   else if (v === 'undo') vcUndo();

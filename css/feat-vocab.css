@@ -137,7 +137,7 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcRead .vs-top > button { min-width: 44px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--card); text-align: center; margin-right: 52px; }
 .vr-fields { display: flex; flex: none; gap: 5px; overflow-x: auto; padding: 8px 0; }
 #vcRead .vr-fields button { flex: none; min-height: 40px; border: 1px solid var(--line); border-radius: 99px; background: none; padding: 0 9px; font-size: 14px; font-weight: 700; }
-#vcRead .vr-fields button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+#vcRead .vr-fields button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff !important; }
 .vr-list { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
 .vr-list li { border-bottom: 1px solid var(--line); padding: 10px 0 4px; }
 .vr-list p { margin: 0; font-size: 18px; line-height: 1.85; }
@@ -221,8 +221,9 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra.vs-showm .vs-cm { display: inline; }
 .vs-extra .vs-meanbtn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 4px 0; padding: 0 12px; border: 1px solid var(--blue); border-radius: 999px; background: color-mix(in srgb, var(--blue) 8%, transparent); color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; }
 .vs-extra .vs-meanbtn svg { width: 18px; height: 18px; flex: none; }
-.vs-extra .vs-meanbtn[aria-pressed="true"] { background: var(--blue); color: #fff; }
-.vs-extra.vs-exopen > div:not(.vs-exbox), .vs-extra.vs-exopen > .vs-meanbtn { display: none; }   /* 예문은 별도 화면처럼: 뜻은 맨 위에 그대로, 아래만 예문 */
+.vs-extra .vs-meanbtn[aria-pressed="true"] { background: var(--blue); color: #fff !important; }
+.vs-extra.vs-exopen > div:not(.vs-exbox):not(.vs-btnrow) { display: none; }
+.vs-extra.vs-exopen .vs-meanbtn { visibility: hidden; }   /* 예문은 별도 화면처럼: 뜻은 맨 위에 그대로, 아래만 예문 */
 .vs-extra.vs-exopen > .vs-exbox { border-top: 0; }
 .vs-extra { margin-top: 6px; line-height: 1.4; }
 .vs-extra > div { padding: 6px 0; }
@@ -237,3 +238,8 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra .vs-syw { display: inline-block; white-space: nowrap; margin: 0 12px 0 0; padding: 1px 0; border: 0; }
 .vs-extra .vs-meanbtn[aria-pressed="true"] { color: #fff !important; }
 .vs-extra .vs-meanbtn[aria-pressed="true"] svg { stroke: #fff; }
+.vs-extra .vs-btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; margin: 4px 0 6px; }
+.vs-extra .vs-meanbtn, .vs-extra .vs-exbtn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 0 8px; border: 1px solid var(--blue); border-radius: 999px; background: color-mix(in srgb, var(--blue) 8%, transparent); color: var(--blue); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.vs-extra .vs-meanbtn svg, .vs-extra .vs-exbtn svg { width: 18px; height: 18px; flex: none; }
+.vs-extra .vs-exbtn[aria-expanded="true"], .vs-extra .vs-meanbtn[aria-pressed="true"] { background: var(--blue); color: #fff !important; }
+.vs-extra .vs-exbtn[aria-expanded="true"] svg, .vs-extra .vs-meanbtn[aria-pressed="true"] svg { stroke: #fff; }
