@@ -412,7 +412,10 @@ function vcResume(id) {
   if (s.keys.some(k => k.startsWith(VC_IDIOM)) && !vcIdiomSets().length) return;   // 숙어 목록을 아직 받는 중
   const m = vcIndex(), n = s.keys.length + s.base.length;
   s.i = s.keys.slice(0, s.i).filter(k => m.has(k)).length;
-  s.keys = s.keys.filter(k => m.has(k)); s.base = s.base.filter(k => m.has(k)); s.hist = [];
+  s.keys = s.keys.filter(k => m.has(k)); s.base = s.base.filter(k => m.has(k));
+  // 12-28 이어서 해도 가장 최근 분류부터 되돌리기: 저장된 기록을 살리고 위치만 새 목록에 맞춤
+  const at = new Map(s.keys.map((k, i) => [k, i]));
+  s.hist = (s.hist || []).filter(h => m.has(h.k) && at.has(h.k) && at.get(h.k) < s.i).map(h => ({ ...h, i: at.get(h.k) }));
   if (!s.keys.length) { vcDropSes(s.deck); vcRender(); vcPickDraw(); return; }
   if (s.saved && s.keys.length + s.base.length === n) s.saved = s.keys; else delete s.saved;   // 빠진 단어가 있으면 목록을 다시 씀
   vcS = s; vcShowStudy();
