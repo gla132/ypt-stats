@@ -211,8 +211,6 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcStudy.vs-rot-r .vs-menu, #vcStudy.vs-rot-l .vs-menu { right: 16px; top: 50px; }
 #vcStudy.vs-rot-r .vs-count, #vcStudy.vs-rot-l .vs-count, #vcStudy.vs-rot-r .vs-bar, #vcStudy.vs-rot-l .vs-bar { margin-left: -16px; margin-right: -16px; }
 
-.vs-extra .vs-ex mark.vs-hl { background: linear-gradient(transparent 12%, #ffe44d 12%, #ffe44d 92%, transparent 92%); color: inherit; font-weight: 700; padding: 0 2px; border-radius: 3px; }
-:root[data-theme="dark"] .vs-extra .vs-ex mark.vs-hl, .dark .vs-extra .vs-ex mark.vs-hl { background: linear-gradient(transparent 12%, #8a7400 12%, #8a7400 92%, transparent 92%); color: #fff; }
 .vs-extra .vs-dr { margin: 3px 0 0; line-height: 1.55; }
 .vs-extra .vs-exlist { margin: 8px 0; }
 .vs-extra .vs-syw { display: inline-block; margin: 0 2px 0 0; padding: 3px 0; line-height: 1.4; }
@@ -246,11 +244,43 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-back .vs-hw { display: none; width: 100%; text-align: left; border-bottom: 2px solid var(--blue); padding-bottom: 4px; }
 .vs-back .vs-hw b { display: block; font-family: VqFig, Pretendard, sans-serif; font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--vq-ink); overflow-wrap: anywhere; }
 .vs-back .vs-hw small { display: block; margin-top: 2px; font-size: 14px; color: var(--mute); }
-.vs-back.vs-hd .vs-hw { display: flex; flex-direction: column; justify-content: center; min-height: 100px; box-sizing: border-box; }
+.vs-back.vs-hd .vs-hw { display: flex; flex-direction: column; justify-content: flex-end; min-height: 50px; box-sizing: border-box; padding-bottom: 2px; }
 .vs-back.vs-exo .vs-word { display: none; }
-.vs-extra .vs-btnrow { justify-content: flex-end; margin-top: 22px; }   /* 두 버튼 오른쪽 정렬: 예문 버튼은 뜻·예문 화면 어디서나 같은 자리 */
+.vs-extra .vs-btnrow { justify-content: flex-end; margin: 6px 0 4px; }   /* 두 버튼 오른쪽 정렬: 예문 버튼은 뜻·예문 화면 어디서나 같은 자리 */
 .vs-back:not(.vs-only) .vs-word { display: flex; align-items: center; justify-content: center; min-height: 62px; }   /* 뜻 칸과 예문 화면 머리칸을 같은 높이로 → 버튼 줄이 항상 같은 자리 */
 .vs-back.vs-exo .vs-word { display: none; }
 /* 통일: 어원 화면도 예문 화면과 같은 머리(영어 단어 + 작은 뜻 + 구분선)·같은 버튼 줄. 아래 내용만 바뀜 */
 .vs-back.vs-hd .vs-word { display: none; }
-.vs-back.vs-hd { padding-top: 72px; }
+.vs-back.vs-hd { padding: 60px 20px 2px; }
+.vs-extra.vs-showm > .vs-et { display: none; }   /* 뜻 보기를 누르면 어원 칸은 숨겨 자리 확보 */
+/* 한 줄 아끼기: 영역 제목을 줄 맨 앞에 붙임(모든 영역 같은 모양) → 어원·파생어·어근관련·동의어·반의어가 많아도 안 잘림 */
+.vs-extra > div > b:first-child { display: inline; margin: 0 8px 0 0; }
+.vs-extra .vs-et p, .vs-extra .vs-et .vs-parts { display: block; }
+.vs-extra .vs-et > .vs-parts { display: inline; }
+.vs-extra .vs-dr, .vs-extra .vs-sy, .vs-extra > div { padding: 4px 0; }
+/* 뜻 닫힘: 버튼 + 어원만. 뜻 보기: 어원은 숨기고 파생어·어근관련·동의어·반의어를 뜻(다의어 전부)과 함께 */
+.vs-extra:not(.vs-showm) > .vs-dr, .vs-extra:not(.vs-showm) > .vs-sy:not(.vs-exbox) { display: none; }
+.vs-extra .vs-dr .vs-syw, .vs-extra .vs-sy .vs-syw { display: block; white-space: normal; margin: 0 0 3px; padding: 0; }
+.vs-extra .vs-cm::before { content: " "; }
+.vs-back.vs-hd .vs-hw b { line-height: 1.2; }
+.vs-extra, .vs-extra p { line-height: 1.3; }
+.vs-extra .vs-dr, .vs-extra .vs-sy, .vs-extra > div { padding: 2px 0; }
+.vs-extra .vs-dr .vs-syw, .vs-extra .vs-sy .vs-syw { margin: 0 0 1px; }
+/* 예문 형광펜: 같은 품사는 같은 색 (동사 노랑 · 명사 초록 · 형용사 주황 · 부사 파랑 · 모르면 회색) */
+
+/* 예문 형광펜: 같은 품사는 같은 색 (동사 노랑 · 명사 초록 · 형용사 주황 · 부사 파랑 · 모르면 회색). 기본=다크, 라이트는 밝은 색 */
+.vs-extra .vs-ex mark { color: #fff; font-weight: 700; padding: 0 2px; border-radius: 3px; }
+[data-theme=light] .vs-extra .vs-ex mark { color: var(--vq-ink, #111); }
+.vs-extra .vs-ex mark.p-v { background: linear-gradient(transparent 12%, #8a7400 12%, #8a7400 92%, transparent 92%); }
+[data-theme=light] .vs-extra .vs-ex mark.p-v { background: linear-gradient(transparent 12%, #ffe44d 12%, #ffe44d 92%, transparent 92%); }
+.vs-extra .vs-ex mark.p-n { background: linear-gradient(transparent 12%, #1f7a3a 12%, #1f7a3a 92%, transparent 92%); }
+[data-theme=light] .vs-extra .vs-ex mark.p-n { background: linear-gradient(transparent 12%, #8ee6a0 12%, #8ee6a0 92%, transparent 92%); }
+.vs-extra .vs-ex mark.p-a { background: linear-gradient(transparent 12%, #9a5200 12%, #9a5200 92%, transparent 92%); }
+[data-theme=light] .vs-extra .vs-ex mark.p-a { background: linear-gradient(transparent 12%, #ffb778 12%, #ffb778 92%, transparent 92%); }
+.vs-extra .vs-ex mark.p-d { background: linear-gradient(transparent 12%, #1d5f8f 12%, #1d5f8f 92%, transparent 92%); }
+[data-theme=light] .vs-extra .vs-ex mark.p-d { background: linear-gradient(transparent 12%, #8fd3ff 12%, #8fd3ff 92%, transparent 92%); }
+.vs-extra .vs-ex mark.p-u { background: linear-gradient(transparent 12%, #555 12%, #555 92%, transparent 92%); }
+[data-theme=light] .vs-extra .vs-ex mark.p-u { background: linear-gradient(transparent 12%, #d6d6d6 12%, #d6d6d6 92%, transparent 92%); }
+.vs-extra .vs-meanbtn, .vs-extra .vs-exbtn { min-width: 92px; justify-content: center; }   /* 두 버튼 같은 크기 */
+.vs-extra, .vs-extra p { line-height: 1.25; }
+.vs-extra .vs-dr, .vs-extra .vs-sy, .vs-extra > div { padding: 1px 0; }

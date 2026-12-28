@@ -522,11 +522,9 @@ function vcMean(w) {
   if (!vcMeanMap) { vcMeanMap = new Map(); for (const st of vcBase || []) for (const c of st.ch) for (const x of c.w) { const k = String(x[0]).toLowerCase().trim(); if (!vcMeanMap.has(k)) vcMeanMap.set(k, x[1]); } }
   return vcMeanMap.get(w) || (vcEt && vcEt.m && vcEt.m[w]) || (vcAnto && vcAnto.m && vcAnto.m[w]) || '';
 }
-// 칩 옆 뜻: 첫 뜻만 짧게 (품사·번호·괄호 설명 빼고 ;·, 앞까지) — 모든 칩이 같은 한 줄 모양
-function vcShortMean(m) {
-  let t = String(m || '').replace(/\([^)]*\)/g, ' ').replace(/^\s*(?:[A-Za-z]{1,3}\.|[a-z]\))\s*/, '').replace(/\b\d+\.\s*/g, ' ').replace(/^\s*[a-z]\)\s*/, '').trim();
-  t = t.split(/[;·,/]/)[0].trim().replace(/\s+/g, ' ');
-  return t || '뜻 정보 없음';
+// 칩 옆 뜻: 자료에 있는 뜻 전부(다의어 포함)
+function vcShortMean(m) {   // 다의어 뜻을 자르지 않고 모두
+  return String(m || '').replace(/\s+/g, ' ').trim() || '뜻 정보 없음';
 }
 function vcExtra0(c, o) {
   if (!o.etym && !o.syn) return '';
@@ -582,15 +580,35 @@ function vcHlRegex(head) {
   if (pats.length) try { re = new RegExp('(?<![A-Za-z])(?:' + pats.join('|') + ')(?![A-Za-z])', 'gi'); } catch (e) { re = null; }
   vcHlRe.set(key, re); return re;
 }
-function vcHl(text, head) {
+// 품사(형광색용): 교재 자료 pos → 뜻 앞 'Vt.'·'N.' 표기 → 한글 뜻 끝모양으로 추정. 모르면 ''(회색)
+function vcPos(c) {
+  const bk = vcBk && vcBk.w && vcBk.w[String(c.t || '').toLowerCase().trim()], d = String(c.d || '');
+  const m1 = String((bk && bk.pos) || '').toLowerCase().match(/^(vt|vi|v|n|a|ad)\b/) || d.trim().match(/^(vt|vi|v|n|a|ad)\b[.)]/i);
+  if (m1) { const k = m1[1].toLowerCase(); return k[0] === 'v' ? 'v' : k === 'n' ? 'n' : k === 'ad' ? 'd' : 'a'; }
+  let t = d.replace(/\([^)]*\)/g, ' ').replace(/[0-9]+\./g, ' ').split(/[;,/]/)[0].trim().split(/\s+/).pop() || '';
+  t = t.replace(/[^가-힣]/g, ''); if (!t) return '';
+  if (/(스럽다|롭다|답다|럽다)$/.test(t)) return 'a';
+  if (/다$/.test(t)) return 'v';
+  const ch = t.charCodeAt(t.length - 1);
+  if (ch >= 0xAC00 && ch <= 0xD7A3 && ((ch - 0xAC00) % 28 === 4 || t.endsWith('의'))) return 'a';
+  if (/[히게]$/.test(t) || /(으로|로)$/.test(t)) return 'd';
+  return 'n';
+}
+function vcHlCls(surf, head, pos) {   // 예문에서 쓰인 모양으로 품사 보정 (-ly → 부사 등), 같은 품사는 같은 색
+  const w = String(surf).toLowerCase(), h = String(head || '').toLowerCase().trim().split(/\s+/)[0];
+  if (/ly$/.test(w) && !/ly$/.test(h)) return ' p-d';
+  if (/ness$/.test(w) && !/ness$/.test(h)) return ' p-n';
+  return pos ? ' p-' + pos : ' p-u';
+}
+function vcHl(text, head, pos) {
   const re = vcHlRegex(head); let t = String(text || '');
   if (!re) return vcEsc(t);
   let out = '', i = 0, m; re.lastIndex = 0;
-  while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
+  while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl' + vcHlCls(m[0], head, pos) + '">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
   return out + vcEsc(t.slice(i));
 }
 // 한글 해설에서 카드 뜻(어간)을 형광펜으로: '인정하다' → '인정', '막다' → '막' (두 글자 이상만, 못 찾으면 칠하지 않음)
-function vcHlKo(text, mean) {
+function vcHlKo(text, mean, head, pos) {
   const t = String(text || ''), stems = new Set();
   String(mean || '').replace(/\([^)]*\)/g, ' ').split(/[;,/·]/).forEach(item => item.replace(/[~…]/g, ' ').trim().split(/\s+/).forEach(x => {
     x = x.replace(/[^가-힣]/g, ''); if (!x || /^(하다|되다|하게|되게|있다|없다|않다)$/.test(x)) return;
@@ -600,7 +618,7 @@ function vcHlKo(text, mean) {
   if (!stems.size) return vcEsc(t);
   const re = new RegExp([...stems].sort((a, b) => b.length - a.length).join('|'), 'g');
   let out = '', i = 0, m;
-  while ((m = re.exec(t))) { out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
+  while ((m = re.exec(t))) { out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl' + vcHlCls(m[0], head, pos) + '">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
   return out + vcEsc(t.slice(i));
 }
 function vcExamples(c) {
@@ -626,8 +644,8 @@ function vcExtra(c, o) {
   const chips = /class="vs-syw"/.test(h), fs = `font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px`;
   if (!n && !chips) return h;
   // 버튼 두 개를 한 줄에 나란히(뜻 바로 아래, 예문을 열어도 같은 자리): [뜻 한번에 보기] [예문 보기]
-  const row = `<div class="vs-btnrow">${chips ? `<button type="button" class="vs-meanbtn" data-v="meanall" aria-pressed="false">${VC_ICON.info}<span>뜻 보기</span></button>` : '<span></span>'}${n ? `<button type="button" class="vs-exbtn" data-v="exbtn" data-n="${n}" aria-expanded="false">${VC_ICON.book}<span>예문 보기 (${n})</span></button>` : '<span></span>'}</div>`;
-  const list = n ? `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcHl(x[0], c.t)}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcHlKo(x[1], c.d)}</span>` : ''}</p>`).join('')).join('')}</div></div>` : '';
+  const row = `<div class="vs-btnrow">${chips ? `<button type="button" class="vs-meanbtn" data-v="meanall" aria-pressed="false">${VC_ICON.info}<span>뜻/어원</span></button>` : '<span></span>'}${n ? `<button type="button" class="vs-exbtn" data-v="exbtn" data-n="${n}" aria-expanded="false">${VC_ICON.book}<span>예문</span></button>` : '<span></span>'}</div>`;
+  const list = n ? `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcHl(x[0], c.t, vcPos(c))}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcHlKo(x[1], c.d, c.t, vcPos(c))}</span>` : ''}</p>`).join('')).join('')}</div></div>` : '';
   const m = h.match(/^<div class="vs-extra">([\s\S]*)<\/div>$/);
   return `<div class="vs-extra">${row}${m ? m[1] : h}${list}</div>`;
 }
@@ -797,12 +815,12 @@ function vcStudyClick(e) {
   else if (v === 'meanall') {   // 파생어·동의어·반의어 뜻을 한 번에 보기/닫기
     const ex = b.closest('.vs-extra'), on = !ex.classList.contains('vs-showm');
     ex.classList.toggle('vs-showm', on); b.setAttribute('aria-pressed', on);
-    b.querySelector('span').textContent = on ? '뜻 닫기' : '뜻 보기'; vcFit();
+    vcFit();
   }
   else if (v === 'exbtn') {   // 예문 보기/닫기
     const ul = b.closest('.vs-extra').querySelector('.vs-exlist'), on = ul.hidden; ul.hidden = !on;
     b.closest('.vs-extra').classList.toggle('vs-exopen', on); b.closest('.vs-back').classList.toggle('vs-exo', on);   // 예문 화면: 어원·동의어는 숨기고 예문만 (뜻은 맨 위 그대로)
-    b.setAttribute('aria-expanded', on); b.querySelector('span').textContent = (on ? '예문 닫기' : '예문 보기') + ' (' + b.dataset.n + ')';
+    b.setAttribute('aria-expanded', on); 
     vcFit(); vcTrimEx();
   }
   else if (v === 'undo') vcUndo();
