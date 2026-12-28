@@ -446,6 +446,24 @@ function vcSave() {
   vcSesWrite([me, ...vcSesAll().filter(x => x && x.deck !== S.deck && !(prev && x.deck === prev))]);
   return true;
 }
+// 학습 화면: 확대(두 손가락·두 번 톡) 막고 세로 고정. 못 잠그는 폰(아이폰)은 가로로 돌려도 화면을 세로 모양으로 돌려 놓음
+const vcNzPrev = e => { if (e.cancelable) e.preventDefault(); };
+function vcRotFix() {
+  const el = document.getElementById('vcStudy'); if (!el) return;
+  const land = innerWidth > innerHeight && innerHeight < 600 && matchMedia('(pointer: coarse)').matches;
+  const a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
+  el.classList.toggle('vs-rot-r', land && (a === 90 || a === -270));
+  el.classList.toggle('vs-rot-l', land && (a === 270 || a === -90));
+}
+function vcNoZoomRot(on) {
+  const f = on ? 'addEventListener' : 'removeEventListener';
+  ['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document[f](ev, vcNzPrev, { passive: false }));
+  document[f]('touchmove', vcNzMulti, { passive: false });
+  window[f]('resize', vcRotFix); window[f]('orientationchange', vcRotFix);
+  if (on) { vcRotFix(); try { const r = screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait'); if (r && r.catch) r.catch(() => {}); } catch (x) {} }
+  else { try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (x) {} }
+}
+function vcNzMulti(e) { if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); }
 function vcShowStudy() {
   let el = document.getElementById('vcStudy');
   if (!el) {
@@ -455,6 +473,7 @@ function vcShowStudy() {
     ['touchstart', 'touchmove'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
     vcSwipe(el);
     history.pushState({ vc: 1 }, '');   // 폰 뒤로 가기 = 카드 닫기
+    vcNoZoomRot(true);
   }
   vcS.m = vcIndex();
   document.documentElement.classList.add('vc-lock');
@@ -464,7 +483,7 @@ function vcClose() {
   vcStop();
   const el = document.getElementById('vcStudy'); if (!el) return;
   const idiom = vcS && vcS.keys.some(k => k.startsWith(VC_IDIOM));
-  el.remove(); vcS = null; vxStop();
+  el.remove(); vcS = null; vxStop(); vcNoZoomRot(false);
   document.documentElement.classList.remove('vc-lock');
   vcAfterPaint(() => { vcRender(); if (idiom) rmIdiomRedraw(); });   // 할 일의 '어휘·숙어 외우기'도 새로
 }

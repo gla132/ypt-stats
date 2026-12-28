@@ -185,3 +185,9 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 #vcPick .vc-resrow .vc-resume { flex: 1; min-width: 0; margin: 0; }
 #vcPick .vc-pin { flex: none; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 14px; background: none; font-size: 18px; }
 #vcPick .vc-pin[aria-pressed="true"] { border-color: var(--blue); }
+
+/* 학습 화면: 확대 막기, 가로로 돌려도 세로 모양 유지 */
+#vcStudy { touch-action: pan-y; }
+#vcStudy.vs-rot-r, #vcStudy.vs-rot-l { inset: auto; width: 100vh; height: 100vw; transform-origin: 0 0; }
+#vcStudy.vs-rot-r { top: 0; left: 100vw; transform: rotate(90deg); }
+#vcStudy.vs-rot-l { top: 100vh; left: 0; transform: rotate(-90deg); }
