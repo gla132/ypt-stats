@@ -1,7 +1,7 @@
 // 📚 어휘 학습: 검수한 단어장이 앱에 들어 있음(vocab/words.json). 학습 › 영어 맨 위 카드 + 스와이프 낱말카드
 // - vocab/words.json {sets:[{id,name,ch:[{n,t?,w:[[단어,뜻]]}]}], read:[{name,s:[[단어,뜻,예문,해석]]}]} — 원본 md(프로젝트 english-learner/원본/14~20)를 검수해 만든 파일
 // - 저장: yp-voc-st {세트id:{'단어|뜻':'k'|'l'}} (k 아는 단어, l 모르는 단어) · yp-voc-star {세트id:{'단어|뜻':1}} 별표 · yp-voc-sets 에는 '독해 담은 단어' 단어장만 · yp-voc-read-pos {f:분야,p:{분야:쪽}}
-//         yp-voc-opt {shuffle,unknownOnly,back,tab,groups:[고른 목차],sel:{탭:[챕터]}} · yp-voc-ses (이어서 하기: 몇 번째인지만) · yp-voc-deck (이번 묶음의 단어 목록·섞은 순서, 시작·섞기 때만 씀)
+//         yp-voc-opt {shuffle,unknownOnly,back,tab,groups:[고른 목차],sel:{탭:[챕터]}} · yp-voc-ses5 (이어서 하기 최근 5개: 몇 번째인지만) · yp-voc-deck:<id> (묶음의 단어 목록·섞은 순서, 시작·섞기 때만 씀)
 // - 목차 고르기는 전체 화면(#vcPick): 위에서 목차를 여러 개 고르고, 고른 목차만 챕터가 펼쳐짐. 여러 목차를 한 번에 학습
 // - 목차 '숙어·어휘'는 words.json이 아니라 feat-roadmap.js의 카드(rmIdiomDeck). 아는·모르는 기록은 yp-voc-st 대신 복습 일정 yp-idiom
 // - 기존 학습기 어휘(V1~V8)는 합치지 않고, 겹치는 표제어 옆에 '○○ 출제' 표시만 (vcMarkQuiz)
@@ -153,10 +153,7 @@ function vcStartPicked() {
 }
 const vcStartText = P => !P.parts.length ? '챕터를 고르세요' : !P.cards.length ? '오늘 카드를 다 했어요' : !P.n ? '모르는 단어가 없어요' : `▶ ${vcOpt().unknownOnly ? '모르는 ' : ''}${P.n}단어 ${P.parts.length > 1 ? '한번에 학습' : '학습'}`;
 
-const vcResumeBtn = () => {
-  const ses = vcGet('yp-voc-ses', null);
-  return ses && ses.i < vcSesLen(ses) ? `<button class="vc-resume" data-v="resume">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${vcSesLen(ses)}</button>` : '';
-};
+const vcResumeBtn = () => vcSesList().map(ses => `<button class="vc-resume" data-v="resume" data-d="${ses.deck || ''}">이어서 하기 · ${vcEsc(ses.title)} ${ses.i + 1}/${vcSesLen(ses)}</button>`).join('');
 
 // ---- 학습 탭의 어휘 카드
 function vcRender() {
@@ -168,7 +165,7 @@ function vcRender() {
   }
   // 이어서 하기(하던 게 있을 때)와 목차 고르기만. 시작·독해 연습·담은 단어 지우기는 목차 고르기 안
   // 12-27 B안: 지금 것·진도 → C안 버튼 줄(이어서 하기 | 목차 고르기) → 음성
-  const P = vcPicked(), ses = vcGet('yp-voc-ses', null), going = ses && ses.i < vcSesLen(ses);
+  const P = vcPicked(), ses = vcSesList()[0], going = !!ses;
   const total = going ? vcSesLen(ses) : P.cards.length, seen = going ? ses.i : P.cards.filter(c => vcStatus(c)).length;
   const name = going ? ses.title : P.parts.length ? P.parts.map(p => vcShort(p.tab, p.sel)).join(' · ') : '목차를 골라 주세요';
   // 12-27 겹침 합치기 3: 퍼센트는 할 일 › 교재 진도표와 같은 숫자 하나만(교재와 이어진 단어장일 때). 이어져 있지 않으면 퍼센트를 안 보임
@@ -267,7 +264,7 @@ function vcPickClick(e) {
   if (v === 'read') { if (vcReadSets().length) vcReadOpen(); return; }
   if (v === 'start') { vxUnlock(); vcStartPicked(); return; }
   if (v === 'stars') { vxUnlock(); vcStartStars(); return; }
-  if (v === 'resume') { vxUnlock(); vcResume(); return; }
+  if (v === 'resume') { vxUnlock(); vcResume(b.dataset.d); return; }
   if (v === 'del') { vcDropMine(); return; }
   if (b.closest('.vp-idiom')) { rmIdiomTool(v, b); return; }
   if (b.classList.contains('vc-ch')) {   // 손가락·마우스는 아래 vcDrag가 처리, 여기는 키보드(Enter·Space)
@@ -383,32 +380,53 @@ function vcIndex() {
 }
 // 이어서 하기 저장: 단어 목록(yp-voc-deck)은 시작·섞기 때만, 넘길 때는 몇 번째인지(yp-voc-ses)만 씀
 const vcSesLen = s => s.n ?? (s.keys || []).length;   // keys = 예전 저장 방식
-const vcDropSes = () => { localStorage.removeItem('yp-voc-ses'); localStorage.removeItem('yp-voc-deck'); };
-function vcSesLoad() {
-  const s = vcGet('yp-voc-ses', null); if (!s || s.keys) return s;
-  const D = vcGet('yp-voc-deck', null); if (!D || D.id !== s.deck) return null;
+// 12-28 이어서 하기 최근 5개: yp-voc-ses5 = [최신순 {title,round,deck,n,i,hist}], 단어 목록은 yp-voc-deck:<id>
+const VC_SES_MAX = 5;
+const vcDeckGet = id => { const D = vcGet('yp-voc-deck:' + id, null); if (D) return D; const o = vcGet('yp-voc-deck', null); return o && o.id === id ? o : null; };
+function vcSesAll() {   // 끝낸 것 포함, 옛 저장(yp-voc-ses 하나)은 목록으로 옮김
+  let L = vcGet('yp-voc-ses5', null);
+  if (!Array.isArray(L)) {
+    const o = vcGet('yp-voc-ses', null);
+    L = o ? [o] : [];
+    if (o && o.deck && !localStorage.getItem('yp-voc-deck:' + o.deck)) { const D = vcGet('yp-voc-deck', null); if (D && D.id === o.deck) vcPut('yp-voc-deck:' + o.deck, D); }
+  }
+  return L;
+}
+const vcSesList = () => vcSesAll().filter(x => x && x.i < vcSesLen(x)).slice(0, VC_SES_MAX);
+function vcSesWrite(L) {
+  const keep = L.filter(x => x && x.i < vcSesLen(x)).slice(0, VC_SES_MAX), ids = new Set(keep.map(x => x.deck));
+  vcSesAll().forEach(x => { if (x && x.deck && !ids.has(x.deck)) localStorage.removeItem('yp-voc-deck:' + x.deck); });
+  vcPut('yp-voc-ses5', keep);
+  localStorage.removeItem('yp-voc-ses'); localStorage.removeItem('yp-voc-deck');
+}
+const vcDropSes = id => vcSesWrite(id ? vcSesAll().filter(x => x.deck !== id) : []);
+function vcSesLoad(id) {
+  const s = vcSesList().find(x => !id || x.deck === id); if (!s || s.keys) return s;
+  const D = vcDeckGet(s.deck); if (!D) return null;
   const keys = D.order ? D.order.map(i => D.base[i]) : D.base.slice();
   return { title: s.title, round: s.round, i: s.i, hist: s.hist || [], deck: D.id, base: D.base, first: D.first || D.base, keys, saved: keys };
 }
-function vcResume() {
-  const s = vcSesLoad(); if (!s) { vcDropSes(); vcRender(); return; }
+function vcResume(id) {
+  const s = vcSesLoad(id); if (!s) { vcDropSes(id); vcRender(); vcPickDraw(); return; }
   if (s.keys.some(k => k.startsWith(VC_IDIOM)) && !vcIdiomSets().length) return;   // 숙어 목록을 아직 받는 중
   const m = vcIndex(), n = s.keys.length + s.base.length;
   s.i = s.keys.slice(0, s.i).filter(k => m.has(k)).length;
   s.keys = s.keys.filter(k => m.has(k)); s.base = s.base.filter(k => m.has(k)); s.hist = [];
-  if (!s.keys.length) { vcDropSes(); vcRender(); return; }
+  if (!s.keys.length) { vcDropSes(s.deck); vcRender(); vcPickDraw(); return; }
   if (s.saved && s.keys.length + s.base.length === n) s.saved = s.keys; else delete s.saved;   // 빠진 단어가 있으면 목록을 다시 씀
   vcS = s; vcShowStudy();
 }
 function vcSave() {
   const S = vcS;
-  if (S.saved !== S.keys) {   // 목록이 바뀌었을 때만
+  if (S.saved !== S.keys || !localStorage.getItem('yp-voc-deck:' + S.deck)) {   // 목록이 바뀌었을 때만
     const at = new Map(S.base.map((k, i) => [k, i])), same = a => a.length === S.base.length && a.every((k, i) => k === S.base[i]);
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    if (!vcPut('yp-voc-deck', { id, base: S.base, first: same(S.first) ? null : S.first, order: same(S.keys) ? null : S.keys.map(k => at.get(k)) })) { localStorage.removeItem('yp-voc-ses'); return false; }
+    if (!vcPut('yp-voc-deck:' + id, { id, base: S.base, first: same(S.first) ? null : S.first, order: same(S.keys) ? null : S.keys.map(k => at.get(k)) })) { return false; }
     S.saved = S.keys; S.deck = id;
   }
-  return vcPut('yp-voc-ses', { title: S.title, round: S.round, deck: S.deck, n: S.keys.length, i: S.i, hist: S.hist.slice(-50) });
+  const me = { title: S.title, round: S.round, deck: S.deck, n: S.keys.length, i: S.i, hist: S.hist.slice(-50) };
+  vcSesWrite([me, ...vcSesAll().filter(x => x && x.deck !== S.deck)]);
+  return true;
 }
 function vcShowStudy() {
   let el = document.getElementById('vcStudy');
