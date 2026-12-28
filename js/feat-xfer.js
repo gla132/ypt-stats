@@ -77,7 +77,7 @@
   async function xfMerge(key, nu) {
     let old = null; try { old = await vcPrivReq('readonly', st => st.get(key)); } catch (e) {}
     const m = { ...(old || {}), ...nu };
-    for (const f of ['w', 'm', 'pre', 'nu', 'grp']) if (old && old[f] && nu[f] && typeof nu[f] === 'object') m[f] = { ...old[f], ...nu[f] };
+    for (const f of ['w', 'm', 'pre', 'nu', 'grp', 'src']) if (old && old[f] && nu[f] && typeof nu[f] === 'object') m[f] = { ...old[f], ...nu[f] };
     await vcPrivReq('readwrite', st => st.put(m, key));
   }
   // 개인 단어장도 이미 넣어 둔 것을 지우지 않고 id 별로 합침(같은 id 는 새 것으로)

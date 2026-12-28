@@ -284,3 +284,8 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra .vs-meanbtn, .vs-extra .vs-exbtn { min-width: 92px; justify-content: center; }   /* 두 버튼 같은 크기 */
 .vs-extra, .vs-extra p { line-height: 1.25; }
 .vs-extra .vs-dr, .vs-extra .vs-sy, .vs-extra > div { padding: 1px 0; }
+.vs-extra .vs-syw { font: inherit; color: inherit; background: none; border: 0; text-align: left; width: 100%; cursor: pointer; }
+.vs-extra .vs-sr { display: none; font-style: normal; color: #d98a00; }
+.vs-extra .vs-sr::before { content: " "; }
+.vs-extra .vs-syw.vs-src .vs-cm { display: none; }
+.vs-extra .vs-syw.vs-src .vs-sr { display: inline; }

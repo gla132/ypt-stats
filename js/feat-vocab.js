@@ -526,6 +526,22 @@ function vcMean(w) {
 function vcShortMean(m) {   // 다의어 뜻을 자르지 않고 모두
   return String(m || '').replace(/\s+/g, ' ').trim() || '뜻 정보 없음';
 }
+// ---- 단어 출처: 단어장(세트·챕터·번호) / 사전 / Claude 작성(추정) / 출처 없음 — 기록으로 확인되는 것만, 확인 못 하면 '출처 없음'
+const VC_SHORT = { 'MD 수능': '수능', 'MD33000 빈출어': '빈출어', 'MD33000 접두어': '접두어', 'VOCABIBLE 4.0': '보카바이블', '독해 파트별 어휘': '독해파트', '독해 교재 단어': '독해교재', '주제별 핵심 어휘': '주제별', '교재 숙어 (내 교재)': '교재숙어' };
+let vcLocMap = null, vcLocBase = null;
+function vcLocs(w) {
+  if (!vcLocMap || vcLocBase !== vcBase) { vcLocBase = vcBase; vcLocMap = new Map(); for (const st of vcBase || []) { let no = 0; for (const ch of st.ch) for (const x of ch.w) { no++; const k = String(x[0]).toLowerCase().trim(), a = vcLocMap.get(k) || []; a.push((VC_SHORT[st.id] || st.id) + ' ch' + ch.n + '.' + no); vcLocMap.set(k, a); } } }
+  return vcLocMap.get(String(w).toLowerCase().trim()) || [];
+}
+function vcSrcText(w, orig, max) {
+  const k = String(w).toLowerCase().trim(), all = vcLocs(k), locs = max && all.length > max ? all.slice(0, max) : all, rec = vcAnto && vcAnto.src && vcAnto.src[k];
+  const parts = [];
+  if (locs.length) parts.push('단어장 ' + locs.join(' · ') + (locs.length < all.length ? ` 외 ${all.length - locs.length}곳` : ''));
+  if (rec === '사전') parts.push('뜻: 사전');
+  else if (rec) parts.push('뜻: Claude 작성(추정)');
+  else if (orig === '교재') parts.push('뜻: 교재 사진');
+  return parts.length ? parts.join(' / ') : '출처 없음 (기록 확인 불가)';
+}
 function vcExtra0(c, o) {
   if (!o.etym && !o.syn) return '';
   if (!vcEt) { vcEtLoad(); return ''; }
@@ -537,7 +553,7 @@ function vcExtra0(c, o) {
     const fs = `font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px`, pk = bk.pre && bk.pre[0].split('<').pop(), pm = pk && vcBk.pre && vcBk.pre[pk + '-'];
     const parts = [bk.pre ? `<i>${vcEsc(bk.pre[0])}</i>(${vcEsc(bk.pre[1])})` : '', bk.root ? `<i>${vcEsc(bk.root[0])}</i>(${vcEsc(bk.root[1])})` : '', bk.root2 ? `<i>${vcEsc(bk.root2[0])}</i>(${vcEsc(bk.root2[1])})` : ''].filter(Boolean).join(' + ');
     h += `<div class="vs-et" style="${fs}"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = ${parts}</span>${bk.o && bk.o !== 'uncertain origin' ? `<p>${vcEsc(bk.o)}</p>` : ''}${pm ? `<p><b>${vcEsc(pk)}-</b> ${vcEsc(pm.m)}</p>` : ''}</div>`
-      + `${bk.der && bk.der.length ? `<div class="vs-dr" style="${fs}"><b>파생어</b> ${bk.der.map(x => `<span class="vs-syw">${vcEsc(x[0])}<em class="vs-cm">${vcEsc(vcShortMean(x[2] || vcMean(x[0])))}</em></span>`).join(' ')}</div>` : ''}${bk.rel && bk.rel.length ? `<div class="vs-dr" style="${fs}"><b>어근관련</b> ${bk.rel.map(x => `<span class="vs-syw">${vcEsc(x[0])}<em class="vs-cm">${vcEsc(vcShortMean(x[1] || vcMean(x[0])))}</em></span>`).join(' ')}</div>` : ''}`;
+      + `${bk.der && bk.der.length ? `<div class="vs-dr" style="${fs}"><b>파생어</b> ${bk.der.map(x => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(x[0])}" data-o="${x[2] ? '교재' : ''}" aria-pressed="false">${vcEsc(x[0])}<em class="vs-cm">${vcEsc(vcShortMean(x[2] || vcMean(x[0])))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>` : ''}${bk.rel && bk.rel.length ? `<div class="vs-dr" style="${fs}"><b>어근관련</b> ${bk.rel.map(x => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(x[0])}" data-o="${x[1] ? '교재' : ''}" aria-pressed="false">${vcEsc(x[0])}<em class="vs-cm">${vcEsc(vcShortMean(x[1] || vcMean(x[0])))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>` : ''}`;
   } else if (o.etym && e.p) {
     const pi = vcEt.pre[e.k] || ['', ''];
     h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
@@ -546,10 +562,10 @@ function vcExtra0(c, o) {
   if (o.etym && vcBk && vcBk.nu && vcBk.nu[wk]) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>뉘앙스</b> ${vcEsc(vcBk.nu[wk])}</div>`;
   if (o.etym && !(bk && (bk.pre || bk.root)) && e.o) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>${e.p ? '유래' : '어원'}</b> ${vcEsc(e.o)}</div>`;   // 유래 한 줄 (Wiktionary, tools/add_origin.py)
   const yy = bk && bk.y && bk.y.length ? bk.y : e.y;   // 교재 동의어 우선
-  if (o.syn && yy) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${yy.map(y => `<span class="vs-syw">${vcEsc(y)}<em class="vs-cm">${vcEsc(vcShortMean(vcMean(y)))}</em></span>`).join(' ')}</div>`;
+  if (o.syn && yy) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${yy.map(y => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(y)}" data-o="" aria-pressed="false">${vcEsc(y)}<em class="vs-cm">${vcEsc(vcShortMean(vcMean(y)))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>`;
   else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> <span class="vs-none">없음</span></div>`;
   const an = [...new Set(pa && pa.length ? pa : (e.a || []))];   // 교재 반의어가 있으면 그것만
-  if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<span class="vs-syw">${vcEsc(y)}<em class="vs-cm">${vcEsc(vcShortMean(vcMean(y)))}</em></span>`).join(' ')}</div>`;
+  if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(y)}" data-o="" aria-pressed="false">${vcEsc(y)}<em class="vs-cm">${vcEsc(vcShortMean(vcMean(y)))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>`;
   return `<div class="vs-extra">${h}</div>`;
 }
 // 예문 보기: 교재 예문(이 폰 비공개 묶음 vcBk.ex) → 빈출(독해 파트 예문, words.json read) → 만든 예문(vocab/mkex.json, tools/make_mkex.py). 반의어 아래 버튼, 누르면 위 내용은 숨기고 예문만 (카드 크기 그대로)
@@ -812,6 +828,12 @@ function vcStudyClick(e) {
   if (v === 'close') vcQuit();
   else if (v === 'play') vcPlay();
   else if (v === 'star') { const c = vcS.m.get(vcS.keys[vcS.i]); vcStar(c); b.setAttribute('aria-pressed', vcStarred(c)); }
+  else if (v === 'srcw') {   // 뜻 목록에서 단어를 누르면 뜻 대신 출처 (다시 누르면 뜻)
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on);
+    const sr = b.querySelector('.vs-sr'), face = b.closest('.vs-back'); b.classList.toggle('vs-src', on);
+    if (on) { let mx = 0; sr.textContent = vcSrcText(b.dataset.w, b.dataset.o);   // 카드 안에 안 들어가면 단어장 위치를 앞에서부터 줄이고 '외 n곳'
+      for (let n = vcLocs(b.dataset.w).length - 1; face.scrollHeight > face.clientHeight + 1 && n >= 1; n--) sr.textContent = vcSrcText(b.dataset.w, b.dataset.o, n); }
+  }
   else if (v === 'meanall') {   // 파생어·동의어·반의어 뜻을 한 번에 보기/닫기
     const ex = b.closest('.vs-extra'), on = !ex.classList.contains('vs-showm');
     ex.classList.toggle('vs-showm', on); b.setAttribute('aria-pressed', on);
