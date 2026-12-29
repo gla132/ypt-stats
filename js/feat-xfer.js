@@ -24,7 +24,7 @@
     if (typeof markBackup === 'function') markBackup();
     toast(`✓ ${name} 파일을 내려받았어요.`);
   }
-  const antoN = a => a && a.w && typeof a.w === 'object' ? Object.keys(a.w).length : 0;
+  const antoN = a => a && ((a.w && typeof a.w === 'object') || (a.more && typeof a.more === 'object')) ? Object.keys(a.w || {}).length + Object.keys(a.more || {}).length : 0;
   const cnt = (o, pre) => Object.keys(o).filter(k => pre.some(p => k.startsWith(p))).length;
   function xfAsk(B) {
     const keys = Object.keys(B.data).filter(bkKey);
@@ -77,7 +77,7 @@
   async function xfMerge(key, nu) {
     let old = null; try { old = await vcPrivReq('readonly', st => st.get(key)); } catch (e) {}
     const m = { ...(old || {}), ...nu };
-    for (const f of ['w', 'm', 'pre', 'nu', 'grp', 'src']) if (old && old[f] && nu[f] && typeof nu[f] === 'object') m[f] = { ...old[f], ...nu[f] };
+    for (const f of ['w', 'm', 'pre', 'nu', 'grp', 'src', 'more']) if (old && old[f] && nu[f] && typeof nu[f] === 'object') m[f] = { ...old[f], ...nu[f] };
     await vcPrivReq('readwrite', st => st.put(m, key));
   }
   // 개인 단어장도 이미 넣어 둔 것을 지우지 않고 id 별로 합침(같은 id 는 새 것으로)

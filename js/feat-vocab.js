@@ -526,6 +526,14 @@ function vcMean(w) {
 function vcShortMean(m) {   // 다의어 뜻을 자르지 않고 모두
   return String(m || '').replace(/\s+/g, ' ').trim() || '뜻 정보 없음';
 }
+// 가져온 뜻(교재 다른 곳에서 찾은 같은 단어의 다른 뜻, 비공개 묶음 vcBk.more): 교재 뜻 아래 줄에 '+ 뜻'을 푸른 형광펜으로, 누르면 '가져온 뜻'
+const vcMoreKey = s => String(s).replace(/\([^)]*\)|\[[^\]]*\]|\s|~|…/g, '').replace(/(하다|되다|한|인|의|적인|스런|시키다|다)$/, '');
+function vcCm(w, m) {
+  const sh = vcShortMean(m), mo = vcBk && vcBk.more && vcBk.more[String(w).toLowerCase()];
+  if (!mo || !mo.length) return vcEsc(sh);
+  const sk = vcMoreKey(sh), r = mo.filter(x => { const k = vcMoreKey(x); return k && !sk.includes(k); });
+  return vcEsc(sh) + (r.length ? `<mark class="vs-add" role="button" tabindex="0" aria-label="가져온 뜻" aria-pressed="false">+ ${vcEsc(r.join(', '))}</mark>` : '');
+}
 // ---- 단어 출처: 단어장(세트·챕터·번호) / 사전 / Claude 작성(추정) / 출처 없음 — 기록으로 확인되는 것만, 확인 못 하면 '출처 없음'
 const VC_SHORT = { 'MD 수능': '수능', 'MD33000 빈출어': '빈출어', 'MD33000 접두어': '접두어', 'VOCABIBLE 4.0': '보카바이블', '독해 파트별 어휘': '독해파트', '독해 교재 단어': '독해교재', '주제별 핵심 어휘': '주제별', '교재 숙어 (내 교재)': '교재숙어' };
 let vcLocMap = null, vcLocBase = null;
@@ -553,7 +561,7 @@ function vcExtra0(c, o) {
     const fs = `font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px`, pk = bk.pre && bk.pre[0].split('<').pop(), pm = pk && vcBk.pre && vcBk.pre[pk + '-'];
     const parts = [bk.pre ? `<i>${vcEsc(bk.pre[0])}</i>(${vcEsc(bk.pre[1])})` : '', bk.root ? `<i>${vcEsc(bk.root[0])}</i>(${vcEsc(bk.root[1])})` : '', bk.root2 ? `<i>${vcEsc(bk.root2[0])}</i>(${vcEsc(bk.root2[1])})` : ''].filter(Boolean).join(' + ');
     h += `<div class="vs-et" style="${fs}"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = ${parts}</span>${bk.o && bk.o !== 'uncertain origin' ? `<p>${vcEsc(bk.o)}</p>` : ''}${pm ? `<p><b>${vcEsc(pk)}-</b> ${vcEsc(pm.m)}</p>` : ''}</div>`
-      + `${bk.der && bk.der.length ? `<div class="vs-dr" style="${fs}"><b>파생어</b> ${bk.der.map(x => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(x[0])}" data-o="${x[2] ? '교재' : ''}" aria-pressed="false">${vcEsc(x[0])}<em class="vs-cm">${vcEsc(vcShortMean(x[2] || vcMean(x[0])))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>` : ''}${bk.rel && bk.rel.length ? `<div class="vs-dr" style="${fs}"><b>어근관련</b> ${bk.rel.map(x => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(x[0])}" data-o="${x[1] ? '교재' : ''}" aria-pressed="false">${vcEsc(x[0])}<em class="vs-cm">${vcEsc(vcShortMean(x[1] || vcMean(x[0])))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>` : ''}`;
+      + `${bk.der && bk.der.length ? `<div class="vs-dr" style="${fs}"><b>파생어</b> ${bk.der.map(x => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(x[0])}" data-o="${x[2] ? '교재' : ''}" aria-pressed="false">${vcEsc(x[0])}<em class="vs-cm">${vcCm(x[0], x[2] || vcMean(x[0]))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>` : ''}${bk.rel && bk.rel.length ? `<div class="vs-dr" style="${fs}"><b>어근관련</b> ${bk.rel.map(x => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(x[0])}" data-o="${x[1] ? '교재' : ''}" aria-pressed="false">${vcEsc(x[0])}<em class="vs-cm">${vcCm(x[0], x[1] || vcMean(x[0]))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>` : ''}`;
   } else if (o.etym && e.p) {
     const pi = vcEt.pre[e.k] || ['', ''];
     h += `<div class="vs-et" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>어원</b> <span class="vs-parts">${vcEsc(c.t)} = <i>${vcEsc(e.p)}</i> + ${e.r ? `<i>${vcEsc(e.s)}</i>` : vcEsc(e.s)}</span>
@@ -562,10 +570,10 @@ function vcExtra0(c, o) {
   if (o.etym && vcBk && vcBk.nu && vcBk.nu[wk]) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>뉘앙스</b> ${vcEsc(vcBk.nu[wk])}</div>`;
   if (o.etym && !(bk && (bk.pre || bk.root)) && e.o) h += `<div class="vs-et vs-or" style="font-size:${(VC_XS[o.esz] || VC_XS.s)[1]}px"><b>${e.p ? '유래' : '어원'}</b> ${vcEsc(e.o)}</div>`;   // 유래 한 줄 (Wiktionary, tools/add_origin.py)
   const yy = bk && bk.y && bk.y.length ? bk.y : e.y;   // 교재 동의어 우선
-  if (o.syn && yy) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${yy.map(y => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(y)}" data-o="" aria-pressed="false">${vcEsc(y)}<em class="vs-cm">${vcEsc(vcShortMean(vcMean(y)))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>`;
+  if (o.syn && yy) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> ${yy.map(y => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(y)}" data-o="" aria-pressed="false">${vcEsc(y)}<em class="vs-cm">${vcCm(y, vcMean(y))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>`;
   else if (o.syn) h += `<div class="vs-sy" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>동의어</b> <span class="vs-none">없음</span></div>`;
   const an = [...new Set(pa && pa.length ? pa : (e.a || []))];   // 교재 반의어가 있으면 그것만
-  if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(y)}" data-o="" aria-pressed="false">${vcEsc(y)}<em class="vs-cm">${vcEsc(vcShortMean(vcMean(y)))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>`;
+  if (o.syn && an.length) h += `<div class="vs-sy vs-an" style="font-size:${(VC_XS[o.ysz] || VC_XS.s)[1]}px"><b>반의어</b> ${an.map(y => `<button type="button" class="vs-syw" data-v="srcw" data-w="${vcEsc(y)}" data-o="" aria-pressed="false">${vcEsc(y)}<em class="vs-cm">${vcCm(y, vcMean(y))}</em><em class="vs-sr"></em></button>`).join(' ')}</div>`;
   return `<div class="vs-extra">${h}</div>`;
 }
 // 예문 보기: 교재 예문(이 폰 비공개 묶음 vcBk.ex) → 빈출(독해 파트 예문, words.json read) → 만든 예문(vocab/mkex.json, tools/make_mkex.py). 반의어 아래 버튼, 누르면 위 내용은 숨기고 예문만 (카드 크기 그대로)
@@ -823,6 +831,8 @@ function vcToggleShuffle() {   // 남은 카드만 섞거나 원래 순서로
   vcSave(); vcDraw(true);
 }
 function vcStudyClick(e) {
+  const mk = e.target.closest('.vs-add');
+  if (mk) { const on = mk.getAttribute('aria-pressed') !== 'true'; mk.setAttribute('aria-pressed', on); mk.classList.toggle('on', on); e.stopPropagation(); return; }   // 형광펜(가져온 뜻)을 누르면 '가져온 뜻' 말풍선
   const b = e.target.closest('button'); if (!b) return;
   const v = b.dataset.v;
   if (v === 'close') vcQuit();

@@ -289,3 +289,9 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra .vs-sr::before { content: " "; }
 .vs-extra .vs-syw.vs-src .vs-cm { display: none; }
 .vs-extra .vs-syw.vs-src .vs-sr { display: inline; }
+
+/* 가져온 뜻(교재 다른 곳의 같은 단어 다른 뜻): 탁한 푸른 형광펜, 누르면 '가져온 뜻' 말풍선 */
+.vs-extra mark.vs-add { display: block; width: fit-content; max-width: 100%; position: relative; margin: 1px 0 0; padding: 0 3px; border-radius: 3px; background: linear-gradient(transparent 10%, #a9c3da 10%, #a9c3da 92%, transparent 92%); color: #1f2d3d; font-style: normal; font-size: .93em; cursor: pointer; }
+.vs-extra mark.vs-add.on::after { content: "가져온 뜻"; position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); background: #33495f; color: #fff; font: 700 12px/1 Pretendard, sans-serif; padding: 5px 9px; border-radius: 8px; white-space: nowrap; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.vs-extra mark.vs-add.on::before { content: ""; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); border: 5px solid transparent; border-right-color: #33495f; z-index: 5; }
+:root[data-theme="dark"] .vs-extra mark.vs-add, .dark .vs-extra mark.vs-add { background: linear-gradient(transparent 10%, #3f5b78 10%, #3f5b78 92%, transparent 92%); color: #e8f0f8; }
