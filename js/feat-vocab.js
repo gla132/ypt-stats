@@ -541,10 +541,12 @@ function vcLocs(w) {
   if (!vcLocMap || vcLocBase !== vcBase) { vcLocBase = vcBase; vcLocMap = new Map(); for (const st of vcBase || []) { let no = 0; for (const ch of st.ch) for (const x of ch.w) { no++; const k = String(x[0]).toLowerCase().trim(), a = vcLocMap.get(k) || []; a.push((VC_SHORT[st.id] || st.id) + ' ch' + ch.n + '.' + no); vcLocMap.set(k, a); } } }
   return vcLocMap.get(String(w).toLowerCase().trim()) || [];
 }
-function vcSrcText(w, orig, max) {
-  const k = String(w).toLowerCase().trim(), all = vcLocs(k), locs = max && all.length > max ? all.slice(0, max) : all, rec = vcAnto && vcAnto.src && vcAnto.src[k];
+const VC_SRC_COL = ['#e0457b', '#2a8cf0', '#1fa971', '#e07b1a', '#8a5cf0', '#c9a000', '#12a5b8', '#a0522d'];
+function vcSrcCol(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return VC_SRC_COL[h % VC_SRC_COL.length]; }   // 같은 교재는 늘 같은 색
+function vcSrcText(w, orig, max) {   // 출처는 교재 이름만(챕터·번호 없이), 교재마다 다른 색. HTML 문자열을 돌려줌
+  const k = String(w).toLowerCase().trim(), all = [...new Set(vcLocs(k).map(x => x.split(' ch')[0]))], locs = max && all.length > max ? all.slice(0, max) : all, rec = vcAnto && vcAnto.src && vcAnto.src[k];
   const parts = [];
-  if (locs.length) parts.push('단어장 ' + locs.join(' · ') + (locs.length < all.length ? ` 외 ${all.length - locs.length}곳` : ''));
+  if (locs.length) parts.push(locs.map(n => `<b class="vs-bk" style="color:${vcSrcCol(n)}">${vcEsc(n)}</b>`).join(' · ') + (locs.length < all.length ? ` 외 ${all.length - locs.length}곳` : ''));
   if (rec === '사전') parts.push('뜻: 사전');
   else if (rec) parts.push('뜻: Claude 작성(추정)');
   else if (orig === '교재') parts.push('뜻: 교재 사진');
@@ -904,8 +906,8 @@ function vcStudyClick(e) {
   else if (v === 'srcw') {   // 뜻 목록에서 단어를 누르면 뜻 대신 출처 (다시 누르면 뜻)
     const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on);
     const sr = b.querySelector('.vs-sr'), face = b.closest('.vs-back'); b.classList.toggle('vs-src', on);
-    if (on) { let mx = 0; sr.textContent = vcSrcText(b.dataset.w, b.dataset.o);   // 카드 안에 안 들어가면 단어장 위치를 앞에서부터 줄이고 '외 n곳'
-      for (let n = vcLocs(b.dataset.w).length - 1; face.scrollHeight > face.clientHeight + 1 && n >= 1; n--) sr.textContent = vcSrcText(b.dataset.w, b.dataset.o, n); }
+    if (on) { let mx = 0; sr.innerHTML = vcSrcText(b.dataset.w, b.dataset.o);   // 카드 안에 안 들어가면 단어장 위치를 앞에서부터 줄이고 '외 n곳'
+      for (let n = vcLocs(b.dataset.w).length - 1; face.scrollHeight > face.clientHeight + 1 && n >= 1; n--) sr.innerHTML = vcSrcText(b.dataset.w, b.dataset.o, n); }
   }
   else if (v === 'meanall') {   // 파생어·동의어·반의어 뜻을 한 번에 보기/닫기
     const ex = b.closest('.vs-extra'), on = !ex.classList.contains('vs-showm');
@@ -957,7 +959,7 @@ const vcPt = (root, e) => root.classList.contains('vs-rot-r') ? [e.clientY, -e.c
 function vcSwipe(root) {
   let d = null;
   root.addEventListener('pointerdown', e => {
-    if (d || e.button || !e.target.closest('.vs-stage') || e.target.closest('button')) return;
+    if (d || e.button || !e.target.closest('.vs-stage') || e.target.closest('button, mark.vs-hl, .vs-add')) return;   // 형광펜·칩을 누르면 카드는 그대로
     const card = root.querySelector('.vs-stage > .vs-card'); if (!card) return;
     if (card.getAnimations) card.getAnimations().forEach(a => a.cancel());   // 들어오는 중에도 바로 잡힘
     d = { id: e.pointerId, card, under: root.querySelector('.vs-under'), x0: vcPt(root, e)[0], y0: vcPt(root, e)[1], dx: 0, moved: false, trail: [[e.timeStamp, vcPt(root, e)[0]]], onCard: !!e.target.closest('.vs-card') };
