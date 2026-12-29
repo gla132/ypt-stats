@@ -78,30 +78,33 @@ async function vxWarm(cards) {
 try { indexedDB.deleteDatabase('yp-voice'); } catch (x) {}
 
 // ---- 재생 (소리는 한 번에 하나)
-const vxAudio = new Audio();
-let vxRun = 0, vxUtter = null, vxBusy = false, vxSpoke = false;   // vxBusy: 음성을 받는 중 (자동 넘기기가 기다림)
-// 다 읽은 뒤엔 소스를 비움: 안 비우면 아이폰 잠금화면에 '열품타 통계' 재생 위젯(0:01)이 남음
-function vxRelease() {
-  if (!vxAudio.paused) vxAudio.pause();
-  vxAudio.removeAttribute('src'); vxAudio.load();
-  try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (x) {}
+// <audio> 요소를 쓰면 아이폰 잠금화면에 '열품타 통계' 재생 위젯이 떠서, Web Audio 로만 재생함(미디어 세션이 안 생김)
+let vxCtx = null, vxSrc = null, vxPlaying = false;
+const vxBufs = new Map();   // blob 주소 → 풀어 둔 소리
+const vxAudio = { get paused() { return !vxPlaying; }, src: '' };   // 다른 파일이 '재생 중인가'만 봄
+function vxCtxGet() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  if (!vxCtx || vxCtx.state === 'closed') vxCtx = new AC();
+  if (vxCtx.state === 'suspended') vxCtx.resume().catch(() => {});
+  return vxCtx;
 }
+let vxRun = 0, vxUtter = null, vxBusy = false, vxSpoke = false;   // vxBusy: 음성을 받는 중 (자동 넘기기가 기다림)
+const vxMuted = () => typeof vcOpt === 'function' && !vcOpt().voice;
 function vxStop() {
-  vxRun++; vxBusy = false; vxAudio.onended = vxAudio.onerror = null;
-  if (!vxAudio.paused) vxAudio.pause();
-  if (vxAudio.getAttribute('src')) vxRelease();
+  vxRun++; vxBusy = false;
+  if (vxSrc) { const s = vxSrc; vxSrc = null; s.onended = null; try { s.stop(); } catch (x) {} try { s.disconnect(); } catch (x) {} }
+  vxPlaying = false;
+  if (vxMuted() && vxCtx) { const c = vxCtx; vxCtx = null; vxBufs.clear(); c.close().catch(() => {}); }   // 음소거면 오디오를 아예 해제
   if (vxSpoke && window.speechSynthesis) { vxSpoke = false; speechSynthesis.cancel(); }   // 기기 음성을 쓴 적 없으면 건드리지 않음(폰에서 느림)
 }
-const vxTalking = () => vxBusy || !vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking);   // 소리 나는 중(받는 중 포함)
-// 폰은 누른 순간에 한 번 열어 둬야 나중에 저절로 재생됨
-let vxOpened = false;
+const vxTalking = () => vxBusy || vxPlaying || !!(window.speechSynthesis && speechSynthesis.speaking);   // 소리 나는 중(받는 중 포함)
+// 폰은 누른 순간에 한 번 열어 둬야 나중에 저절로 재생됨 (음소거면 아무것도 만들지 않음)
 function vxUnlock() {
-  if (vxOpened) return; vxOpened = true;
-  vxAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-  vxAudio.onended = vxAudio.onerror = vxRelease;
-  vxAudio.play().then(() => {}, vxRelease);
-  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  if (vxMuted()) return;
+  vxCtxGet();
+  if (window.speechSynthesis && !vxOpened) { vxOpened = true; speechSynthesis.speak(new SpeechSynthesisUtterance('')); }
 }
+let vxOpened = false;
 function vxTts(text, lang, run) {
   if (run !== vxRun || !text) return;
   if (!window.speechSynthesis) return;
@@ -112,15 +115,28 @@ function vxTts(text, lang, run) {
   if (v) u.voice = v;
   vxSpoke = true; speechSynthesis.speak(u);
 }
-function vxPlayBlobs(urls, run, fallback) {
-  const next = i => {
-    if (run !== vxRun) return;
-    if (i >= urls.length) return vxRelease();
-    if (vxAudio.src !== urls[i]) vxAudio.src = urls[i]; else vxAudio.currentTime = 0;
-    vxAudio.onended = () => next(i + 1);
-    vxAudio.play().catch(() => { if (run === vxRun) fallback(); });
-  };
-  next(0);
+async function vxBuf(url) {
+  let b = vxBufs.get(url); if (b) return b;
+  const ab = await (await fetch(url)).arrayBuffer();
+  b = await new Promise((ok, no) => { const r = vxCtx.decodeAudioData(ab, ok, no); if (r && r.then) r.then(ok, no); });
+  vxBufs.set(url, b);
+  while (vxBufs.size > 40) vxBufs.delete(vxBufs.keys().next().value);
+  return b;
+}
+async function vxPlayBlobs(urls, run, fallback) {
+  const ctx = vxCtxGet(); if (!ctx) return fallback();
+  try {
+    const bufs = [];
+    for (const u of urls) { bufs.push(await vxBuf(u)); if (run !== vxRun) return; }
+    const next = i => {
+      if (run !== vxRun) return;
+      if (i >= bufs.length) { vxSrc = null; vxPlaying = false; return; }
+      const s = ctx.createBufferSource(); s.buffer = bufs[i]; s.connect(ctx.destination);
+      s.onended = () => { if (run === vxRun) next(i + 1); };
+      vxSrc = s; vxPlaying = true; s.start(0);
+    };
+    next(0);
+  } catch (e) { if (run === vxRun) fallback(); }
 }
 // 이 카드에 맞는 원본 음성 (없으면 null → 기기 음성)
 function vxFind(rec, card, lang) {
@@ -138,6 +154,7 @@ function vxFind(rec, card, lang) {
 }
 function vxSay(card, lang) {   // card {s,n,t,d}, lang 'en' | 'ko'
   vxStop();
+  vxCtxGet();   // 누른 순간에 만들어 둠(폰은 나중에 만들면 소리가 막힘)
   const run = vxRun;
   const tts = () => { if (run === vxRun) lang === 'en' ? vxTts(vxTextEn(card.t), 'en-US', run) : vxTts(vxTextKo(card.d), 'ko-KR', run); };
   vxBusy = true;   // 소리를 찾는 동안 자동 넘기기가 기다림
