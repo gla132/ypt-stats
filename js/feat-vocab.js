@@ -583,8 +583,9 @@ function vcMkLoad() {
   fetch('vocab/mkex.json').then(r => r.json()).then(d => { vcMk = d; vcMkLoading = false; if (vcS) vcRedraw(); }).catch(() => { vcMk = {}; vcMkLoading = false; });
 }
 const VC_MK_FILL = 6;   // 교재+독해 예문이 이보다 적을 때만 만든 예문으로 채움 (합계 최대 6)
-// 예문 속 그 카드 단어를 형광펜으로: 활용형(-s -ed -ing -ly -er …)·숙어형 포함, 다른 단어 속 글자는 제외
+// 예문 속 그 카드 단어를 형광펜으로: 활용형(-s -ed -ing -ly -er …)·불규칙 활용·숙어형·철자 겹침(cando(u)r) 포함, 다른 단어 속 글자는 제외
 const vcHlRe = new Map();
+const VC_IRR = { rend: 'rent', beget: 'begot|begotten|begat', behold: 'beheld', befall: 'befell|befallen', bethink: 'bethought', mislead: 'misled', overhang: 'overhung', override: 'overrode|overridden', overrun: 'overran', outrun: 'outran', undo: 'undid|undone', undertake: 'undertook|undertaken', forgo: 'forwent|forgone', forsake: 'forsook|forsaken', forswear: 'forswore|forsworn', withdraw: 'withdrew|withdrawn', withhold: 'withheld', wring: 'wrung', shrink: 'shrank|shrunk|shrunken', draw: 'drew|drawn', overcome: 'overcame', overtake: 'overtook|overtaken', arise: 'arose|arisen', uphold: 'upheld', bind: 'bound', forbid: 'forbade|forbad|forbidden', cling: 'clung', fling: 'flung', kneel: 'knelt', sting: 'stung', swear: 'swore|sworn', weave: 'wove|woven', weep: 'wept', flee: 'fled', lose: 'lost', beat: 'beaten', bereave: 'bereft', chide: 'chid|chidden', acquit: 'acquitt(?:ed|ing)', wear: 'wore|worn', make: 'made', set: 'set', put: 'put', phenomenon: 'phenomena', larva: 'larvae', passerby: 'passersby' };
 function vcHlForm(w) {
   const e = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (w.length < 3) return e;
@@ -593,18 +594,58 @@ function vcHlForm(w) {
   if (/[^aeiou]y$/i.test(w)) alts.push(e.slice(0, -1) + '(?:ies|ied|ier|iest|ily)');
   if (/e$/i.test(w)) alts.push(e.slice(0, -1) + '(?:ing|er|ers|ed)');
   if (/[^aeiou][aeiou][^aeiouwxy]$/i.test(w)) alts.push(e + e.slice(-1) + '(?:ed|ing|er|ers|est)');
+  if (/ize$/i.test(w)) alts.push(e.slice(0, -3) + 'is(?:e|es|ed|ing)', e.slice(0, -1) + 'ation(?:s)?');   // galvanize → galvanised·galvanization
+  if (/ate$/i.test(w)) alts.push(e.slice(0, -3) + 'at(?:ion|ions|or|ors|ive)');   // annihilate → annihilation
+  const irr = VC_IRR[w.toLowerCase()]; if (irr) alts.push(irr);
   return '(?:' + alts.join('|') + ')';
+}
+function vcHlPlural(t) {   // 숙어의 마지막 낱말: 복수·불규칙 복수(heavenly bodies, weather phenomena)
+  const w = t.toLowerCase(), irr = VC_IRR[w]; let r = /[^aeiou]y$/.test(w) ? t.slice(0, -1) + '(?:y|ies)' : t + '(?:s|es)?';
+  return irr ? '(?:' + r + '|' + irr + ')' : r;
+}
+function vcHlExpand(s) {   // 낱말 속 괄호 'cando(u)r'·'(a)esthetic'·'ironic(al)' → 넣은 철자·뺀 철자 두 가지
+  const m = /\(([a-z]{1,12})\)/.exec(s);
+  if (!m) return [s.replace(/\([^)]*\)/g, ' ')];   // 'aurora (polaris)'·'replace a (with b)'의 설명 괄호는 버림
+  const pre = s[m.index - 1] || '', post = s[m.index + m[0].length] || '';
+  if (!/[a-z]/.test(pre) && !/[a-z]/.test(post)) return [s.replace(m[0], ' ')];   // 'supersede a (with b)'의 괄호는 버림
+  return [].concat(vcHlExpand(s.slice(0, m.index) + m[1] + s.slice(m.index + m[0].length)), vcHlExpand(s.slice(0, m.index) + s.slice(m.index + m[0].length)));
 }
 function vcHlRegex(head) {
   const key = String(head || '').toLowerCase();
   if (vcHlRe.has(key)) return vcHlRe.get(key);
-  const alts = key.replace(/\([^)]*\)/g, ' ').split(/[\/,;]/).map(a => a.replace(/[~…]|\b(?:sb|sth|someone|something|one's|oneself)\b/g, ' ').split(/\s+/).filter(t => /[a-z]/.test(t)).map(t => t.replace(/[^a-z'-]/g, '')).filter(Boolean)).filter(a => a.length && a.length <= 5);
-  const pats = alts.map(a => a.map((t, i) => (i === 0 || a.length === 1) ? vcHlForm(t) : t.replace(/[-']/g, m => '\\' + m)).join('\\s+(?:\\w+\\s+){0,0}'));
+  const pats = [];
+  vcHlExpand(key).forEach(src => {
+    let prev = null;
+    src.split(/[\/,;]/).forEach(raw => {
+      let a = raw.trim(); if (!a) return;
+      if (/^-/.test(a)) {   // 'wear away / -down / -off' → wear down · wear off (한 낱말 뒤의 '-ise'는 활용 규칙이 처리)
+        if (!prev || prev.length < 2) return;
+        a = prev[0] + ' ' + a.replace(/^-+/, '');
+      }
+      let toks = a.replace(/[~…]|\b(?:sb|sth|someone|something|oneself)\b/g, ' ').split(/\s+/).map(t => /^(?:[ab]|one's)$/.test(t) ? '*' : t.replace(/[^a-z'*-]/g, '')).filter(t => t && (t === '*' || /[a-z]/.test(t)));
+      while (toks.length && toks[0] === '*') toks.shift(); while (toks.length && toks[toks.length - 1] === '*') toks.pop();
+      if (toks.length > 1 && toks[0] === 'be') toks.shift();   // be fond of → fond of
+      if (!toks.length || toks.length > 5) return;
+      prev = toks.filter(t => t !== '*');
+      const words = toks.filter(t => t !== '*');
+      let out = '';
+      toks.forEach((t, i) => {
+        if (t === '*') return;
+        const first = !out, last = i === toks.length - 1 || toks.slice(i + 1).every(x => x === '*');
+        const tt = t.replace(/^-+|-+$/g, '');
+        let part = words.length === 1 || first ? vcHlForm(tt) : (last ? vcHlPlural(tt.replace(/[-']/g, m => '\\' + m)) : tt.replace(/[-']/g, m => '\\' + m));
+        part = part.replace(/(?<!\\)-/g, '[-\\s]?');   // sky-rocket → skyrocket
+        out += (first ? '' : '(?:\\s+(?:\\w+\\s+){1,4}|[-\\s]?\\s*)') + part;   // 낱말 사이에 최대 네 낱말(set the bird free)·붙여 쓴 모양(wavelength)
+      });
+      pats.push(out);
+    });
+  });
   let re = null;
   if (pats.length) try { re = new RegExp('(?<![A-Za-z])(?:' + pats.join('|') + ')(?![A-Za-z])', 'gi'); } catch (e) { re = null; }
   vcHlRe.set(key, re); return re;
 }
 // 품사(형광색용): 교재 자료 pos → 뜻 앞 'Vt.'·'N.' 표기 → 한글 뜻 끝모양으로 추정. 모르면 ''(회색)
+// 예문마다 쓰인 품사는 vocab/expos.json(예문 지문→품사)이 우선, 없으면 카드 품사
 function vcPos(c) {
   const bk = vcBk && vcBk.w && vcBk.w[String(c.t || '').toLowerCase().trim()], d = String(c.d || '');
   const m1 = String((bk && bk.pos) || '').toLowerCase().match(/^(vt|vi|v|n|a|ad)\b/) || d.trim().match(/^(vt|vi|v|n|a|ad)\b[.)]/i);
@@ -613,26 +654,38 @@ function vcPos(c) {
   t = t.replace(/[^가-힣]/g, ''); if (!t) return '';
   if (/(스럽다|롭다|답다|럽다)$/.test(t)) return 'a';
   if (/다$/.test(t)) return 'v';
-  const ch = t.charCodeAt(t.length - 1);
-  if (ch >= 0xAC00 && ch <= 0xD7A3 && ((ch - 0xAC00) % 28 === 4 || t.endsWith('의'))) return 'a';
+  if (/주의$/.test(t)) return 'n';   // 전체주의·민족주의는 명사
+  if (/[한은인는런운된던난긴큰찬닌른]$/.test(t) || t.endsWith('의')) return 'a';   // 받침 ㄴ으로 끝나는 명사(우연·양분)는 형용사가 아님
   if (/[히게]$/.test(t) || /(으로|로)$/.test(t)) return 'd';
   return 'n';
 }
-function vcHlCls(surf, head, pos) {   // 예문에서 쓰인 모양으로 품사 보정 (-ly → 부사 등), 같은 품사는 같은 색
+let vcEp = null, vcEpLoading = false;   // 예문별 품사: {해시(단어|예문): 'v'|'n'|'a'|'d'} — 예문 글은 안 들어 있음(tools/make_expos.py)
+function vcFnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
+function vcExPos(head, text) {
+  if (!vcEp) { if (!vcEpLoading) { vcEpLoading = true; fetch('vocab/expos.json').then(r => r.json()).then(d => { vcEp = d; vcEpLoading = false; if (vcS) vcRedraw(); }).catch(() => { vcEp = {}; vcEpLoading = false; }); } return ''; }
+  return vcEp[vcFnv(String(head || '').toLowerCase().trim() + '|' + String(text || '').trim())] || '';
+}
+const VC_POS_LABEL = { v: 'v.', n: 'n.', a: 'adj.', d: 'adv.', u: '품사 모름' };
+function vcHlCls(surf, head, pos, exact) {   // 예문에서 쓰인 모양으로 품사 보정 (-ly → 부사 등), 같은 품사는 같은 색
+  if (exact && pos) return ' p-' + pos;
   const w = String(surf).toLowerCase(), h = String(head || '').toLowerCase().trim().split(/\s+/)[0];
   if (/ly$/.test(w) && !/ly$/.test(h)) return ' p-d';
   if (/ness$/.test(w) && !/ness$/.test(h)) return ' p-n';
   return pos ? ' p-' + pos : ' p-u';
 }
-function vcHl(text, head, pos) {
+function vcMark(surf, head, pos, exact) {
+  const cls = vcHlCls(surf, head, pos, exact);
+  return '<mark class="vs-hl' + cls + '" data-p="' + cls.slice(3) + '" role="button" tabindex="0" aria-label="품사 보기">' + vcEsc(surf) + '</mark>';
+}
+function vcHl(text, head, pos, exact) {
   const re = vcHlRegex(head); let t = String(text || '');
   if (!re) return vcEsc(t);
   let out = '', i = 0, m; re.lastIndex = 0;
-  while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl' + vcHlCls(m[0], head, pos) + '">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
+  while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += vcEsc(t.slice(i, m.index)) + vcMark(m[0], head, pos, exact); i = m.index + m[0].length; }
   return out + vcEsc(t.slice(i));
 }
 // 한글 해설에서 카드 뜻(어간)을 형광펜으로: '인정하다' → '인정', '막다' → '막' (두 글자 이상만, 못 찾으면 칠하지 않음)
-function vcHlKo(text, mean, head, pos) {
+function vcHlKo(text, mean, head, pos, exact) {
   const t = String(text || ''), stems = new Set();
   String(mean || '').replace(/\([^)]*\)/g, ' ').split(/[;,/·]/).forEach(item => item.replace(/[~…]/g, ' ').trim().split(/\s+/).forEach(x => {
     x = x.replace(/[^가-힣]/g, ''); if (!x || /^(하다|되다|하게|되게|있다|없다|않다)$/.test(x)) return;
@@ -642,8 +695,17 @@ function vcHlKo(text, mean, head, pos) {
   if (!stems.size) return vcEsc(t);
   const re = new RegExp([...stems].sort((a, b) => b.length - a.length).join('|'), 'g');
   let out = '', i = 0, m;
-  while ((m = re.exec(t))) { out += vcEsc(t.slice(i, m.index)) + '<mark class="vs-hl' + vcHlCls(m[0], head, pos) + '">' + vcEsc(m[0]) + '</mark>'; i = m.index + m[0].length; }
+  while ((m = re.exec(t))) { out += vcEsc(t.slice(i, m.index)) + vcMark(m[0], head, pos, exact); i = m.index + m[0].length; }
   return out + vcEsc(t.slice(i));
+}
+let vcPosTipT = 0;
+function vcPosTip(mk) {   // 형광펜을 누르면 그 자리에서 품사 하나만 잠깐 (화면 흐름은 안 밀림)
+  const root = document.getElementById('vcStudy'); if (!root) return;
+  let tip = document.getElementById('vcPosTip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'vcPosTip'; tip.className = 'vs-postip'; tip.setAttribute('role', 'status'); root.appendChild(tip); }
+  const r = mk.getBoundingClientRect(); tip.textContent = VC_POS_LABEL[mk.dataset.p] || VC_POS_LABEL.u; tip.hidden = false;
+  const w = tip.offsetWidth || 48; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = Math.max(6, r.top - 34) + 'px';
+  clearTimeout(vcPosTipT); vcPosTipT = setTimeout(() => { tip.hidden = true; }, 1800);
 }
 function vcExamples(c) {
   const wk = String(c.t || '').toLowerCase().trim(), seen = new Set(), tb = [], rd = [];
@@ -669,7 +731,7 @@ function vcExtra(c, o) {
   if (!n && !chips) return h;
   // 버튼 두 개를 한 줄에 나란히(뜻 바로 아래, 예문을 열어도 같은 자리): [뜻 한번에 보기] [예문 보기]
   const row = `<div class="vs-btnrow">${chips ? `<button type="button" class="vs-meanbtn" data-v="meanall" aria-pressed="false">${VC_ICON.info}<span>뜻/어원</span></button>` : '<span></span>'}${n ? `<button type="button" class="vs-exbtn" data-v="exbtn" data-n="${n}" aria-expanded="false">${VC_ICON.book}<span>예문</span></button>` : '<span></span>'}</div>`;
-  const list = n ? `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => `<p class="vs-ex">${vcHl(x[0], c.t, vcPos(c))}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcHlKo(x[1], c.d, c.t, vcPos(c))}</span>` : ''}</p>`).join('')).join('')}</div></div>` : '';
+  const list = n ? `<div class="vs-sy vs-exbox" style="${fs}"><div class="vs-exlist" hidden>${gs.map(g => `<h6>${vcEsc(g[0])} ${g[1].length}</h6>` + g[1].map(x => { const ep = vcExPos(c.t, x[0]), pp = ep || vcPos(c); return `<p class="vs-ex">${vcHl(x[0], c.t, pp, !!ep)}${vcExStars(x[3], g[2])}${x[2] ? `<span class="vs-gm">${vcEsc(x[2])}</span>` : ''}${x[1] ? `<span class="vs-ek">${vcHlKo(x[1], c.d, c.t, pp, !!ep)}</span>` : ''}</p>`; }).join('')).join('')}</div></div>` : '';
   const m = h.match(/^<div class="vs-extra">([\s\S]*)<\/div>$/);
   return `<div class="vs-extra">${row}${m ? m[1] : h}${list}</div>`;
 }
@@ -831,6 +893,7 @@ function vcToggleShuffle() {   // 남은 카드만 섞거나 원래 순서로
   vcSave(); vcDraw(true);
 }
 function vcStudyClick(e) {
+  const hl = e.target.closest('mark.vs-hl'); if (hl) { vcPosTip(hl); e.stopPropagation(); return; }   // 예문 형광펜을 누르면 품사(n. v. adj. adv.)
   const mk = e.target.closest('.vs-add');
   if (mk) { const on = mk.getAttribute('aria-pressed') !== 'true'; mk.setAttribute('aria-pressed', on); mk.classList.toggle('on', on); e.stopPropagation(); return; }   // 형광펜(가져온 뜻)을 누르면 '가져온 뜻' 말풍선
   const b = e.target.closest('button'); if (!b) return;

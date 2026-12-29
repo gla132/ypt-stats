@@ -295,3 +295,8 @@ html.vc-lock, html.vc-lock body { overflow: hidden; }
 .vs-extra mark.vs-add.on::after { content: "가져온 뜻"; position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); background: #33495f; color: #fff; font: 700 12px/1 Pretendard, sans-serif; padding: 5px 9px; border-radius: 8px; white-space: nowrap; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 .vs-extra mark.vs-add.on::before { content: ""; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); border: 5px solid transparent; border-right-color: #33495f; z-index: 5; }
 :root[data-theme="dark"] .vs-extra mark.vs-add, .dark .vs-extra mark.vs-add { background: linear-gradient(transparent 10%, #3f5b78 10%, #3f5b78 92%, transparent 92%); color: #e8f0f8; }
+/* 예문 형광펜을 누르면 품사 말풍선 (n. v. adj. adv.) — 화면 위에 띄워서 줄 배치는 안 바뀜 */
+.vs-extra .vs-ex mark.vs-hl { cursor: pointer; }
+.vs-postip { position: fixed; z-index: 700; padding: 5px 11px; border-radius: 10px; font-size: 14px; font-weight: 700; line-height: 1.2; background: #1b2230; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); pointer-events: none; white-space: nowrap; }
+.vs-postip[hidden] { display: none; }
+[data-theme=light] .vs-postip { background: #282e3e; }
