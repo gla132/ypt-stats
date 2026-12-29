@@ -80,9 +80,16 @@ try { indexedDB.deleteDatabase('yp-voice'); } catch (x) {}
 // ---- 재생 (소리는 한 번에 하나)
 const vxAudio = new Audio();
 let vxRun = 0, vxUtter = null, vxBusy = false, vxSpoke = false;   // vxBusy: 음성을 받는 중 (자동 넘기기가 기다림)
+// 다 읽은 뒤엔 소스를 비움: 안 비우면 아이폰 잠금화면에 '열품타 통계' 재생 위젯(0:01)이 남음
+function vxRelease() {
+  if (!vxAudio.paused) vxAudio.pause();
+  vxAudio.removeAttribute('src'); vxAudio.load();
+  try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (x) {}
+}
 function vxStop() {
   vxRun++; vxBusy = false; vxAudio.onended = vxAudio.onerror = null;
   if (!vxAudio.paused) vxAudio.pause();
+  if (vxAudio.getAttribute('src')) vxRelease();
   if (vxSpoke && window.speechSynthesis) { vxSpoke = false; speechSynthesis.cancel(); }   // 기기 음성을 쓴 적 없으면 건드리지 않음(폰에서 느림)
 }
 const vxTalking = () => vxBusy || !vxAudio.paused || !!(window.speechSynthesis && speechSynthesis.speaking);   // 소리 나는 중(받는 중 포함)
@@ -91,7 +98,8 @@ let vxOpened = false;
 function vxUnlock() {
   if (vxOpened) return; vxOpened = true;
   vxAudio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-  vxAudio.play().catch(() => {});
+  vxAudio.onended = vxAudio.onerror = vxRelease;
+  vxAudio.play().then(() => {}, vxRelease);
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
 }
 function vxTts(text, lang, run) {
@@ -106,7 +114,8 @@ function vxTts(text, lang, run) {
 }
 function vxPlayBlobs(urls, run, fallback) {
   const next = i => {
-    if (run !== vxRun || i >= urls.length) return;
+    if (run !== vxRun) return;
+    if (i >= urls.length) return vxRelease();
     if (vxAudio.src !== urls[i]) vxAudio.src = urls[i]; else vxAudio.currentTime = 0;
     vxAudio.onended = () => next(i + 1);
     vxAudio.play().catch(() => { if (run === vxRun) fallback(); });
