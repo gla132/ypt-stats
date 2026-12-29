@@ -673,7 +673,7 @@ function vcHlCls(surf, head, pos, exact) {   // 예문에서 쓰인 모양으로
   if (/ness$/.test(w) && !/ness$/.test(h)) return ' p-n';
   return pos ? ' p-' + pos : ' p-u';
 }
-function vcMark(surf, head, pos, exact) {
+function vcHlOne(surf, head, pos, exact) {
   const cls = vcHlCls(surf, head, pos, exact);
   return '<mark class="vs-hl' + cls + '" data-p="' + cls.slice(3) + '" role="button" tabindex="0" aria-label="품사 보기">' + vcEsc(surf) + '</mark>';
 }
@@ -681,7 +681,7 @@ function vcHl(text, head, pos, exact) {
   const re = vcHlRegex(head); let t = String(text || '');
   if (!re) return vcEsc(t);
   let out = '', i = 0, m; re.lastIndex = 0;
-  while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += vcEsc(t.slice(i, m.index)) + vcMark(m[0], head, pos, exact); i = m.index + m[0].length; }
+  while ((m = re.exec(t))) { if (!m[0]) { re.lastIndex++; continue; } out += vcEsc(t.slice(i, m.index)) + vcHlOne(m[0], head, pos, exact); i = m.index + m[0].length; }
   return out + vcEsc(t.slice(i));
 }
 // 한글 해설에서 카드 뜻(어간)을 형광펜으로: '인정하다' → '인정', '막다' → '막' (두 글자 이상만, 못 찾으면 칠하지 않음)
@@ -695,7 +695,7 @@ function vcHlKo(text, mean, head, pos, exact) {
   if (!stems.size) return vcEsc(t);
   const re = new RegExp([...stems].sort((a, b) => b.length - a.length).join('|'), 'g');
   let out = '', i = 0, m;
-  while ((m = re.exec(t))) { out += vcEsc(t.slice(i, m.index)) + vcMark(m[0], head, pos, exact); i = m.index + m[0].length; }
+  while ((m = re.exec(t))) { out += vcEsc(t.slice(i, m.index)) + vcHlOne(m[0], head, pos, exact); i = m.index + m[0].length; }
   return out + vcEsc(t.slice(i));
 }
 let vcPosTipT = 0;
